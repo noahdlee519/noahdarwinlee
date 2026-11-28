@@ -15,6 +15,7 @@ Later, and not part of this design, he is interested in a converter that turns a
 - The viewer behaves and looks as it does on the projects page: pan, zoom to 8x, the layer toggles, names, roads, close-up land, all in the Google Maps look.
 - The whole state of a world (seed and every setting, including country names) lives in the page's address, so reloading or sharing the link rebuilds exactly the same world.
 - It works on a computer and a phone.
+- The generator is set up for ongoing tweaks and improvements (Noah, 27 November 2026): each setting is defined in one place (name, range, default, how it reaches the generator), so adding or retuning a control is a small, local change; generation runs the same in Node and in the worker, so a change can be tried and tested from the command line; a quick command makes a world from settings and writes a preview picture; and the version number in links is raised by a check that notices when the default world's data has changed.
 
 ## Non-goals (this version)
 
