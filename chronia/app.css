@@ -5036,29 +5036,28 @@ select.ch-save-input {
   }
 }
 
-/* The scale bar (scaleWake in app.js): kilometres over miles on a small paper plate, beside the Changes button. It shows
+/* The scale bar (scaleWake in app.js): kilometres over miles, beside the Changes button, drawn straight on the map with no
+   plate (Noah, 29 November 2026), each unit's figure to the left of its bar and the two bars' right ends lined up. It shows
    while the map moves, once a region rather than the whole world is in view, and fades 3 seconds after it stops. The
-   kilometres are a chequered bar in ink, as on an engraved map; the miles a ruled line with ends. Placed by script. */
+   kilometres are a chequered bar in ink, as on an engraved map; the miles a ruled line with ends. A paper halo keeps the
+   figures and bars legible over any ground, as the map's labels have. Placed by script. */
 .ch-scale {
   position: fixed;
   z-index: 21;
   right: 0;
   bottom: 0;
   display: grid;
+  justify-items: end;
   gap: 2px;
-  padding: 4px 7px 3px;
-  border: 1px solid var(--rule);
-  border-radius: 2px;
-  background-color: var(--bg);
-  background-image: var(--ch-grain);
-  background-size: 260px 260px;
-  box-shadow: 0 1px 2px rgba(58, 42, 27, 0.2);
+  padding: 2px 0;
   color: var(--ink);
   font-family: var(--ch-num);
   font-size: 11px;
   line-height: 1;
   font-variant-numeric: oldstyle-nums;
   white-space: nowrap;
+  text-shadow: 0 0 2px var(--bg), 0 0 2px var(--bg), 0 0 3px var(--bg);
+  filter: drop-shadow(0 0 1px rgba(245, 236, 213, 0.9));
   pointer-events: none;
   opacity: 0;
   visibility: hidden;
@@ -5072,6 +5071,7 @@ select.ch-save-input {
 .ch-scale-row {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 5px;
   height: 12px;
 }
@@ -5089,6 +5089,5 @@ select.ch-save-input {
 @media (max-width: 640px) {
   .ch-scale {
     font-size: 10px;
-    padding: 3px 6px 2px;
   }
 }
