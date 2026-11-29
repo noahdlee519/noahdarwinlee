@@ -88,6 +88,11 @@ Denmark as one entry, with Denmark-Norway shared by Denmark and Norway but the K
   atlas's.
 - **Arriving directly** at a page's address: the same page and band, no entrance animation; the north point loads
   the atlas (`/`), with a cross-document view transition sliding the same way where the browser supports one.
+- **Every link to these pages opens the sheet** in the atlas, not only the about note's: Premium and Privacy in the
+  account panel, the save panel, and the sign-in note too (my call). `/comments/` and `/reports/` are left as they are.
+- **Premium in the sheet** (my call): signed out, its button slides the sheet down and opens the account panel in place
+  of loading `?signin=premium`; after sign-in the purchase goes on as now (Stripe's page is a full load, and its
+  return to `/?premium=done` a fresh atlas).
 - Links between pages (the footer, "Privacy" inside Premium's text) move within the sheet in the atlas, replacing the
   page without the map coming back; directly arrived, they are ordinary links.
 - Modified clicks (a new tab, Ctrl or Cmd) and the noahdarwinlee.com copies behave as plain links.
@@ -120,11 +125,13 @@ place's own scale (`.pl-scale`), the letters strip, and the "Find" field.
 ### What the reader sees
 
 - The search panel (top right) gets an **Index** link at its foot (Noah), which opens `/index/` in the sheet.
-- The Index page: title, a lede, a "Find" field that filters as you type, and two lists, **Countries and states** and
-  **Cities and towns**, each with its letters strip (from the places index design) and its names A to Z.
+- The Index page: title, a lede, a "Find" field that filters as you type, and three lists, **Countries and states**,
+  **Peoples and cultures** (Noah: a separate list), and **Cities and towns**, each with its letters strip (from the places index design) and its names A to Z.
 - **A country's entry** is a line of forms (see "Lines" below), named by its latest form (Denmark). Every other form
   name in the line is also listed at its own letter as a reference ("Denmark-Norway, see Denmark | Norway"), so it can
   be found by any name. A state in no line is an entry of its own (the Mongol Empire).
+- **A people's or culture's entry** (1,729 peoples and cultures and 27 bands in the data) is that one name, with its
+  timeline, its dates, and its Wikipedia link. Peoples never join a country's line (Noah agreed).
 - **A city's entry** is the city, named as the atlas names it now, with its earlier names as references
   ("Londinium, see London").
 - **Pressing a name** opens a section right under it (one open at a time is my call; pressing again closes it), with:
@@ -138,17 +145,29 @@ place's own scale (`.pl-scale`), the letters strip, and the "Find" field.
     lists each, once); for a city, its English Wikipedia article through its Wikidata id
     (`https://www.wikidata.org/wiki/Special:GoToLinkedPage/enwiki/<Q id>`). Nothing where there is none.
 - The names are in English, as the data names them (my call: the atlas's translated names could follow).
+- **Edits** (my call): the map matches a link's name against the data's own name as well as the name an editor's edit
+  gives it, so an Index link opens the card even after a rename.
 
 ### Lines (approach 3)
 
 - A tool, `tools/build-index.mjs`, reads the built data (`data/eras.json`, the snapshot maps, the dated chunks, the
   modern rows, the cities) and writes the Index's data. It is run by hand after a data build and its output committed.
-- For each country of today (the modern map's states), a form joins its line when, at some date it was on the map,
+- **Which states of today are entries (Noah):** the modern map's 248 states, less its disputed and occupied areas
+  (Crimea, the Donetsk, Luhansk, Kherson, and Zaporizhzhia oblasts, the Golan Heights, the West Bank, Gaza, Aksai Chin,
+  Arunachal Pradesh, Kashmir's parts, the Siachen Glacier, the Shaksam Valley, Abyei, the Halaib and Ilemi triangles,
+  Guayana Esequiba, the Southern Kurils, and any other the data marks as disputed). Their land counts toward the
+  internationally recognised country (Crimea toward Ukraine) in the tests below. Breakaway states (Abkhazia, South
+  Ossetia, Transnistria, Northern Cyprus, Somaliland) and dependencies (Greenland, Puerto Rico, Gibraltar, and the
+  others) are ordinary entries, since the atlas draws them as states. The tool keeps the list of disputed areas and
+  their recognised country in `tools/index-lines.mjs`.
+- For each such country of today, a form (a state; never a people or band) joins its line when, at some date it was on the map,
   the form held at least half of the country's land (`HELD = 0.5`) **and** the country's land was at least 15% of the
   form's (`SHARE = 0.15`). Occupations and other forms shown in a ruler's colour do not count as holding. Measured on a
   grid (0.25°, as the builder's colour checks are).
 - The 56 country tags (`tools/country-tags.mjs`) always count: each tag is a line, merged with the country of today
-  it ends in.
+  it ends in. A tag that ends in no country of today (Rome, British India, Asante, Bornu, Bukhara, the Sikh Empire, and
+  others) is an entry of its own, named by its best-known form (`NAME` in `tools/index-lines.mjs`, such as Roman Empire;
+  otherwise its latest). A tag's forms may also join other lines by the rule (my call).
 - `tools/index-lines.mjs` holds `ADD` (form, line) and `DROP` (form, line) pairs that override the automatic rule,
   and Noah's answers to the review go there.
 - The tool prints the borderline cases (shares within a few points of either threshold) and every form joined to
@@ -158,6 +177,9 @@ place's own scale (`.pl-scale`), the letters strip, and the "Find" field.
 
 ### Dates on the map
 
+- **Forms follow the data's names** (my call): a band is one name in the data. Where a name's Wikipedia title changes
+  by period (571 do; Syria runs from the Roman province to the modern state), each title is listed with its years,
+  and the line rule tests each such piece by its years.
 - A form's existence is the set of dates it is drawn on the map, read from the built data at the data's own
   resolution: years before 1648, months to 1799, days from 1800 (the date keys' resolution), merged into spans.
 - A city's existence is `since` to `until` from the city files (`until` null is "to today").
@@ -168,9 +190,16 @@ place's own scale (`.pl-scale`), the letters strip, and the "Find" field.
   the details of all entries are one JSON file fetched when the first entry is opened (expected under 1.5 MB, about
   400 KB compressed). Letter blocks use `content-visibility: auto`.
 
+## Decided after review (29 November)
+
+Noah: disputed areas are not entries and count toward the recognised country; peoples and cultures are a separate
+list. Claude's calls, marked "my call" above: forms follow the data's names, every link to these pages opens the sheet,
+Premium's sign-in slides back to the account panel, tags with no country of today stand alone, and links match edited
+names.
+
 ## Words on the page
 
-- New interface text ("Back to the map", "Index", "Find", "Countries and states", "Cities and towns", "see", "Wikipedia",
+- New interface text ("Back to the map", "Index", "Find", "Countries and states", "Peoples and cultures", "Cities and towns", "see", "Wikipedia",
   "Open the map in {date}", and the Index's lede) in all 14 languages.
 - The privacy policy needs no change (no new data is collected).
 
