@@ -10847,8 +10847,8 @@
   // thread's top comment> then opens the thread with the comment marked. They are read once, when the first map is drawn,
   // and taken out of the address, so a reload or a link shared after does not carry them. A name the map lacks, or a
   // comment since deleted, leaves the map at the date, and says nothing.
-  // A link may open a card: ?card=<a state's or people's name> (a comment's link adds &comment and &root), or, from the
-  // place pages (chroniaatlas.com/places/, since 28 November 2026), ?city=<a city's name, then or now>. Without a view of
+  // A link may open a card: ?card=<a state's or people's name> (a comment's link adds &comment and &root), or
+  // ?city=<a city's name, then or now> (since 28 November 2026). Without a view of
   // its own (&v=) the map then flies there once the opening is over, as a search does.
   function openLinked(h) {
     if (!h.card && !h.city && !h.comment && !h.root) return;
