@@ -137,7 +137,7 @@ place's own scale (`.pl-scale`), the letters strip, and the "Find" field.
 - **Pressing a name** opens a section right under it (one open at a time is my call; pressing again closes it), with:
   - **Its timeline**, scaled to its own existence (Noah), from a little before its first date to a little after its
     last, not from 3400 BC. Each form is a band on it, labelled, with gaps where it was not on the map; forms shared
-    with other lines are drawn as such. Pressing anywhere on a band (or a date tick) opens the map at that date with
+    with other lines are drawn as such. Pressing anywhere on a band opens the map at that date with
     that form's card open (`?y=<date>&card=<name>`, or `&city=<name>`), sliding the sheet up.
   - **Its other names in the atlas** (Noah), each with its dates: the forms of a country's line (Kingdom of Denmark,
     700 to 1536 | Denmark-Norway, 1468 to 1813 | Denmark, 1814 to today); a city's names over time.
