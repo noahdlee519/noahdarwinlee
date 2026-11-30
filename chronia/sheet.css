@@ -1,0 +1,622 @@
+/* CHRONIA | the sheet below the map: the one style of the atlas's own pages (FAQ, Sources, Team, Privacy, Terms, Premium).
+   The atlas is a wall map hanging from a roller, and a page is what is printed on the same sheet below it. So a page
+   opens with the band (the foot of the map and its roller, with the way back up) and is then the paper itself, with no
+   card round it. One rule of material: brass is what can be pressed, ink is what is printed, copper marks a date.
+   The direction is docs/superpowers/specs/2026-11-29-chronia-sheet/DESIGN-DIRECTION.md.
+
+   Everything here hangs from the class "sh" (a page's <body>), so the atlas can load this file beside app.css and show
+   a page in a sheet of its own. The colours, metals, and faces are copies of those at the top of app.css and page.css
+   (a page loads neither); change them in all three. */
+:root {
+  color-scheme: light;
+  --bg: #f1e7cf;
+  --paper: #f3ead3;
+  --ink: #3a2a1b;
+  --muted: rgba(58, 42, 27, 0.74);
+  --faint: rgba(58, 42, 27, 0.3);
+  --hair: rgba(58, 42, 27, 0.16);
+  --red: #8c2a1a;
+  --ocean: #b4c8c4;
+  --ocean-deep: #9db6b6;
+  --grat: rgba(84, 60, 38, 0.3);
+  --serif: "IM Fell English", "Old Standard TT", Georgia, "Times New Roman", serif;
+  --sc: "IM Fell English SC", "IM Fell English", "Old Standard TT", Georgia, serif;
+  --num: "Old Standard TT", Georgia, "Times New Roman", serif;
+  --grain: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='260' height='260'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.42 0 0 0 0 0.32 0 0 0 0 0.2 0 0 0 0.34 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  --brass-hi: #f2e3b3;
+  --brass-lt: #d0b472;
+  --brass: #ab8d4d;
+  --brass-face: #a28546;
+  --brass-lo: #7d6129;
+  --brass-deep: #4a3616;
+  --on-brass: #2a1c12;
+  --copper-hi: #e2a77c;
+  --copper: #b5703f;
+  --copper-lo: #7c4524;
+  --walnut: #4a3322;
+  --enamel: #2a1c12;
+  --ivory: #f8f1dc;
+  --verdigris: #3f7466;
+  /* A brass face, turned like a rod and lit from above (--on-brass on it is 4.6 to 1 or better), the same under the
+     pointer, and the same pressed in. */
+  --metal: linear-gradient(180deg, #c8ab68 0%, var(--brass-lt) 9%, var(--brass-hi) 24%, #ead9a4 48%, #d8bd7c 66%, var(--brass) 84%, #b89a58 100%);
+  --metal-lit: linear-gradient(180deg, #d6ba78 0%, #e2c988 9%, #fbf0cc 24%, #f2e3b4 48%, #dcc283 66%, #bfa160 84%, #c8ab68 100%);
+  --metal-down: linear-gradient(180deg, #8f743a 0%, var(--brass-face) 16%, #b89b5a 40%, var(--brass-lt) 64%, #dcc488 100%);
+  --raised: inset 0 1px 0 rgba(255, 250, 228, 0.9), inset 0 -2px 1px rgba(79, 58, 23, 0.4), 0 1px 2px rgba(42, 28, 18, 0.4);
+  --sunk: inset 0 2px 3px rgba(42, 28, 18, 0.55), inset 0 -1px 0 rgba(255, 250, 228, 0.45);
+  --well: inset 0 1px 2px rgba(42, 28, 18, 0.32);
+  /* The north point, the sign of the way back to the map (which is north of here): a slim spearhead, its east half
+     filled and its west half in outline, as on a compass rose. Drawn in --on-brass. */
+  --north: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22'><path d='M11 2.5 16.5 18 11 14.6Z' fill='%232a1c12' stroke='%232a1c12' stroke-width='1.2' stroke-linejoin='round'/><path d='M11 2.5 5.5 18 11 14.6Z' fill='none' stroke='%232a1c12' stroke-width='1.2' stroke-linejoin='round'/></svg>");
+  /* The sheet's own measures. */
+  --sh-roller: 52px; /* the roller's height, and the offset of everything that sticks under it */
+  --sh-sea: 56px; /* the strip of the map's sea above the roller */
+  --sh-gutter: clamp(20px, 5vw, 56px);
+  --sh-wide: 66rem; /* the sheet's printed width */
+  --sh-margin: 13.5rem; /* the margin column, where a page has one */
+  --sh-measure: 36rem; /* running text */
+}
+
+/* Only a page of its own sets the window's ground and its scrolling; in the atlas these are the atlas's. */
+html:has(> body.sh) {
+  background: var(--bg);
+  -webkit-text-size-adjust: 100%;
+}
+
+body.sh {
+  margin: 0;
+  min-height: 100vh;
+}
+
+.sh,
+.sh *,
+.sh ::before,
+.sh ::after {
+  box-sizing: border-box;
+}
+
+.sh {
+  color: var(--ink);
+  font-family: var(--serif);
+  font-size: 19px;
+  line-height: 1.6;
+  background: var(--grain), radial-gradient(120% 60rem at 50% 0, #f5ecd5 0, var(--bg) 55%, #eadcba 100%);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+.sh ::selection {
+  background: var(--brass-lt);
+  color: var(--ink);
+}
+
+.sh a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--faint);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.sh a:hover {
+  color: var(--red);
+  text-decoration-color: currentColor;
+}
+
+.sh a:focus-visible,
+.sh button:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* A field being typed in is ringed in verdigris, as on the atlas, hard against its own edge. */
+.sh input:focus-visible,
+.sh textarea:focus-visible {
+  outline: 2px solid var(--verdigris);
+  outline-offset: -1px;
+}
+
+/* ---- The band: the foot of the map, and the roller it hangs from. The foot scrolls away; the roller stays. ---- */
+
+/* The band is no box of its own, so the roller sticks for the whole page and not only inside its header. */
+.sh-band {
+  display: contents;
+}
+
+/* The foot of the map: a strip of its sea under its graticule (meridians every 128 px, and one parallel), with the
+   southern coast drawn along it, and below them the map's graduated border, 12 px deep. */
+.sh-foot {
+  position: relative;
+  height: calc(var(--sh-sea) + 12px);
+  overflow: hidden;
+  background:
+    var(--grain),
+    repeating-linear-gradient(90deg, transparent 0 127px, var(--grat) 127px 128px) 50% 0,
+    linear-gradient(180deg, transparent 0 17px, var(--grat) 17px 18px, transparent 18px),
+    linear-gradient(180deg, var(--ocean-deep), var(--ocean));
+}
+
+/* The coast keeps its own width on a narrow window, so it is cropped there and never squeezed. */
+.sh-foot svg {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  width: max(100%, 1400px);
+  height: 34px;
+  transform: translateX(-50%);
+}
+
+/* The shade of the map above, falling on the strip. */
+.sh-foot::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 12px;
+  z-index: 1;
+  background: linear-gradient(180deg, rgba(42, 28, 18, 0.3) 0, rgba(42, 28, 18, 0) 70%);
+}
+
+/* The graduated border: ink and paper in 64 px steps between two ink lines, and over it a paper line and an ink one. */
+.sh-foot::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+  height: 12px;
+  border-top: 1px solid var(--ink);
+  border-bottom: 1px solid var(--ink);
+  background: repeating-linear-gradient(90deg, var(--ink) 0 64px, var(--paper) 64px 128px) 50% 0;
+  box-shadow: 0 -3px 0 var(--paper), 0 -4px 0 var(--ink);
+}
+
+/* The roller: walnut, turned (lit near its top, dark at its foot), with a brass ferrule at each end. */
+.sh-roller {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  height: var(--sh-roller);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 30px;
+  border-top: 1px solid var(--enamel);
+  border-bottom: 1px solid var(--enamel);
+  background:
+    linear-gradient(90deg, var(--brass-deep) 0, var(--brass-hi) 2px, var(--brass-lt) 6px, var(--brass) 12px, var(--brass-lo) 15px, var(--brass-deep) 16px, transparent 16px) 0 0 / 16px 100% no-repeat,
+    linear-gradient(270deg, var(--brass-deep) 0, var(--brass-lo) 1px, var(--brass) 5px, var(--brass-lt) 11px, var(--brass-hi) 14px, var(--brass-deep) 16px, transparent 16px) 100% 0 / 16px 100% no-repeat,
+    linear-gradient(180deg, rgba(255, 236, 190, 0.05) 0, rgba(255, 236, 190, 0.26) 16%, rgba(255, 236, 190, 0.1) 38%, rgba(0, 0, 0, 0.08) 62%, rgba(0, 0, 0, 0.42) 100%),
+    var(--grain),
+    var(--walnut);
+  box-shadow: 0 2px 0 rgba(255, 250, 228, 0.35), 0 6px 14px -6px rgba(42, 28, 18, 0.55);
+  /* The nameplate's lettering (6.5 to 1 on the roller's lightest band). */
+  color: #fff6d4;
+}
+
+.sh-roller a {
+  color: inherit;
+  text-decoration: none;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.5);
+}
+
+.sh-roller a:hover {
+  color: #fff;
+}
+
+.sh-roller a:focus-visible {
+  outline-color: #fff;
+}
+
+/* The atlas's name: a link to it, and what tells a reader arriving from a search engine where they are. */
+.sh-mark {
+  padding: 8px 0 6px;
+  font-size: 22px;
+  letter-spacing: 0.2em;
+  line-height: 1;
+}
+
+/* The way back: the one brass thing on the roller. The whole link is the target, 44 px high. */
+.sh-up {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  font-family: var(--sc);
+  font-size: 18px;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+/* The north point on its brass disc, the only circle on the sheet. It keeps its brass where the reader's system sets
+   the colours, so the point stays ink on brass. */
+.sh-up::before {
+  content: "";
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--brass-deep);
+  border-radius: 50%;
+  background: var(--north) 50% 50% / 22px 22px no-repeat, var(--metal);
+  box-shadow: var(--raised);
+  forced-color-adjust: none;
+}
+
+.sh-up:hover::before {
+  background: var(--north) 50% 50% / 22px 22px no-repeat, var(--metal-lit);
+}
+
+.sh-up:active::before {
+  background: var(--north) 50% 50% / 22px 22px no-repeat, var(--metal-down);
+  box-shadow: var(--sunk);
+}
+
+/* ---- The sheet: the paper itself, printed in ink. ---- */
+
+.sh-sheet {
+  width: min(var(--sh-wide), 100%);
+  margin: 0 auto;
+  padding: 56px var(--sh-gutter) 40px;
+}
+
+/* An address inside the page comes to rest clear of the roller. */
+.sh-sheet [id] {
+  scroll-margin-top: calc(var(--sh-roller) + 20px);
+}
+
+.sh-title {
+  margin: 0;
+  font-size: clamp(46px, 8.4vw, 84px);
+  font-weight: 400;
+  line-height: 0.98;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+
+.sh-lede {
+  margin: 18px 0 0;
+  max-width: 32em;
+  font-size: 23px;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+/* The note page-lang.js puts under the heading of a page kept in English, in the reader's language. */
+.sh .cp-lang-note {
+  margin: 18px 0 0;
+  max-width: 40rem;
+  padding: 9px 13px 10px;
+  border: 1px solid var(--hair);
+  background: var(--ivory);
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+/* The engraver's rule: a thick stroke over a thin one. It opens a page's body under its head; turned over, it closes
+   the body above the foot. Nothing else is ruled as heavily: groups are parted by 1 px of ink, items by a hairline. */
+.sh-rule {
+  height: 6px;
+  margin: 34px 0 0;
+  border: 0;
+  border-top: 3px solid var(--ink);
+  border-bottom: 1px solid var(--ink);
+}
+
+.sh-rule.is-foot {
+  margin-top: 56px;
+  border-top-width: 1px;
+  border-bottom-width: 3px;
+}
+
+.sh-hair {
+  height: 0;
+  margin: 22px 0;
+  border: 0;
+  border-top: 1px solid var(--hair);
+}
+
+/* The margin layout: a margin column for what is scanned (the questions, the section names) beside the text. */
+.sh-cols {
+  display: grid;
+  grid-template-columns: var(--sh-margin) minmax(0, 1fr);
+  column-gap: 3.5rem;
+  align-items: start;
+}
+
+/* The margin stays under the roller as the text goes by, and scrolls on its own where the window is short. */
+.sh-margin {
+  position: sticky;
+  top: calc(var(--sh-roller) + 24px);
+  max-height: calc(100vh - var(--sh-roller) - 40px);
+  overflow: auto;
+  padding: 28px 0 12px;
+  font-size: 16px;
+  line-height: 1.35;
+}
+
+.sh-margin .sh-label {
+  margin: 0 0 8px;
+}
+
+.sh-margin .sh-label:not(:first-child) {
+  margin-top: 22px;
+}
+
+.sh-margin ol,
+.sh-margin ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sh-margin li {
+  margin: 0 0 9px;
+}
+
+/* In a long list a link carries no underline until the pointer is on it. */
+.sh-margin a {
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.sh-margin a:hover {
+  color: var(--red);
+  text-decoration: underline;
+}
+
+.sh-text p {
+  margin: 0 0 0.8em;
+  max-width: var(--sh-measure);
+  text-wrap: pretty;
+}
+
+/* IM Fell has one weight, so what is bold elsewhere (the names of the atlas's controls) is in small capitals here. */
+.sh-text b {
+  font-family: var(--sc);
+  font-weight: 400;
+  letter-spacing: 0.02em;
+}
+
+.sh-h2 {
+  margin: 0 0 10px;
+  max-width: 24em;
+  font-size: 28px;
+  font-weight: 400;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+/* A label is in true small capitals (the face's own), never capitals made by the browser. */
+.sh-label {
+  margin: 0;
+  font-family: var(--sc);
+  font-size: 18px;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+.sh-small {
+  max-width: 40rem;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+/* The brass button: one to a page at most, beside the one in the foot. */
+.sh-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 8px 20px 8px 14px;
+  border: 1px solid var(--brass-deep);
+  border-radius: 4px;
+  background: var(--metal);
+  box-shadow: var(--raised);
+  color: var(--on-brass);
+  font: inherit;
+  font-size: 19px;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.sh a.sh-btn,
+.sh a.sh-btn:hover {
+  color: var(--on-brass);
+  text-decoration: none;
+}
+
+.sh-btn:hover {
+  background: var(--metal-lit);
+}
+
+.sh-btn:active {
+  background: var(--metal-down);
+  box-shadow: var(--sunk);
+}
+
+.sh-btn svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+
+/* ---- The end of the sheet: the atlas's pages, the way back, and the atlas's own line. ---- */
+
+.sh-end {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 32px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 22px 0 0;
+}
+
+.sh-end nav {
+  font-family: var(--sc);
+  font-size: 17px;
+  letter-spacing: 0.03em;
+  color: var(--faint);
+}
+
+.sh-end nav a {
+  display: inline-block;
+  padding: 6px 0;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.sh-end nav a:hover {
+  color: var(--red);
+  text-decoration: underline;
+}
+
+.sh-end nav a[aria-current] {
+  color: var(--muted);
+}
+
+.sh-end nav span {
+  margin: 0 0.5em;
+}
+
+/* IM Fell's Q sweeps a long tail to the right, under whatever follows it. */
+.sh-end nav a.sh-q {
+  margin-right: 0.35em;
+}
+
+.sh-colophon {
+  margin: 26px 0 0;
+  font-style: italic;
+  font-size: 16px;
+  color: var(--muted);
+}
+
+/* ---- FAQ: the questions in the margin, and the answers, all open, in the text. ---- */
+
+.fq-group {
+  padding-top: 28px;
+}
+
+.fq-group + .fq-group {
+  margin-top: 26px;
+  border-top: 1px solid var(--ink);
+}
+
+/* A group's name is in the margin; it is printed over the group only where the margin has folded away. */
+.fq-group > .sh-label {
+  display: none;
+}
+
+.fq-q {
+  padding: 0 0 18px;
+}
+
+.fq-q + .fq-q {
+  padding-top: 22px;
+  border-top: 1px solid var(--hair);
+}
+
+/* Under 860 px the margin folds above the text, as a plain list with rows a finger can press. */
+@media (max-width: 860px) {
+  .sh-cols {
+    display: block;
+  }
+  .sh-margin {
+    position: static;
+    max-height: none;
+    overflow: visible;
+    padding: 22px 0 26px;
+    border-bottom: 1px solid var(--ink);
+    font-size: 17px;
+  }
+  .sh-margin li {
+    margin-bottom: 0;
+  }
+  .sh-margin a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 4px 0;
+    color: var(--ink);
+  }
+  .fq-group > .sh-label {
+    display: block;
+    margin-bottom: 12px;
+  }
+}
+
+@media (max-width: 640px) {
+  :root {
+    --sh-roller: 48px;
+    --sh-sea: 36px;
+  }
+  .sh {
+    font-size: 18px;
+  }
+  .sh-roller {
+    padding: 0 26px;
+  }
+  .sh-mark {
+    font-size: 19px;
+  }
+  /* The way back is at the roller's right end here, its label first. */
+  .sh-up {
+    position: static;
+    transform: none;
+    flex-direction: row-reverse;
+    gap: 10px;
+    font-size: 17px;
+  }
+  .sh-up::before {
+    width: 36px;
+    height: 36px;
+  }
+  .sh-sheet {
+    padding-top: 34px;
+  }
+  .sh-lede {
+    font-size: 20px;
+  }
+  .sh-h2 {
+    font-size: 24px;
+  }
+  .sh-rule {
+    margin-top: 26px;
+  }
+  .sh-end {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:has(> body.sh) {
+    scroll-behavior: smooth;
+  }
+}
+
+/* Where the reader's system sets the colours, the sea and the border are left out and the roller takes its colours. */
+@media (forced-colors: active) {
+  .sh-foot {
+    display: none;
+  }
+  .sh,
+  .sh-roller {
+    background: Canvas;
+    color: CanvasText;
+  }
+  .sh-roller {
+    box-shadow: none;
+    border-color: CanvasText;
+  }
+  .sh-roller a {
+    text-shadow: none;
+  }
+}
