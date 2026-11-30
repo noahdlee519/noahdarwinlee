@@ -813,6 +813,31 @@ body.ch-page {
   font-size: 13px;
 }
 
+/* The foot of the panel: the Index, every name on the map from A to Z, opened in the sheet below the map. */
+.ch-search-index {
+  display: block;
+  margin: 10px -14px -10px;
+  padding: 7px 14px 8px;
+  border-top: 1px solid color-mix(in srgb, var(--rule) 22%, transparent);
+  color: var(--ink);
+  font-family: var(--ch-sc);
+  font-size: 15px;
+  letter-spacing: 0.02em;
+  line-height: 1.3;
+  text-decoration: underline;
+  text-decoration-color: var(--ch-brass-deep);
+  text-underline-offset: 3px;
+}
+
+.ch-search-index:hover {
+  background: color-mix(in srgb, var(--rule) 9%, transparent);
+}
+
+.ch-search-index:focus-visible {
+  outline: 2px solid var(--ch-lit);
+  outline-offset: -2px;
+}
+
 .ch-ctl:disabled {
   cursor: default;
   opacity: 0.4;

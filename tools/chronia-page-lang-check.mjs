@@ -12,9 +12,11 @@ import { readFileSync } from "node:fs";
 const { chromium } = createRequire(import.meta.url)("playwright");
 
 const base = process.argv[2] || "http://localhost:8123/chronia/";
-const PAGES = ["faq/", "team/", "premium/", "moreinfo/", "privacy/", "terms/"];
+const PAGES = ["faq/", "team/", "premium/", "moreinfo/", "privacy/", "terms/", "index/"];
 const CODES = ["es", "fr", "de", "nl", "it", "pt", "cs", "pl", "tr", "ru", "zh", "ja", "ko"];
 // Texts only a page's script writes in some states (premium.js through CH_PAGE_T), so not seen on a plain load.
+// A page whose own script writes words through CH_PAGE_T as T("…") (the Index's entries): those keys are asked for too.
+const SCRIPT_KEYS = { "index/": "../chronia/index/index.js" };
 const SCRIPTED = /\{name\}|^Checking|^Opening Stripe|^Premium can't|^Sign in again|^The payment page|^You have|^Thank you|^Get Premium|^Signed in as/;
 
 const tables = {};
@@ -49,6 +51,10 @@ for (const p of PAGES) {
     if (only) out.push("(note) " + only);
     return [...new Set(out)].filter((k) => /[A-Za-z]/.test(k) && k !== "CHRONIA" && k !== "Premium");
   });
+  if (SCRIPT_KEYS[p]) {
+    const src = readFileSync(new URL(SCRIPT_KEYS[p], import.meta.url), "utf8");
+    for (const m of src.matchAll(/\bT\("((?:[^"\\]|\\.)*)"/g)) { const k = JSON.parse('"' + m[1] + '"'); if (!keys.includes(k)) keys.push(k); }
+  }
   keys.forEach((k) => used.add(k));
   for (const c of CODES) {
     const lack = keys.filter((k) => !(k in tables[c]));

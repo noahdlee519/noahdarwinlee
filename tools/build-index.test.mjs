@@ -149,3 +149,12 @@ test("every id is unique and depends on its own name or key alone", () => {
   assert.match(html, /<li id="e-c-aden">/);
   assert.match(html, /<li id="e-p-yamnaya-culture"><a href="#e-p-yamnaya-culture" data-f="\d+">Yamnaya culture<\/a>/);
 });
+
+test("no city has a year 0 (the map has none: a year 0 in the city files is AD 1 here)", () => {
+  const zero = data().cities.filter((c) => c[1] === 0 || c[2] === 0 || c[3].some((n) => Math.floor(n[0]) === 0)).map((c) => c[0]);
+  assert.deepEqual(zero, []);
+  const madurai = data().cities.find((c) => c[0] === "Madurai");
+  assert.equal(madurai[1], 1, "Madurai since AD 1");
+  assert.equal(madurai[3][0][0], 1);
+  assert.equal(data().cities.find((c) => c[0] === "Ostia")[2], 1, "Ostia until AD 1");
+});

@@ -490,6 +490,13 @@
   text-decoration-color: var(--faint);
 }
 
+/* A title that changes by period carries its years, in the dates' copper. */
+.ix-wiki-when {
+  font-family: var(--num);
+  font-size: 15px;
+  color: var(--copper-lo);
+}
+
 .ix-wiki i {
   font-style: normal;
   color: var(--faint);

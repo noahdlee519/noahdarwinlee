@@ -460,10 +460,13 @@ export function build({ log = console.log } = {}) {
 
   // ---- Cities. ----
   const cityRows = [...read("cities-dated.json").rows, ...read("cities-dated-minor.json").rows];
+  // The map has no year 0, so a city's year 0 (Madurai's since, Ostia's until) is AD 1 here: the Index never writes
+  // "AD 0" or links ?y=0.
+  const noZero = (y) => (y !== null && y !== undefined && Math.floor(y) === 0 ? 1 : y);
   const cities = cityRows.map((r) => {
     const steps = Array.isArray(r[7]) && r[7].length ? r[7] : null;
-    const names = steps ? steps.map(([y, n]) => [Math.max(y, r[4]), n]) : [[r[4], r[1]]];
-    return { key: r[0], name: r[1], since: r[4], until: r[5] === undefined ? null : r[5], names, qid: r[8] || null };
+    const names = (steps ? steps.map(([y, n]) => [Math.max(y, r[4]), n]) : [[r[4], r[1]]]).map(([y, n]) => [noZero(y), n]);
+    return { key: r[0], name: r[1], since: noZero(r[4]), until: r[5] === undefined ? null : noZero(r[5]), names, qid: r[8] || null };
   }).sort((a, b) => byName(a.name, b.name) || a.since - b.since);
   // Cities of one name are told apart on the page by the country of today they lie in (London, United Kingdom, and
   // London, Canada), and where that is the same, by their first year too.

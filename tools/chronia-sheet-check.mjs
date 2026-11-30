@@ -70,7 +70,8 @@ const PAGES = [
 
 // The atlas, opened at a date and view (and without its tour), with its errors gathered. The page before it in the
 // tab's history is the site's front page, so a second Back can be seen to leave the atlas.
-const atlas = async (query, options) => {
+// With edits (a list as the edits function gives it), the atlas is given those as the editors' edits.
+const atlas = async (query, options, edits) => {
   const context = await browser.newContext(options);
   // How many times the sheet has covered the window, and, as it leaves, when its slide (or fade) started and how long it
   // runs: the start time of the sheet's animation, made by sheet.js just after the "ch-sheet" that tells of it, from that
@@ -91,6 +92,9 @@ const atlas = async (query, options) => {
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.route(/functions\/v1\/|wikipedia\.org|wikidata\.org/, (r) => r.fulfill({ status: 204, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" } }));
+  if (edits) await page.route(/functions\/v1\/chronia-edits/, (r) => r.fulfill(r.request().method() === "OPTIONS"
+    ? { status: 204, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "POST" } }
+    : { status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ edits }) }));
   await page.goto(new URL("/", base).href, { waitUntil: "load" });
   await page.goto(base + query, { waitUntil: "load" });
   await page.waitForFunction(() => window.__chronia && window.__chronia.ready(), null, { timeout: 120000 });
@@ -553,6 +557,7 @@ const CHECKS = {
           bands: Array.from(e.querySelectorAll(".ix-band-name")).map((x) => x.textContent.trim()),
           ticks: Array.from(e.querySelectorAll(".ix-tick i")).map((x) => x.textContent.trim()),
           wiki: Array.from(e.querySelectorAll(".ix-wiki a")).map((x) => x.getAttribute("href")),
+          wikiText: e.querySelector(".ix-wiki") ? Array.from(e.querySelector(".ix-wiki").childNodes).filter((n) => !(n.classList && n.classList.contains("sh-label"))).map((n) => n.textContent).join("") : "",
           spans: Array.from(e.querySelectorAll("a.ix-span")).map((x) => [x.getAttribute("aria-label"), x.getAttribute("href")]),
           expanded: document.querySelector("#e-denmark > a").getAttribute("aria-expanded"),
           under: r.top >= a.bottom - 1, wide: r.width, open: document.querySelectorAll(".ix-entry").length,
@@ -563,6 +568,10 @@ const CHECKS = {
       say(dk && has(dk.bands, ["Kingdom of Denmark", "Denmark-Norway", "Denmark"]), name + ": its bands are labelled Kingdom of Denmark, Denmark-Norway, and Denmark", dk && dk.bands.join(" | "));
       say(dk && dk.ticks.length >= 3 && yearOf(dk.ticks[0]) >= 650 && yearOf(dk.ticks[0]) <= 1000, name + ": its timeline starts near its first date (first label 650 or later)", dk && dk.ticks.join(" | "));
       say(dk && dk.wiki.includes("https://en.wikipedia.org/wiki/Denmark"), name + ": it links to Wikipedia's Denmark", dk && dk.wiki.join(" "));
+      // A form whose title changes by period has each title once, with its periods' years (the design's "Dates on the map").
+      const vk = dk ? dk.wikiText.split(" | ") : [];
+      say(vk.includes("Denmark in the Viking Age, AD 700 to 1384, 1397 to 1445, 1523 to 1536") && vk.includes("Danish Realm, 1385 to 1396, 1446 to 1522") && vk.filter((x) => /^Denmark in the Viking Age/.test(x)).length === 1, name + ": the Kingdom of Denmark's titles are each listed once, with their years", dk && dk.wikiText);
+      say(vk.includes("Denmark"), name + ": a form of one title lists it without years", dk && dk.wikiText);
       const dn = dk && dk.spans.find((x) => /^Denmark-Norway/.test(x[0] || ""));
       say(dn && dn[0] === "Denmark-Norway, 1468 to 1814" && dn[1] === "../?y=1468&card=Denmark-Norway", name + ": Denmark-Norway's band is a link named \"Denmark-Norway, 1468 to 1814\" to the map of 1468 with its card", JSON.stringify(dn));
       say(dk && dk.spans.some((x) => /^Denmark, 1814 to today$/.test(x[0] || "")), name + ": a band that runs to the present ends \"today\"", dk && dk.spans.map((x) => x[0]).join(" | "));
@@ -774,6 +783,83 @@ const CHECKS = {
       await page.keyboard.press("Escape");
       await gone(page, "index in the atlas, Escape in an empty Find");
       await context.close();
+    }
+  },
+  // The Index from the search panel; links that still open their card after an editor's rename; and, in the sheet, the
+  // translations of units with a link in them (sheet.js translates the page before it reads its links from its address).
+  linked: async () => {
+    const { readFileSync } = await import("node:fs");
+    const table = (file, name) => { const w = {}; new Function("window", readFileSync(new URL("../chronia/lang/" + file, import.meta.url), "utf8"))(w); return w[name]; };
+    const L = table("fr.js", "CH_L"), P = table("pages-fr.js", "CH_PAGE");
+    for (const [size, options] of SIZES) {
+      const name = "the search panel's Index, " + size;
+      const { context, page, errors } = await atlas("?y=1815&v=10,48,3&tour=0", options);
+      if (!(await page.isVisible("#search-btn"))) await page.click("#menu-btn");
+      await page.click("#search-btn");
+      const foot = await page.evaluate(() => { const a = document.querySelector("#search a.ch-search-index"); return a ? [a.getAttribute("href"), a.textContent.trim(), a === document.getElementById("search").lastElementChild, a.getBoundingClientRect().height] : null; });
+      say(!!foot && foot[0] === "index/" && foot[1] === "Index" && foot[2], name + ": a link to the Index at the panel's foot", JSON.stringify(foot));
+      say(!!foot && foot[3] >= 24, name + ": tall enough to press (24 px)", foot && foot[3] + " px");
+      if (foot) {
+        if (SHOTS) await page.locator("#search").screenshot({ path: SHOTS + "search-index-" + size.replace(/ /g, "") + ".png" });
+        await page.click("#search a.ch-search-index");
+        await coverNo(page, 1, name);
+        const s = await seen(page);
+        say(s.path === root + "index/" && s.shown && s.h1 === "Index", name + ": pressing it opens the Index in the sheet", JSON.stringify(s));
+      }
+      say(errors.length === 0, name + ": no errors", errors.join(" | "));
+      await context.close();
+    }
+    {
+      const name = "in French";
+      const { context, page, errors } = await atlas("?lang=fr&y=1815&v=10,48,3&tour=0", SIZES[0][1]);
+      const word = await page.evaluate(() => { const a = document.querySelector("#search a.ch-search-index"); return a && a.textContent.trim(); });
+      say(!!L.Index && word === L.Index, name + ": the search panel's Index link is translated", JSON.stringify([word, L.Index]));
+      for (const [path, en] of [["faq/", "Questions readers ask about <a href=\"../\">CHRONIA</a>."], ["index/", "Every state, people, and city on the map of <a href=\"../\">CHRONIA</a>, A to Z. A country of today is listed with the states that held its land before it, and each of their other names leads to it."]]) {
+        await page.evaluate((u) => { window.CH_SHEET.open(u); }, base + path);
+        await page.waitForFunction((p) => location.pathname.endsWith("/" + p) && document.querySelector("#sheet .sh-lede"), path, { timeout: 8000 }).catch(() => {});
+        await page.waitForTimeout(400);
+        const got = await page.evaluate((want) => {
+          const l = document.querySelector("#sheet .sh-lede"), t = document.createElement("template");
+          t.innerHTML = want || "";
+          const a = l && l.querySelector("a");
+          return [l ? l.textContent : null, t.content.textContent, a ? a.href : null, new URL("../", location.href).href];
+        }, P[en]);
+        say(!!P[en] && got[0] === got[1], name + ", " + path + " in the sheet: its lede is its translation in lang/pages-fr.js", JSON.stringify(got.slice(0, 2)));
+        say(got[2] === got[3], name + ", " + path + " in the sheet: the lede's link still leads to the atlas", JSON.stringify(got.slice(2)));
+      }
+      if (SHOTS) {
+        await page.evaluate(() => { const a = document.querySelector("#sheet #e-denmark > a"); a.scrollIntoView({ block: "center", behavior: "instant" }); a.click(); });
+        await page.waitForSelector("#sheet #e-denmark + .ix-entry .ix-span", { timeout: 8000 }).catch(() => {});
+        await page.waitForTimeout(400);
+        await page.screenshot({ path: SHOTS + "index-fr-sheet-denmark-desktop.png" });
+        await page.evaluate(() => document.getElementById("sheet").scrollTo(0, 0));
+        await page.waitForTimeout(200);
+        await page.screenshot({ path: SHOTS + "index-fr-sheet-top-desktop.png" });
+      }
+      say(errors.length === 0, name + ": no errors", errors.join(" | "));
+      await context.close();
+    }
+    // An editor's rename: Denmark shown as "Danmark", and London (Londinium in AD 47) as "Lundun". A link by the data's
+    // name, the name of the time, or the name shown opens the card all the same.
+    {
+      const probe = await atlas("?y=47&v=0,51,6&tour=0", SIZES[0][1]);
+      const london = await probe.page.evaluate(() => { const c = window.__chronia.cities().find((x) => x.name === "Londinium"); return c ? c.id : null; });
+      await probe.context.close();
+      say(!!london, "renamed: London is on the map in AD 47 as Londinium");
+      const edits = [
+        { id: 9001, kind: "country-name", target: "Denmark", from: "1800", to: "1900", value: { name: "Danmark" }, updated_at: "2026-11-30T00:00:00Z" },
+        { id: 9002, kind: "city-name", target: String(london), from: "-100", to: "2100", value: { name: "Lundun" }, updated_at: "2026-11-30T00:00:00Z" }
+      ];
+      // (A state's card is headed by the data's name, while the map shows the edit's; a city's card by the edit's.)
+      for (const [q, want] of [["?y=1815&card=Denmark", "Denmark"], ["?y=1815&card=Danmark", "Denmark"], ["?y=47&city=London", "Lundun"], ["?y=47&city=Londinium", "Lundun"], ["?y=47&city=Lundun", "Lundun"]]) {
+        const { context, page, errors } = await atlas(q + "&v=5,52,3&tour=0", SIZES[0][1], edits);
+        const renamed = await page.evaluate((c) => !!window.__chronia.editAt(c ? "city-name" : "country-name", c ? c : "Denmark", c ? 47 : 1815), /city/.test(q) ? String(london) : null);
+        await page.waitForFunction(() => window.__chronia.card().open, null, { timeout: 8000 }).catch(() => {});
+        const c = await page.evaluate(() => Object.assign(window.__chronia.card(), { selected: window.__chronia.selected() }));
+        say(renamed && c.open && c.name.indexOf(want) >= 0 && (/city/.test(q) || c.selected === "Danmark"), "renamed: " + q + " opens the card (" + want + ")", JSON.stringify([renamed, c.open, c.name, c.selected]));
+        say(errors.length === 0, "renamed: " + q + ": no errors", errors.join(" | "));
+        await context.close();
+      }
     }
   },
   rest: async () => {

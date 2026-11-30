@@ -85,14 +85,24 @@
       return styles[u.href];
     }));
   }
-  // The page into the sheet: its own <style>, its band, and its <main>, with every address in them read from the page's
-  // address (a link to "../privacy/" in /faq/ is /privacy/, not the atlas's ../privacy/).
-  function fill(doc, base) {
+  // The page into the sheet: its own <style>, its band, and its <main>, as the page has them. (Its addresses are read
+  // from the page's address by rebase, once it is translated: a translation is looked up by the English HTML as the page
+  // has it, links and all, so a unit with a link in it would not be found once its link was rewritten.)
+  function fill(doc) {
     host.textContent = "";
     Array.prototype.forEach.call(doc.querySelectorAll("head style"), function (s) { host.appendChild(document.importNode(s, true)); });
     var band = doc.querySelector("body > .sh-band"), main = doc.querySelector("body > main.sh-sheet");
     if (band) host.appendChild(document.importNode(band, true));
     host.appendChild(document.importNode(main, true));
+    var up = host.classList.contains("is-up");
+    host.className = "sh-host " + (doc.body.className || "") + (up ? " is-up" : "");
+    var only = doc.body.getAttribute("data-english-only");
+    if (only) host.setAttribute("data-english-only", only); else host.removeAttribute("data-english-only");
+    host.removeAttribute("lang");
+  }
+  // Every address in the sheet read from the page's address (a link to "../privacy/" in /faq/ is /privacy/, not the
+  // atlas's ../privacy/), the translations' links with the rest.
+  function rebase(base) {
     Array.prototype.forEach.call(host.querySelectorAll("[href], [src]"), function (el) {
       ["href", "src"].forEach(function (k) {
         var v = el.getAttribute(k);
@@ -102,11 +112,6 @@
         try { el.setAttribute(k, new URL(v, base).href); } catch (e) {}
       });
     });
-    var up = host.classList.contains("is-up");
-    host.className = "sh-host " + (doc.body.className || "") + (up ? " is-up" : "");
-    var only = doc.body.getAttribute("data-english-only");
-    if (only) host.setAttribute("data-english-only", only); else host.removeAttribute("data-english-only");
-    host.removeAttribute("lang");
   }
   // The page's own scripts from this site, run again for this showing; those the atlas already runs (go.js, visit.js,
   // va.js) are not, and page-lang.js is the atlas's own (pageLang).
@@ -239,8 +244,9 @@
       if (st.from && about && about.contains(st.from) && st.from.blur) st.from.blur();
     }
     st.url = u.href;
-    fill(doc, u);
+    fill(doc);
     return translate().then(function () {
+      rebase(u);
       if (push) {
         var s = { chSheet: 1, atlas: st.atlas, pushed: first ? true : !!st.pushed };
         if (first) history.pushState(s, "", u.href); else history.replaceState(s, "", u.href);

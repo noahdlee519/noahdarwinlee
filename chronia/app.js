@@ -10905,8 +10905,9 @@
   // and taken out of the address, so a reload or a link shared after does not carry them. A name the map lacks, or a
   // comment since deleted, leaves the map at the date, and says nothing.
   // A link may open a card: ?card=<a state's or people's name> (a comment's link adds &comment and &root), or
-  // ?city=<a city's name, then or now> (since 28 November 2026). Without a view of
-  // its own (&v=) the map then flies there once the opening is over, as a search does.
+  // ?city=<a city's name, then or now> (since 28 November 2026). A name is the one shown or the data's own (and a
+  // city's, its name of the time), so a link written before an editor's rename (the Index's) still opens it. Without a
+  // view of its own (&v=) the map then flies there once the opening is over, as a search does.
   function openLinked(h) {
     if (!h.card && !h.city && !h.comment && !h.root) return;
     var keep = function (s, lead) {
@@ -10917,7 +10918,10 @@
     if (h.city && cities) {
       // A town may be among the lesser places, which load later: the link waits for them once.
       var findCity = function (again) {
-        var hit = cityRanked(now).find(function (x) { return cityShownName(x.c, now) === h.city; }) || cityRanked(now).find(function (x) { return x.c.name === h.city; });
+        var ranked = cityRanked(now);
+        var hit = ranked.find(function (x) { return cityShownName(x.c, now) === h.city; }) ||
+          ranked.find(function (x) { return namedAt(x.c.steps, x.c.name, now) === h.city; }) ||
+          ranked.find(function (x) { return x.c.name === h.city; });
         if (!hit) {
           if (!again) { loadMinorCities(); if (cities.minorLoad) cities.minorLoad.then(function () { findCity(true); }); }
           return;
@@ -10928,7 +10932,7 @@
       findCity(false);
       return;
     }
-    var p = h.card && current ? current.order.find(function (q) { return polityName(q.id) === h.card; }) : null;
+    var p = h.card && current ? current.order.find(function (q) { return polityName(q.id) === h.card; }) || current.order.find(function (q) { return polityOwnName(q.id) === h.card; }) : null;
     if (!p) return;
     select(p.id);
     if (!h.v && p.label) afterIntro(function () { flyTo(p.label[0], p.label[1], scaleFor(p.label[5], 200, 6000)); });

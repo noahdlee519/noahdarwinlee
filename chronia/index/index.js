@@ -85,17 +85,57 @@
     });
     return out;
   }
+  // The periods of a form's Wikipedia titles, where its title changes by period: for each title, its periods
+  // [[from, to], ...] within the spans shown (a title's years run from its first year to the year before the next title's;
+  // the first title's from the form's first year, the last one's to its last), each cut to the spans it holds.
+  function titlePeriods(form, spans) {
+    var w = form[3], out = {};
+    if (w.length < 2 || !spans.length) return null;
+    var first = yearOf(spans[0][0]), last = yearOf(spans[spans.length - 1][1]);
+    w.forEach(function (t, k) {
+      var a = k === 0 ? Math.min(t[0], first) : t[0];
+      var e = k + 1 < w.length ? toYear(ofYear(w[k + 1][0]) - 1) : Math.max(t[0], last);
+      var from = null, to = null;
+      spans.forEach(function (s) {
+        var sa = yearOf(s[0]), sb = yearOf(s[1]);
+        if (sb < a || sa > e) return;
+        var f = sa < a ? String(a) : s[0], g = sb > e ? String(e) : s[1];
+        if (from === null) from = f;
+        to = g;
+      });
+      if (from === null) return;
+      // Titles that differ only by the kind of dash are one; a period that follows on from the one before joins it.
+      var l = out[titleKey(t[1])] = out[titleKey(t[1])] || [], prev = l[l.length - 1];
+      if (prev && ofYear(yearOf(prev[1])) + 1 >= ofYear(yearOf(from))) prev[1] = to;
+      else l.push([from, to]);
+    });
+    return out;
+  }
+  function titleKey(t) { return t.replace(/[\u2010-\u2015]/g, "-").toLowerCase(); }
   // An entry's bands: { name, spans [[from, to], ...], shared, link (the address's own part: card=<form> or city=<name>) }
-  // and its Wikipedia links [[text, address], ...].
+  // and its Wikipedia links [[text, address, periods or null], ...].
   function entryOf(a) {
     var bands = [], wiki = [], seen = {};
-    var addWiki = function (form) {
+    var addWiki = function (form, spans) {
+      // Where the title changes by period, each title of a period shown here is listed with its years (a title used in
+      // several periods once, with each of them; "Denmark in the Viking Age, AD 700 to 1384, 1397 to 1445"); a title of
+      // no period shown here is left out.
+      var by = titlePeriods(form, spans), dated = !!by && Object.keys(by).length > 1;
       form[3].forEach(function (w) {
-        // One article under two spellings of its title (Denmark-Norway and Denmark–Norway) is listed once.
-        var k = w[1].replace(/[\u2010-\u2015]/g, "-").toLowerCase();
-        if (seen[k]) return;
-        seen[k] = true;
-        wiki.push([w[1], "https://en.wikipedia.org/wiki/" + encodeURIComponent(w[1].replace(/ /g, "_")).replace(/%2F/g, "/").replace(/%3A/g, ":").replace(/%2C/g, ",")]);
+        // One article under two spellings of its title (Denmark-Norway and Denmark–Norway) is listed once, with the
+        // years of each form that has it (or none, if one lists it without).
+        var k = titleKey(w[1]), had = seen[k];
+        if (by && !by[k]) return;
+        var years = dated ? by[k] : null;
+        if (had) {
+          if (had.got.indexOf(form[0]) >= 0) return;
+          had.got.push(form[0]);
+          had.item[2] = had.item[2] && years ? had.item[2].concat(years).sort(function (x, y) { return startOf(x[0]) - startOf(y[0]); }) : null;
+          return;
+        }
+        var item = [w[1], "https://en.wikipedia.org/wiki/" + encodeURIComponent(w[1].replace(/ /g, "_")).replace(/%2F/g, "/").replace(/%3A/g, ":").replace(/%2C/g, ","), years ? years.slice() : null];
+        seen[k] = { item: item, got: [form[0]] };
+        wiki.push(item);
       });
     };
     if (a.hasAttribute("data-l")) {
@@ -105,12 +145,12 @@
         if (!spans.length) return;
         // The form the entry is named by is the entry's own, whatever other entries it is in too.
         bands.push({ name: f[0], spans: spans, shared: data.shared[i] > 1 && f[0] !== line[0], link: "card=" + encodeURIComponent(f[0]) });
-        addWiki(f);
+        addWiki(f, spans);
       });
     } else if (a.hasAttribute("data-f")) {
       var f = data.forms[+a.getAttribute("data-f")];
       bands.push({ name: f[0], spans: f[2], shared: false, link: "card=" + encodeURIComponent(f[0]) });
-      addWiki(f);
+      addWiki(f, f[2]);
     } else {
       // A city: a band to each of its names, from the year it took the name to the year before the next (a change
       // dated within a year, 1930.2356, is in that year for both).
@@ -124,7 +164,7 @@
         if (!b) { b = byName[n[1]] = { name: n[1], spans: [], shared: false, link: "city=" + encodeURIComponent(c[0]) }; bands.push(b); }
         b.spans.push([String(from), to]);
       });
-      if (c[4]) wiki.push([c[0], "https://www.wikidata.org/wiki/Special:GoToLinkedPage/enwiki/" + c[4]]);
+      if (c[4]) wiki.push([c[0], "https://www.wikidata.org/wiki/Special:GoToLinkedPage/enwiki/" + c[4], null]);
     }
     return { bands: bands, wiki: wiki };
   }
@@ -233,6 +273,7 @@
         var link = el("a", "", w[0]);
         link.href = w[1]; link.target = "_blank"; link.rel = "noopener";
         p.appendChild(link);
+        if (w[2]) p.appendChild(el("span", "ix-wiki-when", ", " + w[2].map(when).join(", ")));
       });
       body.appendChild(p);
     }
