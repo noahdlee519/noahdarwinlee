@@ -10367,7 +10367,8 @@
   function writeHash() {
     clearTimeout(hashTimer);
     hashTimer = setTimeout(function () {
-      if (!ready) return;
+      // While a page is up in the sheet (sheet.js) the address is the page's, and the atlas's is put back as it was.
+      if (!ready || (window.CH_SHEET && window.CH_SHEET.isOpen())) return;
       var h = "?y=" + hashTime() + "&v=" + view.lon.toFixed(2) + "," + view.lat.toFixed(2) + "," + view.zoom.toFixed(2) + (!flat && Math.abs(view.roll) >= 0.05 ? "," + view.roll.toFixed(1) : "") + (flat ? "&flat=1" : "") + (devOpen ? "&dev" : "") + (perf ? "&fps" + (perf.gpu ? "&gpu" : "") : "") + (moveFloor === 1 && addrHas("full") ? "&full" : "");
       if (location.search + location.hash !== h) try { history.replaceState(null, "", location.pathname + h); } catch (e) {}
     }, 250);

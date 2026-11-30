@@ -5091,3 +5091,74 @@ select.ch-save-input {
     font-size: 10px;
   }
 }
+
+/* The sheet below the map (sheet.js): the atlas's own pages are printed on the same sheet as the map, below it. #sheet
+   hangs just under the window's foot; to show a page, the map layer (the body, which carries the sheet) moves up by
+   its own height, so the map and the page go as one. While the body is moved, it is what the sheet is fixed to, so
+   the sheet is then the window. Its own scroller keeps the band's roller at its top. With reduced motion the sheet is
+   laid over the map (is-fade) and faded in or out in its place. */
+.sh-host {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 100%;
+  z-index: 2147483000;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-x pan-y;
+}
+.sh-host:focus {
+  outline: none;
+}
+.sh-host.is-fade {
+  top: 0;
+}
+body.ch-page.ch-sheet-on {
+  transform: translateY(-100%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sh-host {
+    scroll-behavior: smooth;
+  }
+}
+
+/* Back to the map from a page arrived at directly: the page's north point loads the atlas, and where the browser can
+   show the change as one (a cross-document view transition), the page drops away and the map comes down from above,
+   as it does in the atlas (480 ms). go.js names the change sheet-up, only from one of the sheet's pages; any other way
+   into the atlas (a change of language, say) is shown at once, as before. */
+@view-transition {
+  navigation: auto;
+}
+::view-transition-group(root),
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+html:active-view-transition-type(sheet-up)::view-transition-old(root) {
+  animation: ch-vt-drop 480ms cubic-bezier(0.62, 0.04, 0.2, 1) both;
+}
+html:active-view-transition-type(sheet-up)::view-transition-new(root) {
+  animation: ch-vt-come 480ms cubic-bezier(0.62, 0.04, 0.2, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  html:active-view-transition-type(sheet-up)::view-transition-old(root) {
+    animation: ch-vt-out 160ms linear both;
+  }
+  html:active-view-transition-type(sheet-up)::view-transition-new(root) {
+    animation: ch-vt-in 160ms linear both;
+  }
+}
+@keyframes ch-vt-drop {
+  to { transform: translateY(100%); }
+}
+@keyframes ch-vt-come {
+  from { transform: translateY(-100%); }
+}
+@keyframes ch-vt-out {
+  to { opacity: 0; }
+}
+@keyframes ch-vt-in {
+  from { opacity: 0; }
+}

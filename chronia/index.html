@@ -315,6 +315,8 @@
       tabindex="0"
       aria-label="A globe of the world's states and peoples in the chosen year. Drag to turn it, scroll or pinch to zoom, and click a state to read about it."
     ></canvas>
+    <!-- The sheet below the map (sheet.js): the atlas's own pages (Sources, FAQ, and the rest) are shown here. -->
+    <div class="sh-host" id="sheet" hidden></div>
 
     <section class="ch-card" id="card" hidden aria-labelledby="card-name">
       <div class="ch-card-pin" id="card-pin">
@@ -523,5 +525,6 @@
     <script src="../uchronia/vendor/topojson-client.min.js"></script>
     <script src="../uchronia/sat.js"></script>
     <script src="app.js"></script>
+    <script src="sheet.js" defer></script>
   </body>
 </html>

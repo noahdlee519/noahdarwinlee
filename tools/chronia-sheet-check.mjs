@@ -65,6 +65,47 @@ const PAGES = [
   ["premium", { ids: ["pm-buy", "pm-have", "pm-go", "pm-note"] }]
 ];
 
+// The atlas, opened at a date and view (and without its tour), with its errors gathered. The page before it in the
+// tab's history is the site's front page, so a second Back can be seen to leave the atlas.
+const atlas = async (query, options) => {
+  const context = await browser.newContext(options);
+  const page = await context.newPage();
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.route(/functions\/v1\/|wikipedia\.org|wikidata\.org/, (r) => r.fulfill({ status: 204, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" } }));
+  await page.goto(new URL("/", base).href, { waitUntil: "load" });
+  await page.goto(base + query, { waitUntil: "load" });
+  await page.waitForFunction(() => window.__chronia && window.__chronia.ready(), null, { timeout: 120000 });
+  return { context, page, errors };
+};
+const root = new URL(base).pathname;
+// What the window shows: the address, whether the sheet is shown and covers the window, its heading, how far the map
+// layer (the atlas's body, which carries the sheet below it) is moved, and whether the about note is open.
+const seen = (page) => page.evaluate(() => {
+  const s = document.getElementById("sheet"), h = s && s.querySelector("main h1"), r = s && s.getBoundingClientRect();
+  const m = new DOMMatrixReadOnly(getComputedStyle(document.body).transform === "none" ? undefined : getComputedStyle(document.body).transform);
+  return {
+    path: location.pathname, search: location.search, title: document.title,
+    shown: !!s && !s.hidden && r.height > 0, top: r ? Math.round(r.top) : null, h1: h ? h.textContent.trim() : null,
+    moved: Math.round(m.m42), height: innerHeight,
+    about: document.getElementById("about").classList.contains("is-open")
+  };
+});
+const settle = (page, ms) => page.waitForTimeout(ms || 750);
+// The atlas as it was: its address, the map's date and view, and no sheet.
+const back = async (page, name, about) => {
+  const s = await seen(page);
+  say(s.path === root && /[?&]y=1815(-|&|$)/.test(s.search) && /[?&]v=10\.00,48\.00,3\.00(&|$)/.test(s.search), name + ": the address is the atlas's again, with its date and view", s.path + s.search);
+  say(!s.shown && s.moved === 0, name + ": the sheet is gone and the map is back in place", "shown " + s.shown + ", moved " + s.moved);
+  say(s.title === "CHRONIA", name + ": the title is the atlas's again", s.title);
+  if (about !== undefined) say(s.about === about, name + ": the about note is " + (about ? "open" : "closed") + " again, as it was");
+};
+const openFaq = async (page) => {
+  await page.click("#about-btn");
+  await page.click("#about-tip a.ch-faq-link");
+  await settle(page);
+};
+
 const CHECKS = {
   "faq direct": async () => {
     for (const [size, options] of SIZES) {
@@ -80,6 +121,185 @@ const CHECKS = {
       const linked = await page.evaluate((ids) => ids.filter((id) => document.querySelector('.sh-margin a[href="#' + id + '"]')), FAQ_IDS);
       say(linked.length === 15, name + ": the margin lists all 15 questions", "listed: " + linked.join(", "));
       say(errors.length === 0, name + ": no console errors", errors.join(" | "));
+      await context.close();
+    }
+  },
+  "bands alike": async () => {
+    // The six bands are copied by hand; their coasts must not drift apart.
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    const svg = async (path) => { await page.goto(base + path + "/?lang=en", { waitUntil: "load" }); return page.evaluate(() => { const v = document.querySelector(".sh-foot svg"); return v ? v.outerHTML : null; }); };
+    const faq = await svg("faq");
+    for (const [path] of PAGES) {
+      const own = await svg(path);
+      say(faq !== null && own === faq, path + ": the band's coast is the FAQ's", own === null ? "it has none" : "it differs");
+    }
+    await context.close();
+  },
+  "sheet in atlas": async () => {
+    const { context, page, errors } = await atlas("?y=1815&v=10,48,3&tour=0", SIZES[0][1]);
+    const name = "atlas, desktop";
+    await page.waitForFunction(() => /v=10\.00,48\.00,3\.00/.test(location.search), null, { timeout: 10000 }).catch(() => {});
+    const api = await page.evaluate(() => typeof window.CH_SHEET === "object" && ["open", "close", "isOpen"].every((k) => typeof window.CH_SHEET[k] === "function"));
+    say(api, name + ": window.CH_SHEET has open, close, and isOpen", "CH_SHEET is " + (await page.evaluate(() => typeof window.CH_SHEET)));
+    if (!api) { await context.close(); return; }
+    // Told when the sheet covers the window and when it starts to leave it.
+    await page.evaluate(() => { window.__sheetEvents = []; document.addEventListener("ch-sheet", (e) => window.__sheetEvents.push(e.detail.covered)); });
+
+    // FAQ from the about note.
+    await openFaq(page);
+    let s = await seen(page);
+    say(s.path === root + "faq/", name + ": FAQ in the about note gives the address faq/", s.path + s.search);
+    say(s.shown && s.top === 0 && s.h1 === "FAQ", name + ": the sheet covers the window with the FAQ", JSON.stringify(s));
+    say(s.moved === -s.height, name + ": the map layer is moved up by the window's height", "moved " + s.moved + " of " + s.height);
+    say(s.title === "FAQ | CHRONIA", name + ": the title is the FAQ's", s.title);
+    say(!s.about, name + ": the about note is closed");
+    say(await page.evaluate(() => window.CH_SHEET.isOpen()), name + ": CH_SHEET.isOpen() is true");
+    say(JSON.stringify(await page.evaluate(() => window.__sheetEvents)) === "[true]", name + ": ch-sheet told that the window is covered", JSON.stringify(await page.evaluate(() => window.__sheetEvents)));
+    // The roller stays at the top of the sheet's own scroller, and the sheet does not scroll sideways.
+    const roll = await page.evaluate(async () => { const s = document.getElementById("sheet"); s.scrollTop = 1500; await new Promise((r) => setTimeout(r, 100)); const t = s.querySelector(".sh-roller").getBoundingClientRect().top; const w = [s.scrollWidth, s.clientWidth]; return [Math.round(t), w]; });
+    say(Math.abs(roll[0]) <= 2, name + ": the roller stays at the top of the sheet after scrolling 1500 px", "it is at " + roll[0]);
+    say(roll[1][0] <= roll[1][1], name + ": the sheet has no sideways scroll", roll[1].join(" in "));
+    // The page's links are its own: the margin's lead within it, the foot's to the other pages.
+    const links = await page.evaluate(() => [document.querySelector('#sheet .sh-margin a').href, document.querySelector('#sheet .sh-end a[href*="privacy/"]').href]);
+    say(new URL(links[0]).pathname === root + "faq/" && new URL(links[1]).pathname === root + "privacy/", name + ": the page's links are read from its own address", links.join(", "));
+
+    // The north point.
+    await page.click("#sheet .sh-roller .sh-up");
+    await settle(page, 650);
+    await back(page, name + ", after the north point", true);
+    say(JSON.stringify(await page.evaluate(() => window.__sheetEvents)) === "[true,false]", name + ": ch-sheet told that the window is uncovered", JSON.stringify(await page.evaluate(() => window.__sheetEvents)));
+    say(!(await page.evaluate(() => window.CH_SHEET.isOpen())), name + ": CH_SHEET.isOpen() is false");
+
+    // Escape.
+    await page.click("#about-tip a.ch-faq-link");
+    await settle(page);
+    await page.keyboard.press("Escape");
+    await settle(page, 650);
+    await back(page, name + ", after Escape", true);
+
+    // A card open on the map stays open through the sheet, and Escape closes only the sheet.
+    await page.keyboard.press("Escape");
+    await page.mouse.click(640, 450);
+    await page.waitForFunction(() => !document.getElementById("card").hidden, null, { timeout: 10000 }).catch(() => {});
+    const card = await page.evaluate(() => document.getElementById("card-name") && !document.getElementById("card").hidden ? document.getElementById("card-name").textContent : null);
+    say(card !== null, name + ": a card opens on the map (for the next lines)");
+    await page.evaluate(() => window.CH_SHEET.open(new URL("faq/", location.href).href));
+    await settle(page);
+    await page.keyboard.press("Escape");
+    await settle(page, 650);
+    await back(page, name + ", with a card, after Escape");
+    say(await page.evaluate((n) => !document.getElementById("card").hidden && document.getElementById("card-name").textContent === n, card), name + ": the card is still open, on " + card);
+    await page.keyboard.press("Escape");
+    await page.click("#about-btn");
+
+    // A link in the sheet replaces the page there, and the browser's Back then goes to the map.
+    await page.click("#about-tip a.ch-faq-link");
+    await settle(page);
+    await page.click('#sheet .sh-end a[href*="privacy/"]');
+    await page.waitForTimeout(400);
+    s = await seen(page);
+    say(s.path === root + "privacy/" && s.shown && s.top === 0 && s.h1 === "Privacy policy" && s.moved === -s.height, name + ": Privacy in the FAQ's foot replaces the page in the sheet", JSON.stringify(s));
+    // The browser's Back, twice: to the map, then out of the atlas.
+    await page.goBack();
+    await settle(page, 650);
+    await back(page, name + ", after Back", true);
+    await page.goBack();
+    await page.waitForLoadState("load");
+    say(new URL(page.url()).pathname === "/", name + ": a second Back leaves the atlas", page.url());
+
+    // A page that is not there (or not yet) is opened as an ordinary page.
+    await page.goForward(); await page.waitForLoadState("load");
+    await page.waitForFunction(() => window.CH_SHEET, null, { timeout: 60000 });
+    await Promise.all([page.waitForURL(/\/index\/$/, { timeout: 10000 }).catch(() => {}), page.evaluate(() => { window.CH_SHEET.open(new URL("index/", location.href).href); })]);
+    say(new URL(page.url()).pathname === root + "index/", name + ": a page the sheet cannot fetch is loaded as a page of its own", page.url());
+    say(errors.length === 0, name + ": no errors", errors.join(" | "));
+    await context.close();
+
+    // Ctrl-click: a new tab, and no sheet.
+    {
+      const { context, page } = await atlas("?y=1815&v=10,48,3&tour=0", SIZES[0][1]);
+      await page.click("#about-btn");
+      const tab = context.waitForEvent("page", { timeout: 5000 }).catch(() => null);
+      await page.click("#about-tip a.ch-faq-link", { modifiers: ["Control"] });
+      await settle(page);
+      const s = await seen(page);
+      say(!s.shown && s.path === root, "atlas, Ctrl-click: FAQ opens no sheet", JSON.stringify(s));
+      const t = await tab;
+      say(t !== null, "atlas, Ctrl-click: FAQ opens in a new tab");
+      await context.close();
+    }
+
+    // In the reader's language.
+    {
+      const { context, page, errors } = await atlas("?lang=fr&tour=0", SIZES[0][1]);
+      await openFaq(page);
+      const s = await seen(page);
+      say(s.shown && s.h1 === "Questions fréquentes", "atlas, French: the FAQ in the sheet is in French", s.h1);
+      say(s.title === "Questions fréquentes | CHRONIA", "atlas, French: and so is its title", s.title);
+      say(errors.length === 0, "atlas, French: no errors", errors.join(" | "));
+      await context.close();
+    }
+
+    // Reduced motion: a quick cross-fade in place of the slide.
+    {
+      const { context, page } = await atlas("?y=1815&v=10,48,3&tour=0", { ...SIZES[0][1], reducedMotion: "reduce" });
+      await openFaq(page);
+      await page.keyboard.press("Escape");
+      await settle(page, 400);
+      const took = await page.evaluate(async () => {
+        const link = document.querySelector("#about-tip a.ch-faq-link"), sheet = document.getElementById("sheet");
+        let t = performance.now();
+        const down = await new Promise((r) => { document.addEventListener("ch-sheet", function on(e) { if (e.detail.covered) { document.removeEventListener("ch-sheet", on); r(performance.now() - t); } }); link.click(); });
+        await new Promise((r) => setTimeout(r, 300));
+        const up = await new Promise((r) => {
+          new MutationObserver((m, o) => { if (sheet.hidden) { o.disconnect(); r(performance.now() - t); } }).observe(sheet, { attributes: true, attributeFilter: ["hidden"] });
+          t = performance.now();
+          document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+        });
+        return [Math.round(down), Math.round(up)];
+      });
+      say(took[0] < 250 && took[1] < 250, "atlas, reduced motion: the sheet comes and goes in under 250 ms", "down " + took[0] + " ms, up " + took[1] + " ms");
+      await context.close();
+    }
+
+    // On a phone.
+    {
+      const { context, page, errors } = await atlas("?y=1815&v=10,48,3&tour=0", SIZES[1][1]);
+      await page.evaluate(() => window.CH_SHEET.open(new URL("faq/", location.href).href));
+      await settle(page);
+      const s = await seen(page);
+      say(s.shown && s.top === 0 && s.h1 === "FAQ" && s.moved === -s.height, "atlas, iPhone SE: the FAQ covers the window", JSON.stringify(s));
+      // The map's own layers reach past the window's right edge, as they do without the sheet; the window does not scroll.
+      await page.mouse.move(180, 400);
+      await page.mouse.wheel(600, 0);
+      await page.waitForTimeout(200);
+      const wide = await page.evaluate(() => { const s = document.getElementById("sheet"); return [s.scrollWidth, s.clientWidth, s.scrollLeft, scrollX]; });
+      say(wide[0] <= wide[1] && wide[2] === 0 && wide[3] === 0, "atlas, iPhone SE: no sideways scroll", wide.join(", "));
+      await page.evaluate(() => window.CH_SHEET.close());
+      await settle(page, 650);
+      await back(page, "atlas, iPhone SE");
+      say(errors.length === 0, "atlas, iPhone SE: no errors", errors.join(" | "));
+      await context.close();
+    }
+
+    // Arrived at directly, the north point loads the atlas, sliding down where the browser can (a view transition of
+    // the type sheet-up); the atlas loaded from the atlas does not slide.
+    {
+      const context = await browser.newContext(SIZES[0][1]);
+      await context.addInitScript(() => addEventListener("pagereveal", (e) => { const v = e.viewTransition; setTimeout(() => { window.__reveal = v ? Array.from(v.types).join(",") || "plain" : "none"; }, 0); }));
+      const page = await context.newPage();
+      await page.goto(base + "faq/?lang=en", { waitUntil: "load" });
+      await page.click(".sh-band .sh-up");
+      await page.waitForURL(new RegExp(root.replace(/\//g, "\\/") + "$"));
+      await page.waitForFunction(() => window.__reveal !== undefined);
+      const vt = await page.evaluate(() => window.__reveal);
+      say(vt === "sheet-up" || vt === "none", "faq direct: the north point loads the atlas with the sheet-up transition", vt);
+      await page.evaluate(() => location.assign(location.pathname + "?tour=0&y=1900"));
+      await page.waitForLoadState("load");
+      await page.waitForFunction(() => window.__reveal !== undefined);
+      const again = await page.evaluate(() => window.__reveal);
+      say(again !== "sheet-up", "atlas from the atlas: no sheet-up transition", again);
       await context.close();
     }
   },

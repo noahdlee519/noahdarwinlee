@@ -5,9 +5,11 @@
    The direction is docs/superpowers/specs/2026-11-29-chronia-sheet/DESIGN-DIRECTION.md.
 
    Everything here hangs from the class "sh" (a page's <body>), so the atlas can load this file beside app.css and show
-   a page in a sheet of its own. The colours, metals, and faces are copies of those at the top of app.css and page.css
+   a page in a sheet of its own (#sheet, given the page's classes and .sh-host, which takes the tokens below in place of
+   the page's root). The colours, metals, and faces are copies of those at the top of app.css and page.css
    (a page loads neither); change them in all three. */
-:root {
+:root:not(.ch),
+.sh-host {
   color-scheme: light;
   --bg: #f1e7cf;
   --paper: #f3ead3;
@@ -690,7 +692,8 @@ body.sh {
 }
 
 @media (max-width: 640px) {
-  :root {
+  :root:not(.ch),
+  .sh-host {
     --sh-roller: 48px;
     --sh-sea: 36px;
   }
@@ -759,4 +762,43 @@ body.sh {
   .sh-roller a {
     text-shadow: none;
   }
+}
+
+/* A page arrived at from the atlas as an ordinary page (where the atlas could not show it in its sheet): where the
+   browser can show the change as one (a cross-document view transition), the map goes up and the page comes up from
+   below it, as in the atlas (620 ms). go.js names the change sheet-down, only from the atlas; between two pages the
+   change is shown at once, as an ordinary link's. */
+@view-transition {
+  navigation: auto;
+}
+::view-transition-group(root),
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+html:active-view-transition-type(sheet-down)::view-transition-old(root) {
+  animation: sh-vt-lift 620ms cubic-bezier(0.62, 0.04, 0.2, 1) both;
+}
+html:active-view-transition-type(sheet-down)::view-transition-new(root) {
+  animation: sh-vt-rise 620ms cubic-bezier(0.62, 0.04, 0.2, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  html:active-view-transition-type(sheet-down)::view-transition-old(root) {
+    animation: sh-vt-out 160ms linear both;
+  }
+  html:active-view-transition-type(sheet-down)::view-transition-new(root) {
+    animation: sh-vt-in 160ms linear both;
+  }
+}
+@keyframes sh-vt-lift {
+  to { transform: translateY(-100%); }
+}
+@keyframes sh-vt-rise {
+  from { transform: translateY(100%); }
+}
+@keyframes sh-vt-out {
+  to { opacity: 0; }
+}
+@keyframes sh-vt-in {
+  from { opacity: 0; }
 }
