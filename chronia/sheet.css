@@ -18,9 +18,6 @@
   --faint: rgba(58, 42, 27, 0.3);
   --hair: rgba(58, 42, 27, 0.16);
   --red: #8c2a1a;
-  --ocean: #b4c8c4;
-  --ocean-deep: #9db6b6;
-  --grat: rgba(84, 60, 38, 0.3);
   --serif: "IM Fell English", "Old Standard TT", Georgia, "Times New Roman", serif;
   --sc: "IM Fell English SC", "IM Fell English", "Old Standard TT", Georgia, serif;
   --num: "Old Standard TT", Georgia, "Times New Roman", serif;
@@ -52,7 +49,6 @@
   --north: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22'><path d='M11 2.5 16.5 18 11 14.6Z' fill='%232a1c12' stroke='%232a1c12' stroke-width='1.2' stroke-linejoin='round'/><path d='M11 2.5 5.5 18 11 14.6Z' fill='none' stroke='%232a1c12' stroke-width='1.2' stroke-linejoin='round'/></svg>");
   /* The sheet's own measures. */
   --sh-roller: 52px; /* the roller's height, and the offset of everything that sticks under it */
-  --sh-sea: 56px; /* the strip of the map's sea above the roller */
   --sh-gutter: clamp(20px, 5vw, 56px);
   --sh-wide: 66rem; /* the sheet's printed width */
   --sh-margin: 13.5rem; /* the margin column, where a page has one */
@@ -126,47 +122,8 @@ body.sh {
   display: contents;
 }
 
-/* The foot of the map: a strip of its sea under its graticule (meridians every 128 px, and one parallel), with the
-   southern coast drawn along it, and below them the map's graduated border, 12 px deep. */
+/* The foot of the map: its graduated border, ink and paper in 64 px steps between two ink lines, 12 px deep. */
 .sh-foot {
-  position: relative;
-  height: calc(var(--sh-sea) + 12px);
-  overflow: hidden;
-  background:
-    var(--grain),
-    repeating-linear-gradient(90deg, transparent 0 127px, var(--grat) 127px 128px) 50% 0,
-    linear-gradient(180deg, transparent 0 17px, var(--grat) 17px 18px, transparent 18px),
-    linear-gradient(180deg, var(--ocean-deep), var(--ocean));
-}
-
-/* The coast keeps its own width on a narrow window, so it is cropped there and never squeezed. Its path runs past
-   both ends of its drawing, so the land reaches the window's edges at any width. */
-.sh-foot svg {
-  position: absolute;
-  left: 50%;
-  bottom: 12px;
-  width: max(100%, 1400px);
-  height: 34px;
-  transform: translateX(-50%);
-}
-
-/* The shade of the map above, falling on the strip. */
-.sh-foot::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 12px;
-  z-index: 1;
-  background: linear-gradient(180deg, rgba(42, 28, 18, 0.3) 0, rgba(42, 28, 18, 0) 70%);
-}
-
-/* The graduated border: ink and paper in 64 px steps between two ink lines. */
-.sh-foot::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 2;
   height: 12px;
   border-top: 1px solid var(--ink);
   border-bottom: 1px solid var(--ink);
@@ -695,7 +652,6 @@ body.sh {
   :root:not(.ch),
   .sh-host {
     --sh-roller: 48px;
-    --sh-sea: 36px;
   }
   .sh {
     font-size: 18px;
@@ -745,7 +701,7 @@ body.sh {
   }
 }
 
-/* Where the reader's system sets the colours, the sea and the border are left out and the roller takes its colours. */
+/* Where the reader's system sets the colours, the border is left out and the roller takes its colours. */
 @media (forced-colors: active) {
   .sh-foot {
     display: none;

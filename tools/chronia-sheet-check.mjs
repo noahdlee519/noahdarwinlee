@@ -33,19 +33,25 @@ const open = async (path, options) => {
 };
 
 // What every sheet page has when arrived at directly: the band with its way back to the atlas, a roller that stays at
-// the top of the window, and no sideways scroll. The band's coast runs past the right edge of its drawing (so there is
-// never bare sea at the window's right), its graduated border has no second line over it, and the north point on the
-// foot's brass button is the small one, 12 by 15 px.
+// the top of the window, and no sideways scroll. The band is the map's graduated border and the roller alone: no sea,
+// coast, or graticule above the border (the foot is the border, 12 px deep, with nothing in it, and it sits on the
+// roller), no second line over it, and the north point on the foot's brass button is the small one, 12 by 15 px.
 const band = async (page, name) => {
   const up = await page.evaluate(() => { const a = document.querySelector(".sh-band .sh-up"); return a ? a.href : null; });
   say(up !== null && new URL(up).pathname === new URL(base).pathname, name + ": .sh-band .sh-up leads to the atlas", "its href is " + up);
   say(await page.evaluate(() => !!document.querySelector(".sh-band + main.sh-sheet")), name + ": main.sh-sheet follows the band");
   const bare = await page.evaluate(() => Array.from(document.querySelectorAll('.sh-band a, .sh-end a')).map((a) => a.getAttribute("href")).filter((h) => /^\/(?!\/)/.test(h)));
   say(bare.length === 0, name + ": the band's and the foot's links are relative", bare.join(", "));
-  const coast = await page.evaluate(() => { const p = document.querySelector(".sh-foot svg path"); if (!p) return null; const b = p.getBBox(); return [b.x + b.width, p.ownerSVGElement.viewBox.baseVal.width]; });
-  say(coast !== null && coast[0] >= coast[1] + 20, name + ": the coast runs past the right edge of the band", coast && "it ends at " + coast[0] + " of " + coast[1]);
-  const over = await page.evaluate(() => { const f = document.querySelector(".sh-foot"); return f ? getComputedStyle(f, "::after").boxShadow : null; });
-  say(over === "none", name + ": no second line over the graduated border", "its box-shadow is " + over);
+  const foot = await page.evaluate(() => {
+    const f = document.querySelector(".sh-band .sh-foot"), r = document.querySelector(".sh-band .sh-roller");
+    if (!f || !r) return null;
+    const c = getComputedStyle(f), box = f.getBoundingClientRect();
+    return { inside: f.childNodes.length, drawn: document.querySelectorAll(".sh-band svg").length, height: box.height, gap: Math.round(r.getBoundingClientRect().top - box.bottom), image: c.backgroundImage, lines: [c.borderTopWidth, c.borderBottomWidth], shadow: c.boxShadow, extra: [getComputedStyle(f, "::before").content, getComputedStyle(f, "::after").content] };
+  });
+  say(foot !== null && foot.inside === 0 && foot.drawn === 0 && foot.extra.every((x) => x === "none"), name + ": the band has no sea or coast", JSON.stringify(foot));
+  say(foot !== null && foot.height === 12 && /^repeating-linear-gradient/.test(foot.image) && !/,\s*(repeating-)?linear-gradient/.test(foot.image) && foot.lines.join() === "1px,1px", name + ": the foot of the map is its graduated border alone, 12 px deep", JSON.stringify(foot));
+  say(foot !== null && foot.gap === 0, name + ": the graduated border sits on the roller", JSON.stringify(foot));
+  say(foot !== null && foot.shadow === "none", name + ": no second line over the graduated border", foot && "its box-shadow is " + foot.shadow);
   const north = await page.evaluate(() => { const v = document.querySelector(".sh-end .sh-btn svg"); if (!v) return null; const r = v.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; });
   say(north !== null && north[0] === 12 && north[1] === 15, name + ": the foot button's north point is 12 by 15 px", "it is " + north);
   await page.evaluate(() => window.scrollTo(0, 1500));
@@ -175,14 +181,14 @@ const CHECKS = {
     }
   },
   "bands alike": async () => {
-    // The six bands are copied by hand; their coasts must not drift apart.
+    // The six bands are copied by hand and the Index's is printed by its builder; they must not drift apart.
     const context = await browser.newContext();
     const page = await context.newPage();
-    const svg = async (path) => { await page.goto(base + path + "/?lang=en", { waitUntil: "load" }); return page.evaluate(() => { const v = document.querySelector(".sh-foot svg"); return v ? v.outerHTML : null; }); };
-    const faq = await svg("faq");
-    for (const [path] of PAGES) {
-      const own = await svg(path);
-      say(faq !== null && own === faq, path + ": the band's coast is the FAQ's", own === null ? "it has none" : "it differs");
+    const own = async (path) => { await page.goto(base + path + "/?lang=en", { waitUntil: "load" }); return page.evaluate(() => { const v = document.querySelector("body > .sh-band"); return v ? v.outerHTML : null; }); };
+    const faq = await own("faq");
+    for (const path of PAGES.map((p) => p[0]).concat("index")) {
+      const its = await own(path);
+      say(faq !== null && its === faq, path + ": the band is the FAQ's", its === null ? "it has none" : "it differs: " + its);
     }
     await context.close();
   },

@@ -668,10 +668,10 @@ export function page({ forms, lineList, cities }) {
     <script src="/chronia/va.js" defer></script>
   </head>
   <body class="sh">
-    <!-- The band every sheet page opens with: the foot of the map (its sea, its southern coast in the map's land and
-         border colours, and its graduated border), then the roller, with the atlas's name and the way back up. The
-         north point on its brass disc is drawn by sheet.css, so the link's text is its label alone. -->
-    <header class="sh-band"><div class="sh-foot" aria-hidden="true"><svg viewBox="0 0 1400 34" preserveAspectRatio="none"><path d="M-20 22h20c40-6 70 3 110-2s62-11 104-8 60 9 98 6 54-12 96-10 66 10 108 8 50-9 92-8 64 8 104 7 58-10 100-9 62 9 102 8 56-9 96-8 60 8 100 6 52-8 92-6 58 6 98 4 62-7 104-5 46 5 86 3V34H-20Z" fill="#ece0c4" stroke="#45301f" stroke-width="1.2" vector-effect="non-scaling-stroke"/><path d="M0 27c60-5 120 2 190-1s130-8 210-5 150 6 230 4 140-7 220-5 150 6 230 4 160-6 320-3 50 3 90 1" fill="none" stroke="#45301f" stroke-opacity=".35" stroke-dasharray="1 4" vector-effect="non-scaling-stroke"/></svg></div><div class="sh-roller"><a class="sh-mark" href="../">CHRONIA</a><a class="sh-up" href="../" data-sheet-up>Back to the map</a></div></header>
+    <!-- The band every sheet page opens with: the foot of the map (its graduated border, drawn by sheet.css), then
+         the roller, with the atlas's name and the way back up. The north point on its brass disc is drawn by
+         sheet.css too, so the link's text is its label alone. -->
+    <header class="sh-band"><div class="sh-foot" aria-hidden="true"></div><div class="sh-roller"><a class="sh-mark" href="../">CHRONIA</a><a class="sh-up" href="../" data-sheet-up>Back to the map</a></div></header>
     <main class="sh-sheet">
       <h1 class="sh-title">Index</h1>
       <p class="sh-lede">Every state, people, and city on the map of <a href="../">CHRONIA</a>, A to Z. A country of today is listed with the states that held its land before it, and each of their other names leads to it.</p>
