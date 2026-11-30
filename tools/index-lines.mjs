@@ -39,11 +39,18 @@ export const DISPUTED = {
 
 // [form, line]: a form put into a line, or taken out of one, whatever the rule says. Noah's answers to the borderline
 // list go here.
-export const ADD = [];
+export const ADD = [
+  // The Korea tag ends in no country of today, since it splits into two: its forms (with Goryeo before them, which the
+  // rule joins to both already) go into both countries' lines (controller's ruling, 30 November 2026).
+  ...["Goryeo", "Joseon", "Korean Empire", "Korea"].flatMap((f) => [[f, "South Korea"], [f, "North Korea"]]),
+];
 // A line of "*" is every line but the form's own.
 export const DROP = [
   // The design's own example of a state in no line (Part 2): the rule joined it to China, Kazakhstan, and Mongolia.
   ["Mongol Empire", "*"],
+  // Likewise the Western Roman Empire, which is not in Rome's tag, so the rule joined it to France, Italy, Spain, and
+  // Bosnia-Herzegovina; it stays an entry of its own (controller's ruling, 30 November 2026).
+  ["Western Roman Empire", "*"],
 ];
 
 // The entry name of a country tag that ends in no country of today, where its latest form is not the best-known name.

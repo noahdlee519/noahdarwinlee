@@ -66,6 +66,8 @@ test("empires stay their own entries: the Roman Empire is in no modern country's
   assert.deepEqual(holding("Byzantine Empire"), ["Roman Empire"], "a form of Rome's tag joins no other line");
   assert.deepEqual(holding("Mongol Empire"), ["Mongol Empire"]);
   assert.deepEqual(data().lines.find((l) => l[0] === "Mongol Empire")[1].length, 1, "an entry of its own");
+  assert.deepEqual(holding("Western Roman Empire"), ["Western Roman Empire"]);
+  for (const k of ["South Korea", "North Korea"]) for (const f of ["Joseon", "Korean Empire"]) assert.ok(holding(f).includes(k), f + " in " + k);
 });
 
 test("disputed areas are not entries, and count toward the recognised country", () => {
