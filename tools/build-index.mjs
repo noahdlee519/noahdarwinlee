@@ -372,6 +372,7 @@ export function build({ log = console.log } = {}) {
     for (const id of c.disputed) { const f = formByName(P[id][0]); if (f) addTo(l, f.i, "disputed"); }
   });
   const tagNotes = [];
+  const ownTagForms = new Set(); // the forms of the tags that end in no country of today
   for (const [tag, , names] of TAGS) {
     const fs_ = names.map(formByName).filter(Boolean);
     if (!fs_.length) { tagNotes.push(tag + ": no form on the map"); continue; }
@@ -382,6 +383,7 @@ export function build({ log = console.log } = {}) {
       const latest = fs_.slice().sort((a, b) => spanEnd(b) - spanEnd(a))[0];
       entry = NAME[tag] || latest.name;
       tagNotes.push(tag + ": ends in no country of today; entry " + entry);
+      for (const f of fs_) ownTagForms.add(f.i);
     }
     const l = lineFor(entry);
     l.tag = tag;
@@ -393,9 +395,18 @@ export function build({ log = console.log } = {}) {
     const m = /^(-?\d+)(?:-(\d+))?(?:-(\d+))?$/.exec(s);
     return m[3] ? dayOf(+m[1], +m[2], +m[3]) : m[2] ? dayOf(+m[1], +m[2], 28) : dayOf(+m[1], 12, 31);
   }
-  for (const b of best.values()) if (b.joined) addTo(lineFor(countries[b.c].name), b.f, "rule");
+  // A form of a tag that ends in no country of today (Rome's, British India's, Asante's, and the rest) is already an
+  // entry of its own, in its tag's line, and joins no country of today's line by the rule: an empire is not pulled
+  // into the modern countries it once held (the design's aim; controller's ruling, 30 November 2026). Without this the
+  // Roman Empire joined France, Spain, Egypt, and Turkey, and the Byzantine Empire five lines.
+  for (const b of best.values()) if (b.joined && !ownTagForms.has(b.f)) addTo(lineFor(countries[b.c].name), b.f, "rule");
   const formIndex = (n) => { const f = formByName(n); if (!f) throw new Error("ADD/DROP names a form not on the map: " + n); return f.i; };
-  for (const [fn, ln] of DROP) { const l = lines.get(ln); if (!l) throw new Error("DROP names no line: " + ln); l.forms.delete(formIndex(fn)); l.why.delete(formIndex(fn)); }
+  // A DROP whose line is "*" takes the form out of every line but its own.
+  for (const [fn, ln] of DROP) {
+    const fi = formIndex(fn), ls = ln === "*" ? [...lines.values()].filter((l) => l.name !== fn) : [lines.get(ln)];
+    if (!ls[0] && ln !== "*") throw new Error("DROP names no line: " + ln);
+    for (const l of ls) { l.forms.delete(fi); l.why.delete(fi); }
+  }
   for (const [fn, ln] of ADD) { const l = lines.get(ln); if (!l) throw new Error("ADD names no line: " + ln); addTo(l, formIndex(fn), "ADD"); }
   // A state in no line is an entry of its own.
   const inLine = new Set();
@@ -454,7 +465,7 @@ export function build({ log = console.log } = {}) {
     const inH = b.held >= HELD_BAND[0] && b.held <= HELD_BAND[1], inS = b.share >= SHARE_BAND[0] && b.share <= SHARE_BAND[1];
     if ((inH && b.share >= SHARE_BAND[0]) || (inS && b.held >= HELD_BAND[0])) {
       const f = forms[b.f], line = lines.get(countries[b.c].name), now = line.forms.has(b.f);
-      borderline.push({ form: f.name, line: countries[b.c].name, held: b.held, share: b.share, date: dateKey(b.day), joined: b.joined, inLine: now, why: line.why.get(b.f) || "" });
+      borderline.push({ form: f.name, line: countries[b.c].name, held: b.held, share: b.share, date: dateKey(b.day), joined: b.joined, inLine: now, why: line.why.get(b.f) || "", ownTag: ownTagForms.has(b.f) });
     }
   }
   borderline.sort((a, b) => byName(a.line, b.line) || byName(a.form, b.form));
@@ -621,7 +632,7 @@ function main() {
   console.log("data.json: " + (json.length / 1e6).toFixed(2) + " MB | index.html: " + (html.length / 1e6).toFixed(2) + " MB | " + ((Date.now() - r.t0) / 1000).toFixed(1) + " s");
   for (const n of r.tagNotes) console.log("tag " + n);
   console.log("\nBorderline (held " + HELD_BAND.join("-") + " or share " + SHARE_BAND.join("-") + ", at the form's best date): " + r.borderline.length);
-  for (const b of r.borderline) console.log("  " + b.line + " | " + b.form + " | held " + pct(b.held) + " | share " + pct(b.share) + " | " + b.date + " | " + (b.inLine ? "in the line (" + b.why + ")" : "not in the line"));
+  for (const b of r.borderline) console.log("  " + b.line + " | " + b.form + " | held " + pct(b.held) + " | share " + pct(b.share) + " | " + b.date + " | " + (b.inLine ? "in the line (" + b.why + ")" : b.ownTag ? "not in the line (its tag is an entry of its own)" : "not in the line"));
   console.log("\nForms in three or more lines: " + r.many.length);
   for (const m of r.many) console.log("  " + m.form + ": " + m.lines.join(" | "));
   console.log("\nForms with titles by period that joined a line by only some of their titles: " + r.pieces.length);

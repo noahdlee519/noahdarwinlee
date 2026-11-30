@@ -40,10 +40,10 @@ export const DISPUTED = {
 // [form, line]: a form put into a line, or taken out of one, whatever the rule says. Noah's answers to the borderline
 // list go here.
 export const ADD = [];
+// A line of "*" is every line but the form's own.
 export const DROP = [
-  // Before the provinces are drawn (from 27 BC), the Roman Empire of 31 to 28 BC is drawn whole and France is 21.6% of
-  // it, so the rule joins it; the design keeps it out of France's line, Rome being an entry of its own.
-  ["Roman Empire", "France"],
+  // The design's own example of a state in no line (Part 2): the rule joined it to China, Kazakhstan, and Mongolia.
+  ["Mongol Empire", "*"],
 ];
 
 // The entry name of a country tag that ends in no country of today, where its latest form is not the best-known name.

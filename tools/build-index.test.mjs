@@ -56,6 +56,18 @@ test("France's line has no Roman Empire, and Rome is an entry of its own", () =>
   assert.ok(lineOf("Roman Empire").includes("Byzantine Empire"));
 });
 
+test("empires stay their own entries: the Roman Empire is in no modern country's line, the Mongol Empire in no line", () => {
+  const holding = (n) => {
+    const i = data().forms.findIndex((f) => f[0] === n);
+    assert.ok(i >= 0, n);
+    return data().lines.filter((l) => l[1].includes(i)).map((l) => l[0]);
+  };
+  assert.deepEqual(holding("Roman Empire"), ["Roman Empire"]);
+  assert.deepEqual(holding("Byzantine Empire"), ["Roman Empire"], "a form of Rome's tag joins no other line");
+  assert.deepEqual(holding("Mongol Empire"), ["Mongol Empire"]);
+  assert.deepEqual(data().lines.find((l) => l[0] === "Mongol Empire")[1].length, 1, "an entry of its own");
+});
+
 test("disputed areas are not entries, and count toward the recognised country", () => {
   const names = data().lines.map((l) => l[0]);
   for (const n of ["Crimea", "Donetsk Oblast", "Golan Heights", "Aksai Chin", "Jammu and Kashmir"]) assert.ok(!names.includes(n), n);
