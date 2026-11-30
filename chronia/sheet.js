@@ -27,6 +27,9 @@
   var shown = false, backing = false, st = {}, ran = [], quiet = [];
   var line = Promise.resolve();
   host.tabIndex = -1;
+  // The sheet hangs beside the body, not in it: while the map is away the body clips everything of the map's that
+  // reaches past the window (so nothing can be scrolled sideways), and the sheet must not be clipped with it.
+  if (host.parentNode !== document.documentElement) document.documentElement.appendChild(host);
 
   // One thing at a time: an open asked for while the sheet is moving waits for it to stop.
   function queue(f) {
@@ -97,7 +100,8 @@
         try { el.setAttribute(k, new URL(v, base).href); } catch (e) {}
       });
     });
-    host.className = "sh-host " + (doc.body.className || "");
+    var up = host.classList.contains("is-up");
+    host.className = "sh-host " + (doc.body.className || "") + (up ? " is-up" : "");
     var only = doc.body.getAttribute("data-english-only");
     if (only) host.setAttribute("data-english-only", only); else host.removeAttribute("data-english-only");
     host.removeAttribute("lang");
@@ -127,8 +131,19 @@
   function toHash(hash, smooth) {
     var id = "";
     try { id = decodeURIComponent(String(hash || "").slice(1)); } catch (e) {}
-    var el = id && document.getElementById(id);
-    if (el && host.contains(el)) el.scrollIntoView({ block: "start", behavior: smooth && !(reduce && reduce.matches) ? "smooth" : "auto" });
+    // Looked for in the sheet only: the page's ids may also be the atlas's (the FAQ's #report is its report panel's).
+    var el = null;
+    if (id) try { el = host.querySelector('[id="' + (window.CSS && CSS.escape ? CSS.escape(id) : id.replace(/["\\]/g, "\\$&")) + '"]'); } catch (e) {}
+    if (el) el.scrollIntoView({ block: "start", behavior: smooth && !(reduce && reduce.matches) ? "smooth" : "instant" });
+  }
+
+  // Arriving at a place on the page (faq/#report): once more when the page's faces have loaded, as the text above it
+  // may then be taller or shorter, unless the reader has scrolled since.
+  function arrive(hash) {
+    if (!hash) return;
+    toHash(hash);
+    var at = host.scrollTop;
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (shown && host.scrollTop === at) toHash(hash); });
   }
 
   // The map's controls are out of reach (not focusable, not read out) while the sheet covers them.
@@ -152,24 +167,31 @@
     if (aboutBtn) aboutBtn.setAttribute("aria-expanded", open ? "true" : "false");
   }
 
-  // The slide: the map layer (the atlas's body, which carries the sheet below it) moves up by its height, or down again.
-  // Transform only. With reduced motion the sheet is laid over the map and faded in or out.
+  // The slide: the map layer (the atlas's body) and the sheet below it move up together by the window's height, or down
+  // again. Transform only. With reduced motion the sheet is faded in or out over the map.
   function play(el, frames, ms, easing) {
     if (!el.animate) return Promise.resolve(null);
     var a = el.animate(frames, { duration: ms, easing: easing || "linear", fill: "forwards" });
     return a.finished.then(function () { return a; }, function () { return a; });
   }
   function fading() { return !!(reduce && reduce.matches); }
+  function cancel(list) { list.forEach(function (a) { if (a) a.cancel(); }); }
   function cover() {
+    body.classList.add("ch-sheet-out");
     host.hidden = false;
     host.scrollTop = 0;
     var go;
     if (fading()) {
-      host.classList.add("is-fade");
-      go = play(host, [{ opacity: 0 }, { opacity: 1 }], FADE).then(function (a) { body.classList.add("ch-sheet-on"); host.classList.remove("is-fade"); if (a) a.cancel(); });
+      host.classList.add("is-up");
+      go = play(host, [{ opacity: 0 }, { opacity: 1 }], FADE).then(function (a) { body.classList.add("ch-sheet-on"); cancel([a]); });
     } else {
+      // The two move as one: started in the same moment, with the same length and curve.
       body.classList.add("ch-sheet-on");
-      go = play(body, [{ transform: "translateY(0)" }, { transform: "translateY(-100%)" }], DOWN, EASE).then(function (a) { if (a) a.cancel(); });
+      host.classList.add("is-up");
+      go = Promise.all([
+        play(body, [{ transform: "translateY(0)" }, { transform: "translateY(-100%)" }], DOWN, EASE),
+        play(host, [{ transform: "translateY(100%)" }, { transform: "translateY(0)" }], DOWN, EASE)
+      ]).then(cancel);
     }
     return go.then(function () {
       if (!shown) return;
@@ -180,20 +202,22 @@
   function uncover() {
     tell(false);
     var go;
-    if (fading()) {
-      host.classList.add("is-fade");
-      body.classList.remove("ch-sheet-on");
-      go = play(host, [{ opacity: 1 }, { opacity: 0 }], FADE);
-    } else {
-      body.classList.remove("ch-sheet-on");
-      go = play(body, [{ transform: "translateY(-100%)" }, { transform: "translateY(0)" }], UP, EASE);
+    body.classList.remove("ch-sheet-on");
+    if (fading()) go = play(host, [{ opacity: 1 }, { opacity: 0 }], FADE).then(function (a) { return [a]; });
+    else {
+      host.classList.remove("is-up");
+      go = Promise.all([
+        play(body, [{ transform: "translateY(-100%)" }, { transform: "translateY(0)" }], UP, EASE),
+        play(host, [{ transform: "translateY(0)" }, { transform: "translateY(100%)" }], UP, EASE)
+      ]);
     }
-    return go.then(function (a) {
+    return go.then(function (list) {
       host.hidden = true;
-      host.classList.remove("is-fade");
+      host.classList.remove("is-up");
+      body.classList.remove("ch-sheet-out");
       host.textContent = "";
       ran = [];
-      if (a) a.cancel();
+      cancel(list);
       // Last, once nothing moves: giving the map back its controls restyles all of it (60 ms in a slow browser).
       setQuiet(false);
     });
@@ -225,11 +249,11 @@
       document.title = window.CH_PAGE_T ? window.CH_PAGE_T(doc.title) : doc.title;
       var tc = doc.querySelector('meta[name="theme-color"]');
       if (theme && tc) theme.setAttribute("content", tc.getAttribute("content"));
-      if (!first) { host.scrollTop = 0; toHash(u.hash); return; }
+      if (!first) { host.scrollTop = 0; arrive(u.hash); return; }
       return cover().then(function () {
         if (!shown) return;
         try { host.focus({ preventScroll: true }); } catch (e) { host.focus(); }
-        toHash(u.hash);
+        arrive(u.hash);
       });
     });
   }

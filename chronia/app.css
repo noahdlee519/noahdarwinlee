@@ -5093,30 +5093,36 @@ select.ch-save-input {
 }
 
 /* The sheet below the map (sheet.js): the atlas's own pages are printed on the same sheet as the map, below it. #sheet
-   hangs just under the window's foot; to show a page, the map layer (the body, which carries the sheet) moves up by
-   its own height, so the map and the page go as one. While the body is moved, it is what the sheet is fixed to, so
-   the sheet is then the window. Its own scroller keeps the band's roller at its top. With reduced motion the sheet is
-   laid over the map (is-fade) and faded in or out in its place. */
+   (moved beside the body by sheet.js) waits just under the window's foot; to show a page, the map layer (the body)
+   and the sheet move up together by the window's height, so the map and the page go as one. The sheet's own scroller
+   keeps the band's roller at its top. While the body is moved it holds the map's fixed layers, and those reaching past
+   the window's edge (the timeline's strips) would make the page wider than the window, which a script, a focus, or an
+   older iOS could scroll sideways; so the body then clips them, and the window keeps its overflow hidden for itself
+   (it would otherwise take the body's). With reduced motion the sheet is faded in over the map in its place. */
 .sh-host {
   position: fixed;
-  left: 0;
-  right: 0;
-  top: 100%;
-  height: 100%;
+  inset: 0;
   z-index: 2147483000;
+  transform: translateY(100%);
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
   touch-action: pan-x pan-y;
 }
+.sh-host.is-up {
+  transform: none;
+}
 .sh-host:focus {
   outline: none;
 }
-.sh-host.is-fade {
-  top: 0;
-}
 body.ch-page.ch-sheet-on {
   transform: translateY(-100%);
+}
+html:has(> body.ch-page.ch-sheet-out) {
+  overflow: hidden;
+}
+body.ch-page.ch-sheet-out {
+  overflow: clip;
 }
 @media (prefers-reduced-motion: no-preference) {
   .sh-host {

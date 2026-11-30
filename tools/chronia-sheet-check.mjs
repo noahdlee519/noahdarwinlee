@@ -92,6 +92,12 @@ const seen = (page) => page.evaluate(() => {
   };
 });
 const settle = (page, ms) => page.waitForTimeout(ms || 750);
+// With the sheet open, the window is no wider than itself and cannot be moved sideways, not even by a script.
+const notWide = async (page, name) => {
+  const w = await page.evaluate(async () => { const was = document.documentElement.scrollWidth; scrollTo(400, 0); await new Promise((r) => requestAnimationFrame(r)); const x = scrollX; scrollTo(0, 0); return [was, innerWidth, x]; });
+  say(w[0] <= w[1], name + ": with the sheet open the page is no wider than the window", w[0] + " px of page in " + w[1]);
+  say(w[2] === 0, name + ": with the sheet open, scrollTo(400, 0) leaves the window where it is", "scrollX " + w[2]);
+};
 // The atlas as it was: its address, the map's date and view, and no sheet.
 const back = async (page, name, about) => {
   const s = await seen(page);
@@ -160,6 +166,14 @@ const CHECKS = {
     const roll = await page.evaluate(async () => { const s = document.getElementById("sheet"); s.scrollTop = 1500; await new Promise((r) => setTimeout(r, 100)); const t = s.querySelector(".sh-roller").getBoundingClientRect().top; const w = [s.scrollWidth, s.clientWidth]; return [Math.round(t), w]; });
     say(Math.abs(roll[0]) <= 2, name + ": the roller stays at the top of the sheet after scrolling 1500 px", "it is at " + roll[0]);
     say(roll[1][0] <= roll[1][1], name + ": the sheet has no sideways scroll", roll[1].join(" in "));
+    await page.evaluate(() => { document.getElementById("sheet").scrollTop = 0; });
+    await notWide(page, name);
+    // The margin's link to an answer whose id the atlas also uses (its report panel is #report) goes to the answer.
+    await page.click('#sheet .sh-margin a[href$="#report"]');
+    await page.waitForTimeout(900);
+    const rep = await page.evaluate(() => { const s = document.getElementById("sheet"), a = s.querySelector('[id="report"]'); return [s.scrollTop, Math.round(a.getBoundingClientRect().top)]; });
+    say(rep[0] > 0 && rep[1] >= 0 && rep[1] < 200, name + ": the margin's link to #report scrolls the sheet to that answer", "scrollTop " + rep[0] + ", the answer's top at " + rep[1]);
+    say(/\/faq\/#report$/.test(await page.evaluate(() => location.pathname + location.hash)), name + ": and the address is faq/#report", await page.evaluate(() => location.href));
     // The page's links are its own: the margin's lead within it, the foot's to the other pages.
     const links = await page.evaluate(() => [document.querySelector('#sheet .sh-margin a').href, document.querySelector('#sheet .sh-end a[href*="privacy/"]').href]);
     say(new URL(links[0]).pathname === root + "faq/" && new URL(links[1]).pathname === root + "privacy/", name + ": the page's links are read from its own address", links.join(", "));
@@ -276,9 +290,17 @@ const CHECKS = {
       await page.waitForTimeout(200);
       const wide = await page.evaluate(() => { const s = document.getElementById("sheet"); return [s.scrollWidth, s.clientWidth, s.scrollLeft, scrollX]; });
       say(wide[0] <= wide[1] && wide[2] === 0 && wide[3] === 0, "atlas, iPhone SE: no sideways scroll", wide.join(", "));
+      await notWide(page, "atlas, iPhone SE");
       await page.evaluate(() => window.CH_SHEET.close());
       await settle(page, 650);
       await back(page, "atlas, iPhone SE");
+      // A link straight to an answer, opened in the sheet, arrives at that answer.
+      await page.evaluate(() => window.CH_SHEET.open(new URL("faq/#report", location.href).href));
+      await settle(page);
+      const deep = await page.evaluate(() => { const s = document.getElementById("sheet"), a = s.querySelector('[id="report"]'); return [s.scrollTop, Math.round(a.getBoundingClientRect().top)]; });
+      say(deep[0] > 0 && deep[1] >= 0 && deep[1] < 200, "atlas, iPhone SE: faq/#report opened in the sheet arrives at that answer", "scrollTop " + deep[0] + ", the answer's top at " + deep[1]);
+      await page.evaluate(() => window.CH_SHEET.close());
+      await settle(page, 650);
       say(errors.length === 0, "atlas, iPhone SE: no errors", errors.join(" | "));
       await context.close();
     }
