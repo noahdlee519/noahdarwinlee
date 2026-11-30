@@ -334,6 +334,9 @@ export function build({ log = console.log } = {}) {
     if (!ents.length) continue;
     const ev = [];
     for (const e of ents) { ev.push([e.a, 1, e]); ev.push([e.b + 1, -1, e]); }
+    // Where the form's Wikipedia title changes by period, each period is tested from its first day, so that every
+    // period's years are measured on their own (a holding that began in one period and runs into the next).
+    if (f.wiki.length > 1) for (const [y] of f.wiki) ev.push([dayOf(y, 1, 1), 0, null]);
     ev.sort((x, y) => x[0] - y[0]);
     sum.fill(0);
     const touched = new Set();
@@ -342,6 +345,7 @@ export function build({ log = console.log } = {}) {
       const t = ev[k][0];
       for (; k < ev.length && ev[k][0] === t; k++) {
         const [, s, e] = ev[k];
+        if (!e) continue;
         area += s * e.area; live += s;
         for (let j = 0; j < e.h.length; j += 2) { sum[e.h[j]] += s * e.h[j + 1]; touched.add(e.h[j]); }
       }
@@ -363,8 +367,35 @@ export function build({ log = console.log } = {}) {
 
   // ---- The lines. ----
   const lines = new Map(); // entry name -> { name, forms: Set, country: index or -1, tag }
-  const lineFor = (name) => { if (!lines.has(name)) lines.set(name, { name, forms: new Set(), why: new Map() }); return lines.get(name); };
-  const addTo = (line, fi, why) => { line.forms.add(fi); if (!line.why.has(fi)) line.why.set(fi, why); };
+  const lineFor = (name) => { if (!lines.has(name)) lines.set(name, { name, forms: new Set(), why: new Map(), windows: new Map() }); return lines.get(name); };
+  // A form joins whole, or (by the rule, through only some of its periods) for a window of years: [first, last].
+  const addTo = (line, fi, why, win) => {
+    if (line.forms.has(fi)) { if (!win) line.windows.delete(fi); return; }
+    line.forms.add(fi); line.why.set(fi, why);
+    if (win) line.windows.set(fi, win);
+  };
+  // The years of the periods (by Wikipedia title) through which a form passed the rule for a country, or null when
+  // every title passed or the title never changes. A title's periods count together (the Kingdom of Denmark's title
+  // goes back and forth); the window runs from the first such period's first year to the last one's last year.
+  const firstYearOf = (f) => keyYear(f.spans[0][0]), lastYearOf = (f) => keyYear(f.end);
+  const windowOf = (f, b) => {
+    const titles = new Set(f.wiki.map((w) => w[1]));
+    if (f.wiki.length < 2 || titles.size < 2) return null;
+    const passed = new Set([...b.pieces].map((k) => f.wiki[k][1]));
+    if (passed.size >= titles.size) return null;
+    let from = Infinity, to = -Infinity, gap = false, seen = false, after = false;
+    f.wiki.forEach((w, k) => {
+      const a = k === 0 ? Math.min(w[0], firstYearOf(f)) : w[0];
+      const e = k + 1 < f.wiki.length ? f.wiki[k + 1][0] - 1 : Math.max(w[0], lastYearOf(f));
+      if (passed.has(w[1])) { if (after) gap = true; seen = true; from = Math.min(from, a); to = Math.max(to, e); }
+      else if (seen) after = true;
+    });
+    // Narrowed to the form's own spans within it (Syria's Roman province: 27 BC to AD 193, not to 1919).
+    const inWin = f.spans.filter(([a, e]) => keyYear(e) >= from && keyYear(a) <= to);
+    if (inWin.length) { from = Math.max(from, keyYear(inWin[0][0])); to = Math.min(to, keyYear(inWin[inWin.length - 1][1])); }
+    return { win: [from, to], gap };
+  };
+  const windowGaps = [];
   countries.forEach((c) => {
     const l = lineFor(c.name);
     l.country = true;
@@ -399,13 +430,18 @@ export function build({ log = console.log } = {}) {
   // entry of its own, in its tag's line, and joins no country of today's line by the rule: an empire is not pulled
   // into the modern countries it once held (the design's aim; controller's ruling, 30 November 2026). Without this the
   // Roman Empire joined France, Spain, Egypt, and Turkey, and the Byzantine Empire five lines.
-  for (const b of best.values()) if (b.joined && !ownTagForms.has(b.f)) addTo(lineFor(countries[b.c].name), b.f, "rule");
+  for (const b of best.values()) {
+    if (!b.joined || ownTagForms.has(b.f)) continue;
+    const w = windowOf(forms[b.f], b), line = lineFor(countries[b.c].name);
+    if (w && w.gap && !line.forms.has(b.f)) windowGaps.push([line, b.f]);
+    addTo(line, b.f, "rule", w ? w.win : null);
+  }
   const formIndex = (n) => { const f = formByName(n); if (!f) throw new Error("ADD/DROP names a form not on the map: " + n); return f.i; };
   // A DROP whose line is "*" takes the form out of every line but its own.
   for (const [fn, ln] of DROP) {
     const fi = formIndex(fn), ls = ln === "*" ? [...lines.values()].filter((l) => l.name !== fn) : [lines.get(ln)];
     if (!ls[0] && ln !== "*") throw new Error("DROP names no line: " + ln);
-    for (const l of ls) { l.forms.delete(fi); l.why.delete(fi); }
+    for (const l of ls) { l.forms.delete(fi); l.why.delete(fi); l.windows.delete(fi); }
   }
   for (const [fn, ln] of ADD) { const l = lines.get(ln); if (!l) throw new Error("ADD names no line: " + ln); addTo(l, formIndex(fn), "ADD"); }
   // A state in no line is an entry of its own.
@@ -414,7 +450,8 @@ export function build({ log = console.log } = {}) {
   for (const f of forms) if (f.kind === 0 && !inLine.has(f.i)) { const l = lineFor(f.name); addTo(l, f.i, "alone"); l.alone = true; }
 
   const lineList = [...lines.values()].sort((a, b) => byName(a.name, b.name));
-  for (const l of lineList) l.list = [...l.forms].sort((a, b) => firstDay(forms[a]) - firstDay(forms[b]) || byName(forms[a].name, forms[b].name));
+  const startOf = (l, fi) => { const w = l.windows.get(fi); return w ? Math.max(firstDay(forms[fi]), dayOf(w[0], 1, 1)) : firstDay(forms[fi]); };
+  for (const l of lineList) l.list = [...l.forms].sort((a, b) => startOf(l, a) - startOf(l, b) || byName(forms[a].name, forms[b].name));
   function firstDay(f) {
     const s = f.spans.length ? f.spans[0][0] : "";
     const m = /^(-?\d+)(?:-(\d+))?(?:-(\d+))?$/.exec(s);
@@ -455,7 +492,7 @@ export function build({ log = console.log } = {}) {
   // ---- data.json ----
   const out = {
     forms: forms.map((f) => [f.name, f.kind, f.spans, f.wiki]),
-    lines: lineList.map((l) => [l.name, l.list]),
+    lines: lineList.map((l) => [l.name, l.list.map((fi) => (l.windows.has(fi) ? [fi, ...l.windows.get(fi)] : fi))]),
     cities: cities.map((c) => [c.name, c.since, c.until, c.names, c.qid]),
   };
 
@@ -476,33 +513,54 @@ export function build({ log = console.log } = {}) {
   // passed it, where not all did.
   const pieces = [];
   for (const b of best.values()) {
-    const f = forms[b.f];
-    if (!b.joined || f.wiki.length < 2 || lines.get(countries[b.c].name).why.get(b.f) !== "rule") continue;
-    const titles = [...new Set(f.wiki.map((w) => w[1]))];
-    if (titles.length < 2) continue;
-    const passed = [...new Set([...b.pieces].map((k) => f.wiki[k][1]))];
-    if (passed.length < titles.length) pieces.push({ form: f.name, line: countries[b.c].name, passed, all: titles });
+    const f = forms[b.f], line = lines.get(countries[b.c].name), win = line.windows.get(b.f);
+    if (!win) continue;
+    const titles = [...new Set(f.wiki.map((w) => w[1]))], passed = [...new Set([...b.pieces].map((k) => f.wiki[k][1]))];
+    pieces.push({ form: f.name, line: line.name, win, passed, all: titles });
+  }
+  pieces.sort((a, b) => byName(a.line, b.line) || byName(a.form, b.form));
+  // Countries of today in another country of today's line (Pakistan in Bangladesh's), for Noah to check.
+  const nested = [];
+  for (const l of lineList) {
+    if (!cIndex.has(l.name)) continue;
+    for (const fi of l.list) {
+      const n = forms[fi].name;
+      if (n === l.name || !cIndex.has(n) || DISPUTED[n]) continue;
+      const b = best.get(fi + "|" + cIndex.get(l.name));
+      nested.push({ line: l.name, form: n, why: l.why.get(fi), held: b ? b.held : NaN, share: b ? b.share : NaN, date: b ? dateKey(b.day) : "", win: l.windows.get(fi) || null });
+    }
   }
 
   // A form's best date against a country of today, for checking a pair by hand: build().pair("Roman Empire", "France").
   const pair = (fn, cn) => { const f = formByName(fn), c = cIndex.get(cn); const b = f && best.get(f.i + "|" + c); return b ? { held: b.held, share: b.share, date: dateKey(b.day), joined: b.joined } : null; };
-  return { out, forms, lineList, cities, countries, borderline, many, pieces, tagNotes, t0, pair };
+  const gaps = windowGaps.filter(([l, fi]) => l.windows.has(fi)).map(([l, fi]) => forms[fi].name + " in " + l.name);
+  return { out, forms, lineList, cities, countries, borderline, many, pieces, nested, windowGaps: gaps, tagNotes, t0, pair };
 }
 
 // ---- The page ----
 const LISTS = [["countries", "Countries and states"], ["peoples", "Peoples and cultures"], ["cities", "Cities and towns"]];
 export function page({ forms, lineList, cities }) {
-  const used = new Set(), idOf = (name) => { let s = "e-" + slug(name), k = 2; while (used.has(s)) s = "e-" + slug(name) + "-" + k++; used.add(s); return s; };
+  // Anchors, each from its own name or key alone: a line e-<slug of its name> (one whose slug begins "c-" or "p-" takes
+  // "l-" before it), a people e-p-<slug of its name>, a city e-c-<slug of its key in the city files>. Where two in one
+  // list share a slug, they are put in order of their names (byName, then code points) and the second takes --2, the
+  // third --3 (a slug never has two hyphens together, so these meet no other), so an id never depends on the order of
+  // the build.
+  const idsFor = (keys, pre) => {
+    const bySlug = new Map();
+    keys.forEach((k, i) => { let s = slug(k); if (pre === "" && /^[cp]-/.test(s)) s = "l-" + s; if (!bySlug.has(s)) bySlug.set(s, []); bySlug.get(s).push(i); });
+    const ids = new Array(keys.length);
+    for (const [s, is] of bySlug) is.sort((a, b) => byName(keys[a], keys[b])).forEach((i, n) => { ids[i] = "e-" + pre + s + (n ? "--" + (n + 1) : ""); });
+    return ids;
+  };
   const items = { countries: [], peoples: [], cities: [] };
-  const lineIds = lineList.map((l) => idOf(l.name));
+  const lineIds = idsFor(lineList.map((l) => l.name), "");
   lineList.forEach((l, i) => items.countries.push({ name: l.name, html: '<li id="' + lineIds[i] + '"><a href="#' + lineIds[i] + '" data-l="' + i + '">' + esc(l.name) + "</a></li>" }));
-  forms.forEach((f) => {
-    if (f.kind === 0) return;
-    const id = idOf(f.name);
+  const peopleForms = forms.filter((f) => f.kind !== 0), peopleIds = idsFor(peopleForms.map((f) => f.name), "p-");
+  peopleForms.forEach((f, pi) => {
+    const id = peopleIds[pi];
     items.peoples.push({ name: f.name, html: '<li id="' + id + '"><a href="#' + id + '" data-f="' + f.i + '">' + esc(f.name) + "</a></li>" });
   });
-  // A city is anchored by its key in the city files, which is unique and kept across builds (london, london-ontario).
-  const cityIds = cities.map((c) => idOf(c.key));
+  const cityIds = idsFor(cities.map((c) => c.key), "c-");
   cities.forEach((c, i) => items.cities.push({ name: c.label || c.name, html: '<li id="' + cityIds[i] + '"><a href="#' + cityIds[i] + '" data-c="' + i + '">' + esc(c.label || c.name) + "</a></li>" }));
   // References: every other name of a line's forms, and a city's earlier names.
   const entryNames = new Set(lineList.map((l) => l.name));
@@ -532,6 +590,8 @@ export function page({ forms, lineList, cities }) {
   });
   refs(cityRefs, items.cities);
 
+  const all = [...lineIds, ...peopleIds, ...cityIds];
+  if (new Set(all).size !== all.length) throw new Error("two entries share an id: " + all.filter((x, i) => all.indexOf(x) !== i).slice(0, 5).join(", "));
   const counts = { entries: lineList.length + items.peoples.length + cities.length, refs: formRefs.size + cityRefs.size, formRefs: formRefs.size, cityRefs: cityRefs.size, peoples: items.peoples.length };
   const section = ([key, title]) => {
     const groups = new Map();
@@ -635,8 +695,11 @@ function main() {
   for (const b of r.borderline) console.log("  " + b.line + " | " + b.form + " | held " + pct(b.held) + " | share " + pct(b.share) + " | " + b.date + " | " + (b.inLine ? "in the line (" + b.why + ")" : b.ownTag ? "not in the line (its tag is an entry of its own)" : "not in the line"));
   console.log("\nForms in three or more lines: " + r.many.length);
   for (const m of r.many) console.log("  " + m.form + ": " + m.lines.join(" | "));
-  console.log("\nForms with titles by period that joined a line by only some of their titles: " + r.pieces.length);
-  for (const p of r.pieces) console.log("  " + p.line + " | " + p.form + ": " + p.passed.join(", ") + " (of " + p.all.join(", ") + ")");
+  console.log("\nForms with titles by period that joined a line through only some of their periods, for those years alone: " + r.pieces.length);
+  for (const p of r.pieces) console.log("  " + p.line + " | " + p.form + " | " + p.win[0] + " to " + p.win[1] + " | " + p.passed.join(", ") + " (of " + p.all.join(", ") + ")");
+  for (const g of r.windowGaps) console.log("  note: the window of " + g + " also spans a period that did not pass");
+  console.log("\nCountries of today in another country of today's line: " + r.nested.length);
+  for (const x of r.nested) console.log("  " + x.line + " | " + x.form + " | " + (Number.isNaN(x.held) ? "not measured" : "held " + pct(x.held) + " | share " + pct(x.share) + " | " + x.date) + " | " + x.why + (x.win ? " | " + x.win[0] + " to " + x.win[1] : ""));
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) main();

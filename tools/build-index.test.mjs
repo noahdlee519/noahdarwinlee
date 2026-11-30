@@ -8,10 +8,12 @@ const DATA = new URL("../chronia/index/data.json", import.meta.url);
 const PAGE = new URL("../chronia/index/index.html", import.meta.url);
 let D = null;
 const data = () => D || (D = JSON.parse(fs.readFileSync(DATA, "utf8")));
+// A line member is a form index, or [form index, first year, last year] for a form that belongs to the line only then.
+const fi = (m) => (Array.isArray(m) ? m[0] : m);
 const lineOf = (name) => {
   const l = data().lines.find((x) => x[0] === name);
   assert.ok(l, "a line named " + name);
-  return l[1].map((i) => data().forms[i][0]);
+  return l[1].map((m) => data().forms[fi(m)][0]);
 };
 const yearOf = (s) => +/^-?\d+/.exec(s)[0];
 
@@ -60,7 +62,7 @@ test("empires stay their own entries: the Roman Empire is in no modern country's
   const holding = (n) => {
     const i = data().forms.findIndex((f) => f[0] === n);
     assert.ok(i >= 0, n);
-    return data().lines.filter((l) => l[1].includes(i)).map((l) => l[0]);
+    return data().lines.filter((l) => l[1].some((m) => fi(m) === i)).map((l) => l[0]);
   };
   assert.deepEqual(holding("Roman Empire"), ["Roman Empire"]);
   assert.deepEqual(holding("Byzantine Empire"), ["Roman Empire"], "a form of Rome's tag joins no other line");
@@ -81,8 +83,8 @@ test("Yamnaya culture is a people in no line", () => {
   const i = data().forms.findIndex((f) => f[0] === "Yamnaya culture");
   assert.ok(i >= 0);
   assert.equal(data().forms[i][1], 1);
-  assert.ok(!data().lines.some((l) => l[1].includes(i)));
-  assert.ok(!data().lines.some((l) => l[1].some((j) => data().forms[j][1] !== 0)), "no people or band is in a line");
+  assert.ok(!data().lines.some((l) => l[1].some((m) => fi(m) === i)));
+  assert.ok(!data().lines.some((l) => l[1].some((m) => data().forms[fi(m)][1] !== 0)), "no people or band is in a line");
 });
 
 test("London's names include Londinium", () => {
@@ -94,7 +96,7 @@ test("London's names include Londinium", () => {
 });
 
 test("Denmark's line starts no earlier than AD 700", () => {
-  const first = Math.min(...data().lines.find((x) => x[0] === "Denmark")[1].map((i) => yearOf(data().forms[i][2][0][0])));
+  const first = Math.min(...data().lines.find((x) => x[0] === "Denmark")[1].map((m) => yearOf(data().forms[fi(m)][2][0][0])));
   assert.ok(first >= 700, String(first));
 });
 
@@ -117,6 +119,33 @@ test("the page lists every entry and reference as plain links, and data.json is 
   assert.ok(dn, "Denmark-Norway is listed as a reference");
   assert.match(dn[1], /^(<a href="#e-[a-z0-9-]+">[^<]+<\/a>)( \| <a href="#e-[a-z0-9-]+">[^<]+<\/a>)*$/, "its entries, as links between |");
   assert.ok(dn[1].includes('<a href="#e-denmark">Denmark</a>') && dn[1].includes('<a href="#e-norway">Norway</a>'));
-  assert.match(html, /Londinium, see <a href="#e-london">London( \([^)]+\))?<\/a><\/li>/);
+  assert.match(html, /Londinium, see <a href="#e-c-london">London( \([^)]+\))?<\/a><\/li>/);
   assert.ok(fs.statSync(DATA).size < 1.5e6, "data.json under 1.5 MB");
+});
+
+test("a form that passed only in some periods belongs to the line for those years alone", () => {
+  const syria = data().forms.findIndex((f) => f[0] === "Syria");
+  const m = data().lines.find((l) => l[0] === "Lebanon")[1].find((x) => fi(x) === syria);
+  assert.ok(Array.isArray(m), "Syria is in Lebanon's line as [index, from, to]");
+  assert.ok(m[1] <= -27 && m[1] >= -100 && m[2] < 700, JSON.stringify(m));
+  const inWindow = data().forms[syria][2].filter(([a, b]) => yearOf(b) >= m[1] && yearOf(a) <= m[2]);
+  assert.ok(inWindow.length && inWindow.every(([a]) => yearOf(a) < 700), "no span after AD 700 in the window");
+  const dn = data().forms.findIndex((f) => f[0] === "Denmark-Norway");
+  assert.ok(data().lines.find((l) => l[0] === "Norway")[1].includes(dn), "a whole-form join is a plain index");
+  for (const l of data().lines) for (const x of l[1]) if (Array.isArray(x)) assert.ok(x.length === 3 && x[1] <= x[2], l[0] + " " + JSON.stringify(x));
+});
+
+test("every id is unique and depends on its own name or key alone", () => {
+  const html = fs.readFileSync(PAGE, "utf8");
+  const ids = [...html.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
+  assert.equal(new Set(ids).size, ids.length, "no id twice");
+  const keys = [];
+  for (const f of ["cities-dated.json", "cities-dated-minor.json"]) for (const r of JSON.parse(fs.readFileSync(new URL("../chronia/data/" + f, import.meta.url), "utf8")).rows) keys.push(r[0]);
+  const slug = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+  const cityIds = new Set([...html.matchAll(/<li id="([^"]+)"><a href="#[^"]+" data-c=/g)].map((m) => m[1]));
+  assert.equal(cityIds.size, keys.length);
+  for (const k of keys) assert.ok(cityIds.has("e-c-" + slug(k)), "city " + k);
+  assert.match(html, /<li id="e-c-london"><a href="#e-c-london" data-c="\d+">London \(United Kingdom\)<\/a>/);
+  assert.match(html, /<li id="e-c-aden">/);
+  assert.match(html, /<li id="e-p-yamnaya-culture"><a href="#e-p-yamnaya-culture" data-f="\d+">Yamnaya culture<\/a>/);
 });
