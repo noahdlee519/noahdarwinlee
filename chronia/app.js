@@ -499,9 +499,10 @@
     return "hsl(" + h[0].toFixed(1) + "," + (100 * (h[1] < 0.05 ? h[1] : b[1])).toFixed(1) + "%," + (100 * b[2]).toFixed(1) + "%)";
   }
 
-  var renderQueued = false, moving = false, settleTimer = 0;
+  var renderQueued = false, moving = false, settleTimer = 0, framesDrawn = 0;
   function scheduleRender(soft) {
     if (!soft) baseEpoch++;
+    if (resting) { restDirty = true; return; }
     if (!renderQueued) { renderQueued = true; requestAnimationFrame(frame); }
   }
   // While the map moves, a device that can't keep up draws it at a lower resolution and stretches it to
@@ -524,6 +525,8 @@
   }
   function frame(ts) {
     renderQueued = false;
+    if (resting) { restDirty = true; return; }
+    framesDrawn++;
     armRest();
     var f0 = perf ? performance.now() : 0;
     if (moving) {
@@ -1058,6 +1061,40 @@
   document.addEventListener("visibilitychange", function () {
     clearTimeout(hiddenTimer);
     if (document.hidden) hiddenTimer = setTimeout(function () { if (document.hidden && ready && !playTimer && !exporting && !lapse) { trimData(true); restBase(); } }, HIDDEN_MS);
+  });
+  // While a page is up in the sheet (sheet.js tells "ch-sheet" once it covers the window, and as it starts to leave), the
+  // map rests: no frames (scheduleRender and frame do nothing), no playing (and no follow mode's loop), a fly-to jumps to
+  // its end (so a search the reader made is not lost), a fling stops, and what the atlas can load again is let go, as for
+  // a hidden tab. On the way back the map is drawn at once if anything asked for a frame meanwhile (the canvas still
+  // holds the last one, and a full drawing as the slide starts costs it frames), and plays again if it was playing. A
+  // video being saved is never interrupted: while one is, the map does not rest. (No advertisement here refreshes on a
+  // timer.)
+  var resting = false, restPlay = "", restDirty = false;
+  document.addEventListener("ch-sheet", function (e) {
+    sheetCovers = !!(e.detail && e.detail.covered);
+    if (sheetCovers && !resting && !exporting) {
+      resting = true; restDirty = false;
+      restPlay = playMode;
+      stopPlay();
+      if (lapse) { cancelAnimationFrame(lapse.raf); lapse.raf = 0; }
+      stopInertia();
+      if (flyEnd) {
+        cancelAnimationFrame(flyRaf);
+        view.lon = flyEnd.lon; view.lat = flyEnd.lat; view.zoom = flyEnd.zoom; flyEnd = null;
+        applyView();
+        hashHeld = restDirty = true;
+      }
+      if (moving) { clearTimeout(settleTimer); moving = false; hashHeld = restDirty = true; }
+      clearTimeout(restTimer); clearTimeout(baseTimer);
+      if (ready && !lapse) { trimData(true); restBase(); }
+    } else if (!sheetCovers && resting) {
+      resting = false;
+      if (restDirty) scheduleRender(true);
+      if (lapse && !lapse.raf) { lapse.last = 0; lapse.raf = requestAnimationFrame(lapseLoop); }
+      if (restPlay) startPlay(restPlay === "back");
+      restPlay = "";
+    }
+    if (!sheetCovers && hashHeld) writeHash();
   });
   function dropChunk(k) {
     var c = dated.chunks[k], pre = "e" + k;
@@ -5034,7 +5071,7 @@
   function panKey(key) {
     var px = Math.min(W, H) / 10, dx = key === "ArrowLeft" ? px : key === "ArrowRight" ? -px : 0, dy = key === "ArrowUp" ? px : key === "ArrowDown" ? -px : 0;
     stopInertia();
-    cancelAnimationFrame(flyRaf);
+    cancelAnimationFrame(flyRaf); flyEnd = null;
     cancelAnimationFrame(panRaf);
     if (reduceMotion) { panBy(dx, dy); return; }
     var t0 = performance.now(), done = 0, DUR = 180;
@@ -9384,7 +9421,8 @@
     return new Blob(parts, { type: "video/mp4" });
   }
   var searchBtn = $("search-btn"), searchPanel = $("search"), searchInput = $("search-input"), searchList = $("search-list"), searchNone = $("search-none");
-  var searchHits = [], searchAt = -1, flyRaf = 0, SEARCH_MAX = 8;
+  // flyEnd: where the fly-to under way ends (null when none is), for the sheet's cut (see "ch-sheet").
+  var searchHits = [], searchAt = -1, flyRaf = 0, flyEnd = null, SEARCH_MAX = 8;
   var SEARCH_ORDER = { State: 0, City: 1, Ocean: 2, Sea: 2, Town: 3, Lake: 4, Marsh: 4, People: 5, Band: 5 };
   function fold(t) { return String(t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[’']/g, "").trim(); }
   function centreOfCoords(coords) { var c = d3.geoCentroid({ type: "MultiPolygon", coordinates: coords }); return [c[0], c[1]]; }
@@ -9463,14 +9501,16 @@
     cancelAnimationFrame(flyRaf);
     var zr = zoomRange(), z1 = Math.max(zr[0], Math.min(zr[1], S / (flat ? baseK : baseR)));
     var a = { lon: view.lon, lat: view.lat, z: view.zoom }, dl = ((lon - a.lon + 540) % 360) - 180;
+    flyEnd = null;
     if (reduceMotion) { view.lon = a.lon + dl; view.lat = lat; view.zoom = z1; applyView(); nudge(); return; }
+    flyEnd = { lon: a.lon + dl, lat: lat, zoom: z1 };
     var far = Math.min(1, Math.hypot(dl * Math.cos(lat * D2R), lat - a.lat) / 90), t0 = performance.now(), dur = 700 + 600 * far;
     var step = function (t) {
       var k = Math.min(1, (t - t0) / dur), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
       view.lon = a.lon + dl * e; view.lat = a.lat + (lat - a.lat) * e;
       view.zoom = a.z * Math.pow(z1 / a.z, e) * Math.pow(0.35, far * 4 * e * (1 - e));
       applyView(); nudge();
-      if (k < 1) flyRaf = requestAnimationFrame(step);
+      if (k < 1) flyRaf = requestAnimationFrame(step); else flyEnd = null;
     };
     flyRaf = requestAnimationFrame(step);
   }
@@ -10363,12 +10403,16 @@
     else if (e.key === "-" || e.key === "_" || e.key === "−") zoomAt(view.zoom / 1.6, cx, cy);
   });
 
-  var hashTimer = 0;
+  // hashHeld: a write the sheet held back. While a page is up in the sheet (sheet.js) the address is the page's, and the
+  // atlas's is put back as it was when the page opened; a write that comes meanwhile waits, and is made once the atlas's
+  // address is back (tried again while the sheet moves; once it covers the window, at "ch-sheet" as it leaves).
+  var hashTimer = 0, hashHeld = false, sheetCovers = false;
   function writeHash() {
     clearTimeout(hashTimer);
     hashTimer = setTimeout(function () {
-      // While a page is up in the sheet (sheet.js) the address is the page's, and the atlas's is put back as it was.
-      if (!ready || (window.CH_SHEET && window.CH_SHEET.isOpen())) return;
+      if (!ready) return;
+      if (window.CH_SHEET && window.CH_SHEET.isOpen()) { hashHeld = true; if (!sheetCovers) writeHash(); return; }
+      hashHeld = false;
       var h = "?y=" + hashTime() + "&v=" + view.lon.toFixed(2) + "," + view.lat.toFixed(2) + "," + view.zoom.toFixed(2) + (!flat && Math.abs(view.roll) >= 0.05 ? "," + view.roll.toFixed(1) : "") + (flat ? "&flat=1" : "") + (devOpen ? "&dev" : "") + (perf ? "&fps" + (perf.gpu ? "&gpu" : "") : "") + (moveFloor === 1 && addrHas("full") ? "&full" : "");
       if (location.search + location.hash !== h) try { history.replaceState(null, "", location.pathname + h); } catch (e) {}
     }, 250);
@@ -11100,6 +11144,8 @@
     shown: function () { return yearInput.value; },
     asof: function () { return asof.textContent; },
     playing: function () { return playTimer ? playMode : false; },
+    // The frames drawn since the page loaded (none while a page is up in the sheet).
+    frames: function () { return framesDrawn; },
     play: function (on, back) { if (on) startPlay(!!back); else stopPlay(); },
     speed: function (v) { if (v !== undefined) setPlaySpeed(v); return playSpeed; },
     keyOpen: function () { return !keyList.hidden; },

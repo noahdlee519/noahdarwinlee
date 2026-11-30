@@ -99,7 +99,11 @@ const notWide = async (page, name) => {
   say(w[2] === 0, name + ": with the sheet open, scrollTo(400, 0) leaves the window where it is", "scrollX " + w[2]);
 };
 // The atlas as it was: its address, the map's date and view, and no sheet.
+// The map rests while it is covered (Task 4): when anything asked for a frame meanwhile (the sea's file, say, a moment
+// after the atlas loads), it is drawn as the slide starts, which in a headless browser can hold the slide's start back by
+// a few hundred ms. So the sheet is given up to 3 s to be gone.
 const back = async (page, name, about) => {
+  await page.waitForFunction(() => document.getElementById("sheet").hidden, null, { timeout: 3000 }).catch(() => {});
   const s = await seen(page);
   say(s.path === root && /[?&]y=1815(-|&|$)/.test(s.search) && /[?&]v=10\.00,48\.00,3\.00(&|$)/.test(s.search), name + ": the address is the atlas's again, with its date and view", s.path + s.search);
   say(!s.shown && s.moved === 0, name + ": the sheet is gone and the map is back in place", "shown " + s.shown + ", moved " + s.moved);
@@ -358,6 +362,81 @@ const CHECKS = {
         await context.close();
       }
     }
+  },
+  rest: async () => {
+    // While a page covers the window the map rests: it draws nothing and does not play, and on the way back it is drawn at
+    // once and plays on. A fly-to the sheet cuts is at its end on return (never part of the way), and the address is the
+    // map's: the write the map could not make while the page was up is made once the atlas's address is back.
+    const name = "rest, desktop";
+    const { context, page, errors } = await atlas("?y=1815&v=10,48,3&tour=0", SIZES[0][1]);
+    const api = await page.evaluate(() => typeof window.__chronia.frames === "function");
+    say(api, name + ": __chronia.frames() counts the frames drawn", "it is " + (await page.evaluate(() => typeof window.__chronia.frames)));
+    if (!api) { await context.close(); return; }
+    // The covered moments, and the view at each, taken before the atlas hears of it (window, capturing, comes first).
+    await page.evaluate(() => {
+      window.__sheetEvents = []; window.__coverView = null;
+      window.addEventListener("ch-sheet", (e) => { const v = window.__chronia.view; window.__sheetEvents.push(e.detail.covered); if (e.detail.covered) window.__coverView = [v.lon, v.lat, v.zoom]; }, true);
+    });
+    const covered = (n) => page.waitForFunction((k) => window.__sheetEvents.length >= k, n, { timeout: 15000 });
+    const frames = () => page.evaluate(() => window.__chronia.frames());
+
+    // Playing, then FAQ.
+    await page.evaluate(() => window.__chronia.play(true));
+    await page.waitForTimeout(600);
+    const f0 = await frames();
+    say(f0 > 0 && !!(await page.evaluate(() => window.__chronia.playing())), name + ": the map plays and draws (for the next lines)", "frames " + f0);
+    await page.evaluate(() => window.CH_SHEET.open(new URL("faq/", location.href).href));
+    await covered(1);
+    await page.waitForTimeout(1000);
+    const f1 = await frames(), y1 = await page.evaluate(() => window.__chronia.year());
+    await page.waitForTimeout(1000);
+    const f2 = await frames(), y2 = await page.evaluate(() => window.__chronia.year());
+    say(f2 === f1, name + ": with the page up, no frames are drawn", (f2 - f1) + " frames in a second");
+    say(y2 === y1, name + ": and the date stands still", y1 + " then " + y2);
+    say((await page.evaluate(() => window.__chronia.playing())) === false, name + ": and the map is not playing", String(await page.evaluate(() => window.__chronia.playing())));
+    await page.evaluate(() => window.CH_SHEET.close());
+    await page.waitForTimeout(1000);
+    const f3 = await frames();
+    say(f3 > f2, name + ": back on the map, frames are drawn again within a second", (f3 - f2) + " frames");
+    say(!!(await page.evaluate(() => window.__chronia.playing())), name + ": and it plays again", String(await page.evaluate(() => window.__chronia.playing())));
+    await page.evaluate(() => window.__chronia.play(false));
+    await page.waitForTimeout(500);
+
+    // A search's fly-to, all the way, for where it ends.
+    const fly = async () => {
+      await page.evaluate(() => window.__chronia.search("Japan"));
+      await page.focus("#search-input");
+      await page.keyboard.press("ArrowDown");
+      await page.keyboard.press("Enter");
+    };
+    const viewNow = () => page.evaluate(() => { const v = window.__chronia.view; return [v.lon, v.lat, v.zoom]; });
+    const near = (a, b) => Math.abs(((a[0] - b[0] + 540) % 360) - 180) < 0.01 && Math.abs(a[1] - b[1]) < 0.01 && Math.abs(a[2] / b[2] - 1) < 0.001;
+    const start = await viewNow();
+    await fly();
+    await page.waitForTimeout(2500);
+    const end = await viewNow();
+    say(!near(start, end), name + ": a search for Japan flies the map there (for the next lines)", JSON.stringify([start, end]));
+    // Again from the start, with FAQ opened as it sets off.
+    await page.evaluate(() => { window.__chronia.setView(10, 48, 3); });
+    await page.waitForTimeout(600);
+    const start2 = await viewNow();
+    await fly();
+    await page.evaluate(() => window.CH_SHEET.open(new URL("faq/", location.href).href));
+    await covered(3);
+    const mid = await page.evaluate(() => window.__coverView);
+    say(!near(mid, start2) && !near(mid, end), name + ": the page covers the window while the map is on its way (for the next lines)", JSON.stringify(mid));
+    await page.waitForTimeout(800);
+    const f4 = await frames();
+    await page.evaluate(() => window.CH_SHEET.close());
+    await page.waitForTimeout(1500);
+    const after = await viewNow();
+    say((await frames()) > f4, name + ": the map, moved while covered, is drawn again on the way back", "no frames");
+    say(near(after, end), name + ": back on the map, the fly-to is at its end, not part of the way", JSON.stringify({ after, end, start: start2 }));
+    const addr = await page.evaluate(() => [location.pathname, location.search, !!(history.state && history.state.chSheet)]);
+    const v = /[?&]v=(-?[\d.]+),(-?[\d.]+),([\d.]+)/.exec(addr[1]);
+    say(addr[0] === root && !addr[2] && v && near([+v[1], +v[2], +v[3]], [end[0], end[1], +end[2].toFixed(2)]) , name + ": and the atlas's address shows that view", addr.join(" "));
+    say(errors.length === 0, name + ": no errors", errors.join(" | "));
+    await context.close();
   }
 };
 
