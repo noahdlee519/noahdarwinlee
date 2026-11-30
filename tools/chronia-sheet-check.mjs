@@ -274,6 +274,36 @@ const CHECKS = {
     say(errors.length === 0, name + ": no errors", errors.join(" | "));
     await context.close();
 
+    // A page that does not answer: the link is marked busy, a newer open (Team) is not held behind it and Escape then
+    // works, and on its own it is loaded as a page of its own once the sheet stops waiting (7 s).
+    {
+      const { context, page, errors } = await atlas("?y=1815&v=10,48,3&tour=0", SIZES[0][1]);
+      await page.route(/\/faq\/$/, (r) => { if (r.request().resourceType() !== "fetch") r.continue(); });
+      await page.evaluate(() => { window.__noLoad = 1; });
+      await page.click("#about-btn");
+      await page.click("#about-tip a.ch-faq-link");
+      await page.waitForTimeout(450);
+      const busy = await page.evaluate(() => [document.documentElement.classList.contains("ch-sheet-busy"), document.querySelector("#about-tip a.ch-faq-link").getAttribute("aria-busy"), getComputedStyle(document.body).cursor]);
+      say(busy[0] && busy[1] === "true" && busy[2] === "progress", "atlas, a page that does not answer: after 300 ms the link is busy, with the progress cursor", JSON.stringify(busy));
+      const n = await covers(page);
+      await page.evaluate(() => { window.CH_SHEET.open(new URL("team/", location.href).href); });
+      await coverNo(page, n + 1, "atlas, a page that does not answer, then Team");
+      let s = await seen(page);
+      say(s.shown && s.path === root + "team/" && s.h1 === "Team", "atlas, a page that does not answer: Team, opened after it, is shown at once", JSON.stringify(s));
+      const freed = await page.evaluate(() => [document.documentElement.classList.contains("ch-sheet-busy"), document.querySelector("#about-tip a.ch-faq-link").hasAttribute("aria-busy")]);
+      say(!freed[0] && !freed[1], "atlas, a page that does not answer: and nothing is busy once Team is up", JSON.stringify(freed));
+      await page.keyboard.press("Escape");
+      await gone(page, "atlas, a page that does not answer, Escape from Team");
+      await page.waitForTimeout(7500);
+      s = await seen(page);
+      say(s.path === root && !s.shown && (await page.evaluate(() => window.__noLoad === 1)), "atlas, a page that does not answer: once given up for Team, it is never loaded", JSON.stringify(s));
+      const t0 = Date.now();
+      await Promise.all([page.waitForURL(/\/faq\/$/, { timeout: 9000 }).catch(() => {}), page.evaluate(() => { window.CH_SHEET.open(new URL("faq/", location.href).href); })]);
+      say(new URL(page.url()).pathname === root + "faq/", "atlas, a page that does not answer: alone, it is loaded as a page of its own within 9 s", page.url() + " after " + (Date.now() - t0) + " ms");
+      say(errors.length === 0, "atlas, a page that does not answer: no errors", errors.join(" | "));
+      await context.close();
+    }
+
     // Ctrl-click: a new tab, and no sheet.
     {
       const { context, page } = await atlas("?y=1815&v=10,48,3&tour=0", SIZES[0][1]);
@@ -766,14 +796,25 @@ const CHECKS = {
         await b.scrollIntoViewIfNeeded();
         await page.waitForTimeout(300);
         const box = await b.boundingBox();
+        // The map is moved in place (CH_GOTO), with no load: a mark left on the window is still there after.
+        await page.evaluate(() => { window.__noLoad = 1; });
+        const n0 = await covers(page);
         await Promise.all([page.waitForURL(/[?&]y=1[67]\d\d/, { timeout: 15000 }).catch(() => {}), page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)]);
-        await page.waitForLoadState("load").catch(() => {});
-        await page.waitForFunction(() => window.__chronia && window.__chronia.ready() && window.__chronia.selected && window.__chronia.selected(), null, { timeout: 120000 }).catch(() => {});
-        const at = await page.evaluate(() => [location.pathname, Math.floor(window.__chronia.year()), window.__chronia.selected(), !!document.getElementById("sheet") && !document.getElementById("sheet").hidden]);
+        await page.waitForFunction(() => document.getElementById("sheet").hidden && window.__chronia.ready() && window.__chronia.selected && window.__chronia.selected() === "Denmark-Norway", null, { timeout: 30000 }).catch(() => {});
+        const at = await page.evaluate(() => [location.pathname, Math.floor(window.__chronia.year()), window.__chronia.selected(), !!document.getElementById("sheet") && !document.getElementById("sheet").hidden, window.__noLoad === 1, location.search]);
         say(at[0] === root && at[1] > 1560 && at[1] < 1720 && at[2] === "Denmark-Norway" && !at[3], name + ": a press on Denmark-Norway's band brings the map back at that date with its card open", JSON.stringify(at));
+        say(at[4], name + ": and the atlas is not loaded again (the mark on the window is still there)", JSON.stringify(at));
+        say(new RegExp("[?&]y=" + at[1] + "(-|&|$)").test(at[5]), name + ": the address has the map's date", at[5]);
+        // Back: the Index again, with Denmark's entry open, still with no load; a second Back: the atlas.
         await page.goBack();
-        await page.waitForLoadState("load").catch(() => {});
-        say(new URL(page.url()).pathname === root && !/card=/.test(page.url()), name + ": Back from there is the atlas as it was, not the Index", page.url());
+        await coverNo(page, n0 + 1, name + ", Back to the Index");
+        await page.waitForSelector("#sheet #e-denmark + .ix-entry", { timeout: 8000 }).catch(() => {});
+        const ix = await page.evaluate(() => { const a = document.querySelector("#sheet #e-denmark > a"); return [location.pathname + location.hash, !!a && a.getAttribute("aria-expanded") === "true", window.__noLoad === 1]; });
+        say(ix[0] === root + "index/#e-denmark" && ix[1] && ix[2], name + ": Back from there is the Index again, with Denmark open, with no load", JSON.stringify(ix));
+        await page.goBack();
+        await gone(page, name + ", a second Back");
+        const a2 = await page.evaluate(() => [location.pathname, location.search, Math.floor(window.__chronia.year()), window.__noLoad === 1]);
+        say(a2[0] === root && new RegExp("[?&]y=" + a2[2] + "(-|&|$)").test(a2[1]) && a2[3], name + ": a second Back is the atlas, its address with the map's date", JSON.stringify(a2));
       } else say(false, name + ": Denmark-Norway's band is there to press");
       say(errors.length === 0, name + ": no errors", errors.join(" | "));
       await context.close();

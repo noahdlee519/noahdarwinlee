@@ -339,15 +339,22 @@
     });
     time.addEventListener("focusout", function () { tip.hidden = true; });
     // A press: the link's address is made that of the year pressed (a press from the keyboard has no place, and goes
-    // to the span's first date). In the atlas the sheet goes back up and the atlas is loaded there; a press that asks
-    // for a new tab or window is left to the browser, as is every press on the page of its own.
+    // to the span's first date). In the atlas the map goes to that date with that card, with no load (CH_GOTO in
+    // app.js), and the sheet goes down with the map's new address pushed over the Index's (CH_SHEET.down), so Back
+    // comes back to the Index with its entry open. A press that asks for a new tab or window is left to the browser,
+    // as is every press on the page of its own.
     time.addEventListener("click", function (e) {
       var link = e.target.closest ? e.target.closest("a.ix-span") : null;
       if (!link) return;
       link.setAttribute("href", hrefAt(link, e.detail ? e.clientX : null));
       if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || !inAtlas()) return;
       e.preventDefault();
-      var to = link.href, go = function () { location.assign(to); };
+      var to = link.href, q = new URL(to).searchParams, o = { y: q.get("y") };
+      if (q.get("card")) o.card = q.get("card");
+      if (q.get("city")) o.city = q.get("city");
+      if (window.CH_GOTO && window.CH_SHEET.down && window.CH_GOTO(o)) { window.CH_SHEET.down(to); return; }
+      // An atlas that cannot move there (not ready yet): the sheet goes down and the atlas is loaded at that address.
+      var go = function () { location.assign(to); };
       window.CH_SHEET.close().then(go, go);
     });
     // The same for a press that opens a menu or a new tab without a click (the middle button, a long press).

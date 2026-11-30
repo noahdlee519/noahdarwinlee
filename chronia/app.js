@@ -62,10 +62,14 @@
   // The site's build stamps DATA_V with a hash of data/, so a page gets all its data files from the same build: they are
   // cached for an hour or more, and the polity numbers in eras.json must match those in modern.json and the dated files.
   var DATA_V = "";
+  // A data file's address is read from the atlas's own (this script's folder), not the window's: while a page is up in
+  // the sheet the window's address is the page's (index/), and a file the map asks for then (the Index's CH_GOTO moves
+  // the date) would be looked for under it.
+  var HOME = document.currentScript && document.currentScript.src ? new URL(".", document.currentScript.src).href : location.href;
   function fetchJSON(url) {
     if (DATA_V && url.indexOf("data/") === 0) url += "?v=" + DATA_V;
     jsonLoading++;
-    return fetch(url).then(function (r) {
+    return fetch(new URL(url, HOME).href).then(function (r) {
       if (!r.ok) throw new Error(url + " " + r.status);
       return r.json();
     }).finally(function () { jsonLoading--; });
@@ -500,9 +504,13 @@
   }
 
   var renderQueued = false, moving = false, settleTimer = 0, framesDrawn = 0;
+  // sheetUp: a page is going up in the sheet, or is up (sheet.js's isUp): the map draws nothing from the start of the
+  // slide, not only once the sheet covers the window (a face of the page's arriving then cleared the labels' caches, and
+  // the map's redrawing of them, 800 ms on a slow phone, held the slide still). It is drawn again as the sheet leaves.
+  function sheetUp() { return !exporting && !!(window.CH_SHEET && window.CH_SHEET.isUp && window.CH_SHEET.isUp()); }
   function scheduleRender(soft) {
     if (!soft) baseEpoch++;
-    if (resting) return;
+    if (resting || sheetUp()) return;
     if (!renderQueued) { renderQueued = true; requestAnimationFrame(frame); }
   }
   // While the map moves, a device that can't keep up draws it at a lower resolution and stretches it to
@@ -525,7 +533,7 @@
   }
   function frame(ts) {
     renderQueued = false;
-    if (resting) return;
+    if (resting || sheetUp()) return;
     framesDrawn++;
     armRest();
     var f0 = perf ? performance.now() : 0;
@@ -1070,6 +1078,8 @@
   var resting = false, restPlay = "";
   document.addEventListener("ch-sheet", function (e) {
     sheetCovers = !!(e.detail && e.detail.covered);
+    // A sheet that leaves before it has covered the window: the map was not resting, but drew nothing while it went up.
+    if (!sheetCovers && !resting) requestAnimationFrame(function () { setTimeout(function () { scheduleRender(true); }, 0); });
     if (sheetCovers && !resting && !exporting) {
       resting = true;
       restPlay = playMode;
@@ -1095,7 +1105,9 @@
       if (restPlay) startPlay(restPlay === "back");
       restPlay = "";
     }
-    if (!sheetCovers && hashHeld) writeHash();
+    // As it leaves, the address is made the map's (a write held back, or a date the Index's CH_GOTO moved the map to
+    // while the page's address was up; writeHash changes nothing when the address is the map's already).
+    if (!sheetCovers) writeHash();
   });
   function dropChunk(k) {
     var c = dated.chunks[k], pre = "e" + k;
@@ -5263,9 +5275,10 @@
   canvas.addEventListener("pointercancel", endPointer);
   canvas.addEventListener("pointerleave", function (e) { if (e.pointerType === "mouse" && !pointers.size) { setHover(-1); hideTip(); } });
   // No page zoom on a touch screen (see the note on touch-action in app.css): Safari's own pinch events are refused wherever they
-  // begin. A Mac's trackpad, which sends them too, is left alone.
+  // begin, but on a page in the sheet. A Mac's trackpad, which sends them too, is left alone.
   if (navigator.maxTouchPoints > 0) ["gesturestart", "gesturechange", "gestureend"].forEach(function (type) {
-    document.addEventListener(type, function (e) { e.preventDefault(); }, { passive: false });
+    // A page up in the sheet can be pinched, as the page of its own can (sheet.js).
+    document.addEventListener(type, function (e) { if (!(window.CH_SHEET && window.CH_SHEET.isOpen())) e.preventDefault(); }, { passive: false });
   });
   canvas.addEventListener("wheel", function (e) {
     e.preventDefault();
@@ -9545,6 +9558,8 @@
       searchInput.value = "";
       runSearch();
       searchInput.focus();
+      // The Index, linked from the panel's foot, is fetched ahead (1 MB), so it opens in the sheet at once.
+      if (window.CH_SHEET && window.CH_SHEET.prefetch) whenIdle(function () { window.CH_SHEET.prefetch("index/"); });
     } else if (focusBtn) searchBtn.focus();
   }
   function syncSearch() {
@@ -10942,6 +10957,27 @@
     if (comments.ui) comments.ui.open(root, mark);
     else comments.linked = { root: root, mark: mark };
   }
+
+  // window.CH_GOTO({ y, card } | { y, city }): the map goes to the date y (a ?y= string) and opens that state's,
+  // people's, or city's card there, flying to it, as a link ?y=…&card=… (or &city=…) does at load (openLinked), with
+  // no load. The Index's press on a band in the sheet calls it before the sheet goes down (index.js, sheet.js's down).
+  // The card is opened once the date's map is in and the sheet has stopped covering the window, so the fly is seen;
+  // if the date is moved some other way first, it is not. False when the atlas is not ready or y is not a date.
+  window.CH_GOTO = function (o) {
+    if (!ready || !current || !o || o.y === undefined || o.y === null) return false;
+    var y = String(o.y), t = parseTime(y);
+    if (t === null || !isFinite(t)) return false;
+    t = Math.max(KNOTS[0][0], t);
+    if (/-15$/.test(y) && isMonthly(t)) { dayMode = true; keepDayMode = true; }
+    try { setTime(t); } finally { keepDayMode = false; }
+    var want = now, h = { card: o.card || "", city: o.city || "" }, t0 = performance.now();
+    (function wait() {
+      if (now !== want) return;
+      if (askedKey || holdKey || sheetCovers) { if (performance.now() - t0 < 20000) setTimeout(wait, 40); return; }
+      openLinked(h);
+    })();
+    return true;
+  };
 
   function start() {
     loadEdits();

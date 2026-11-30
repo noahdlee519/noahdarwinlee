@@ -150,6 +150,10 @@
    theme-color tag; without a colour of its own the strip was white over the atlas's paper (Noah, 25 November 2026). So
    the page's colour is the paper's at the top edge of the screen, under the gradient. */
 html:has(body.ch-page) { touch-action: pan-x pan-y; background-color: #e8d9b7; }
+/* While a page is up in the sheet (sheet.js), it can be pinched as the page of its own can: the window takes pinches
+   then (sheet.js also lets the viewport zoom, and puts it back at its scale as the sheet leaves), and the map, inert under
+   the sheet, keeps its own touch-action. */
+html:has(> .sh-host.is-up) { touch-action: auto; }
 body.ch-page {
   margin: 0;
   padding: 0;
@@ -5132,13 +5136,20 @@ select.ch-save-input {
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
-  touch-action: pan-x pan-y;
+  /* Pinch zoom on a page, as on the page of its own; the atlas's own touch-action keeps the map from zooming. */
+  touch-action: manipulation;
 }
 .sh-host.is-up {
   transform: none;
 }
 .sh-host:focus {
   outline: none;
+}
+/* A page still on its way after 300 ms (sheet.js): the progress cursor, on the window and on the link pressed. */
+html.ch-sheet-busy,
+html.ch-sheet-busy body,
+html.ch-sheet-busy [aria-busy="true"] {
+  cursor: progress;
 }
 body.ch-page.ch-sheet-on {
   transform: translateY(-100%);
