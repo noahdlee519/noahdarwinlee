@@ -30,6 +30,10 @@
     <link rel="preload" href="/fonts/im-fell-english-sc-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/fonts/fonts.css" />
     <link rel="stylesheet" href="../sheet.css" />
+    <link rel="stylesheet" href="index.css" />
+    <!-- The page's own script: an entry opened under its name, and Find. In the atlas's sheet it is run again each time
+         the page is shown (sheet.js). Without it the page is the three lists, whole. -->
+    <script src="index.js" defer></script>
     <script src="/visit.js" defer></script>
     <script src="/chronia/va.js" defer></script>
   </head>
@@ -41,20 +45,19 @@
     <main class="sh-sheet">
       <h1 class="sh-title">Index</h1>
       <p class="sh-lede">Every state, people, and city on the map of <a href="../">CHRONIA</a>, A to Z. A country of today is listed with the states that held its land before it, and each of their other names leads to it.</p>
-      <hr class="sh-rule" />
-      <div class="sh-cols">
-        <nav class="sh-margin" aria-label="The lists">
-          <h2 class="sh-label">The lists</h2>
-          <ol>
-            <li><a href="#countries">Countries and states</a></li>
-            <li><a href="#peoples">Peoples and cultures</a></li>
-            <li><a href="#cities">Cities and towns</a></li>
-          </ol>
-        </nav>
-        <div class="sh-text">
-          <section class="ix-list" id="countries" aria-labelledby="countries-title">
-            <h2 class="sh-h2" id="countries-title">Countries and states</h2>
-            <div class="ix-block" id="countries-a"><h3 class="ix-letter">A</h3><ul class="ix-names">
+      <!-- What index.js adds to the page is hidden until it runs: how to use the Index, and Find. -->
+      <p class="sh-meta ix-how" hidden>Press a name for its years on the map, its other names, and its Wikipedia article.</p>
+      <nav class="ix-groups" aria-label="The lists">
+        <a href="#countries"><b translate="no">2,057</b><span>Countries and states</span></a>
+        <a href="#peoples"><b translate="no">1,754</b><span>Peoples and cultures</span></a>
+        <a href="#cities"><b translate="no">5,148</b><span>Cities and towns</span></a>
+      </nav>
+      <form class="ix-find" role="search" hidden><label for="ix-q"><span>Find</span></label><input class="ix-find-q" id="ix-q" type="search" placeholder="Denmark, Londinium, Yamnaya" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" /></form>
+      <div role="status"><p class="ix-none" hidden>Nothing in the Index goes by that name.</p></div>
+      <section class="ix-list" id="countries" aria-labelledby="countries-title">
+        <div class="ix-head"><h2 class="ix-h2" id="countries-title">Countries and states</h2><span class="ix-count" translate="no">2,057</span></div>
+        <nav class="ix-letters" aria-labelledby="countries-title"><span class="ix-letters-name">Countries and states</span><div class="ix-letters-row" translate="no"><a href="#countries-a">A</a><a href="#countries-b">B</a><a href="#countries-c">C</a><a href="#countries-d">D</a><a href="#countries-e">E</a><a href="#countries-f">F</a><a href="#countries-g">G</a><a href="#countries-h">H</a><a href="#countries-i">I</a><a href="#countries-j">J</a><a href="#countries-k">K</a><a href="#countries-l">L</a><a href="#countries-m">M</a><a href="#countries-n">N</a><a href="#countries-o">O</a><a href="#countries-p">P</a><a href="#countries-q">Q</a><a href="#countries-r">R</a><a href="#countries-s">S</a><a href="#countries-t">T</a><a href="#countries-u">U</a><a href="#countries-v">V</a><a href="#countries-w">W</a><a href="#countries-x">X</a><a href="#countries-y">Y</a><a href="#countries-z">Z</a><span aria-hidden="true">#</span></div></nav>
+        <div class="ix-block" id="countries-a" translate="no"><h3 class="ix-letter">A <small>107</small></h3><ul class="ix-names">
 <li class="ix-ref">Abbasid Caliphate, see <a href="#e-egypt">Egypt</a> | <a href="#e-iran">Iran</a> | <a href="#e-pakistan">Pakistan</a> | <a href="#e-saudi-arabia">Saudi Arabia</a></li>
 <li id="e-abbasid-caliphate-buyid-dynasty"><a href="#e-abbasid-caliphate-buyid-dynasty" data-l="0">Abbasid Caliphate/Buyid dynasty</a></li>
 <li id="e-abkhazia"><a href="#e-abkhazia" data-l="1">Abkhazia</a></li>
@@ -193,7 +196,7 @@
 <li id="e-azerbaijan"><a href="#e-azerbaijan" data-l="105">Azerbaijan</a></li>
 <li id="e-aztec-triple-alliance"><a href="#e-aztec-triple-alliance" data-l="106">Aztec Triple Alliance</a></li>
 </ul></div>
-            <div class="ix-block" id="countries-b"><h3 class="ix-letter">B</h3><ul class="ix-names">
+        <div class="ix-block" id="countries-b" translate="no"><h3 class="ix-letter">B <small>112</small></h3><ul class="ix-names">
 <li id="e-babylonia"><a href="#e-babylonia" data-l="107">Babylonia</a></li>
 <li id="e-badakhshan"><a href="#e-badakhshan" data-l="108">Badakhshan</a></li>
 <li id="e-baekje"><a href="#e-baekje" data-l="109">Baekje</a></li>
@@ -324,7 +327,7 @@
 <li id="e-byzacena"><a href="#e-byzacena" data-l="218">Byzacena</a></li>
 <li class="ix-ref">Byzantine Empire, see <a href="#e-roman-empire">Roman Empire</a></li>
 </ul></div>
-            <div class="ix-block" id="countries-c"><h3 class="ix-letter">C</h3><ul class="ix-names">
+        <div class="ix-block" id="countries-c" translate="no"><h3 class="ix-letter">C <small>162</small></h3><ul class="ix-names">
 <li id="e-caere"><a href="#e-caere" data-l="219">Caere</a></li>
 <li id="e-cai"><a href="#e-cai" data-l="220">Cai</a></li>
 <li id="e-calabar"><a href="#e-calabar" data-l="221">Calabar</a></li>
@@ -516,7 +519,7 @@
 <li id="e-czech-republic"><a href="#e-czech-republic" data-l="380">Czech Republic</a></li>
 <li class="ix-ref">Czechoslovakia, see <a href="#e-czech-republic">Czech Republic</a> | <a href="#e-slovakia">Slovakia</a></li>
 </ul></div>
-            <div class="ix-block" id="countries-d"><h3 class="ix-letter">D</h3><ul class="ix-names">
+        <div class="ix-block" id="countries-d" translate="no"><h3 class="ix-letter">D <small>143</small></h3><ul class="ix-names">
 <li id="e-dabuyid-dynasty"><a href="#e-dabuyid-dynasty" data-l="381">Dabuyid dynasty</a></li>
 <li id="e-dacia"><a href="#e-dacia" data-l="382">Dacia</a></li>
 <li id="e-dacia-mediterranea"><a href="#e-dacia-mediterranea" data-l="383">Dacia Mediterranea</a></li>
@@ -684,7 +687,7 @@
 <li class="ix-ref">Dzungar Khanate, see <a href="#e-mongolia">Mongolia</a></li>
 <li class="ix-ref">Dʿmt, see <a href="#e-eritrea">Eritrea</a></li>
 </ul></div>
-            <div class="ix-block" id="countries-e"><h3 class="ix-letter">E</h3><ul class="ix-names">
+        <div class="ix-block" id="countries-e" translate="no"><h3 class="ix-letter">E <small>68</small></h3><ul class="ix-names">
 <li id="e-earldom-of-orkney"><a href="#e-earldom-of-orkney" data-l="524">Earldom of Orkney</a></li>
 <li id="e-early-balinese-kingdoms"><a href="#e-early-balinese-kingdoms" data-l="525">Early Balinese Kingdoms</a></li>
 <li id="e-early-cheras"><a href="#e-early-cheras" data-l="526">Early Cheras</a></li>
@@ -776,7 +779,7 @@
 <li id="e-etruscans"><a href="#e-etruscans" data-l="590">Etruscans</a></li>
 <li id="e-europa"><a href="#e-europa" data-l="591">Europa</a></li>
 </ul></div>
-            <div class="ix-block" id="countries-f"><h3 class="ix-letter">F</h3><ul class="ix-names">
+        <div class="ix-block" id="countries-f" translate="no"><h3 class="ix-letter">F <small>62</small></h3><ul class="ix-names">
 <li id="e-faesulae"><a href="#e-faesulae" data-l="592">Faesulae</a></li>
 <li id="e-falerii"><a href="#e-falerii" data-l="593">Falerii</a></li>
 <li id="e-falkland-islands"><a href="#e-falkland-islands" data-l="594">Falkland Islands</a></li>
@@ -861,7 +864,7 @@
 <li id="e-futa-jalon"><a href="#e-futa-jalon" data-l="652">Futa Jalon</a></li>
 <li id="e-futa-toro"><a href="#e-futa-toro" data-l="653">Futa Toro</a></li>
 </ul></div>
-            <div class="ix-block" id="countries-g"><h3 class="ix-letter">G</h3><ul class="ix-names">
+        <div class="ix-block" id="countries-g" translate="no"><h3 class="ix-letter">G <small>79</small></h3><ul class="ix-names">
 <li id="e-gabii"><a href="#e-gabii" data-l="654">Gabii</a></li>
 <li id="e-gabon"><a href="#e-gabon" data-l="655">Gabon</a></li>
 <li id="e-gahadavala-dynasty"><a href="#e-gahadavala-dynasty" data-l="656">Gahadavala dynasty</a></li>
@@ -974,7 +977,7 @@
 <li id="e-guyana"><a href="#e-guyana" data-l="731">Guyana</a></li>
 <li id="e-gwalior-state"><a href="#e-gwalior-state" data-l="732">Gwalior State</a></li>
 </ul></div>
-            <div class="ix-block" id="countries-h"><h3 class="ix-letter">H</h3><ul class="ix-names">
+        <div class="ix-block" id="countries-h" translate="no"><h3 class="ix-letter">H <small>39</small></h3><ul class="ix-names">
 <li class="ix-ref">Habsburg Monarchy, see <a href="#e-austria">Austria</a> | <a href="#e-czech-republic">Czech Republic</a> | <a href="#e-hungary">Hungary</a> | <a href="#e-romania">Romania</a></li>
 <li class="ix-ref">Habsburg Netherlands, see <a href="#e-belgium">Belgium</a> | <a href="#e-netherlands">Netherlands</a></li>
 <li id="e-hadhramaut"><a href="#e-hadhramaut" data-l="733">Hadhramaut</a></li>
@@ -1035,7 +1038,7 @@
 <li id="e-hwicce"><a href="#e-hwicce" data-l="770">Hwicce</a></li>
 <li id="e-hyderabad-state"><a href="#e-hyderabad-state" data-l="771">Hyderabad State</a></li>
 </ul></div>
-            <div class="ix-block" id="countries-i"><h3 class="ix-letter">I</h3><ul class="ix-names">
+        <div class="ix-block" id="countries-i" translate="no"><h3 class="ix-letter">I <small>43</small></h3><ul class="ix-names">
 <li id="e-ibadan"><a href="#e-ibadan" data-l="772">Ibadan</a></li>
 <li class="ix-ref">Ibadi Imamate, see <a href="#e-tunisia">Tunisia</a></li>
 <li id="e-iberian-union"><a href="#e-iberian-union" data-l="773">Iberian Union</a></li>
@@ -1099,7 +1102,7 @@
 <li id="e-iveagh"><a href="#e-iveagh" data-l="813">Iveagh</a></li>
 <li id="e-ivory-coast"><a href="#e-ivory-coast" data-l="814">Ivory Coast</a></li>
 </ul></div>
-            <div class="ix-block" id="countries-j"><h3 class="ix-letter">J</h3><ul class="ix-names">
+        <div class="ix-block" id="countries-j" translate="no"><h3 class="ix-letter">J <small>42</small></h3><ul class="ix-names">
 <li id="e-jaffna-kingdom"><a href="#e-jaffna-kingdom" data-l="815">Jaffna kingdom</a></li>
 <li id="e-jaintia-kingdom"><a href="#e-jaintia-kingdom" data-l="816">Jaintia Kingdom</a></li>
 <li id="e-jaipur-state"><a href="#e-jaipur-state" data-l="817">Jaipur State</a></li>
@@ -1147,7 +1150,7 @@
 <li id="e-julich-berg"><a href="#e-julich-berg" data-l="855">Jülich-Berg</a></li>
 <li id="e-junagadh-state"><a href="#e-junagadh-state" data-l="856">Junagadh State</a></li>
 </ul></div>
-            <div class="ix-block" id="countries-k"><h3 class="ix-letter">K</h3><ul class="ix-names">
+        <div class="ix-block" id="countries-k" translate="no"><h3 class="ix-letter">K <small>196</small></h3><ul class="ix-names">
 <li id="e-kaarta"><a href="#e-kaarta" data-l="857">Kaarta</a></li>
 <li id="e-kabardia"><a href="#e-kabardia" data-l="858">Kabardia</a></li>
 <li id="e-kadamba-empire"><a href="#e-kadamba-empire" data-l="859">Kadamba Empire</a></li>
@@ -1432,7 +1435,7 @@
 <li id="e-kwarezm"><a href="#e-kwarezm" data-l="1051">Kwarezm</a></li>
 <li id="e-kyrgyzstan"><a href="#e-kyrgyzstan" data-l="1052">Kyrgyzstan</a></li>
 </ul></div>
-            <div class="ix-block" id="countries-l"><h3 class="ix-letter">L</h3><ul class="ix-names">
+        <div class="ix-block" id="countries-l" translate="no"><h3 class="ix-letter">L <small>98</small></h3><ul class="ix-names">
 <li id="e-la-mancha"><a href="#e-la-mancha" data-l="1053">La Mancha</a></li>
 <li id="e-labicum"><a href="#e-labicum" data-l="1054">Labicum</a></li>
 <li id="e-ladakh"><a href="#e-ladakh" data-l="1055">Ladakh</a></li>
@@ -1540,7 +1543,7 @@
 <li id="e-lycia-et-pamphylia"><a href="#e-lycia-et-pamphylia" data-l="1149">Lycia et Pamphylia</a></li>
 <li id="e-lydia"><a href="#e-lydia" data-l="1150">Lydia</a></li>
 </ul></div>
-            <div class="ix-block" id="countries-m"><h3 class="ix-letter">M</h3><ul class="ix-names">
+        <div class="ix-block" id="countries-m" translate="no"><h3 class="ix-letter">M <small>117</small></h3><ul class="ix-names">
 <li id="e-mac-william-iochtar"><a href="#e-mac-william-iochtar" data-l="1151">Mac William Íochtar</a></li>
 <li id="e-macau"><a href="#e-macau" data-l="1152">Macau</a></li>
 <li id="e-macedon-and-hellenic-league"><a href="#e-macedon-and-hellenic-league" data-l="1153">Macedon and Hellenic League</a></li>
@@ -1690,7 +1693,7 @@
 <li class="ix-ref">Mycenaean Greece, see <a href="#e-greece">Greece</a></li>
 <li id="e-myinsaing-kingdom"><a href="#e-myinsaing-kingdom" data-l="1267">Myinsaing Kingdom</a></li>
 </ul></div>
-            <div class="ix-block" id="countries-n"><h3 class="ix-letter">N</h3><ul class="ix-names">
+        <div class="ix-block" id="countries-n" translate="no"><h3 class="ix-letter">N <small>94</small></h3><ul class="ix-names">
 <li id="e-nabataean-kingdom"><a href="#e-nabataean-kingdom" data-l="1268">Nabataean Kingdom</a></li>
 <li id="e-nabhani-dynasty"><a href="#e-nabhani-dynasty" data-l="1269">Nabhani dynasty</a></li>
 <li id="e-nagpur-kingdom"><a href="#e-nagpur-kingdom" data-l="1270">Nagpur Kingdom</a></li>
@@ -1805,7 +1808,7 @@
 <li class="ix-ref">Nyasaland, see <a href="#e-malawi">Malawi</a></li>
 <li id="e-nyvukagmit-naukan"><a href="#e-nyvukagmit-naukan" data-l="1361">Nyvukagmit (Naukan)</a></li>
 </ul></div>
-            <div class="ix-block" id="countries-o"><h3 class="ix-letter">O</h3><ul class="ix-names">
+        <div class="ix-block" id="countries-o" translate="no"><h3 class="ix-letter">O <small>19</small></h3><ul class="ix-names">
 <li id="e-occupied-enemy-territory-administration"><a href="#e-occupied-enemy-territory-administration" data-l="1362">Occupied Enemy Territory Administration</a></li>
 <li id="e-occupied-rhineland"><a href="#e-occupied-rhineland" data-l="1363">Occupied Rhineland</a></li>
 <li id="e-ocriculum"><a href="#e-ocriculum" data-l="1364">Ocriculum</a></li>
@@ -1833,7 +1836,7 @@
 <li id="e-oyo"><a href="#e-oyo" data-l="1379">Oyo</a></li>
 <li id="e-oyo-empire"><a href="#e-oyo-empire" data-l="1380">Oyo Empire</a></li>
 </ul></div>
-            <div class="ix-block" id="countries-p"><h3 class="ix-letter">P</h3><ul class="ix-names">
+        <div class="ix-block" id="countries-p" translate="no"><h3 class="ix-letter">P <small>187</small></h3><ul class="ix-names">
 <li id="e-paestum"><a href="#e-paestum" data-l="1381">Paestum</a></li>
 <li id="e-pagan"><a href="#e-pagan" data-l="1382">Pagan</a></li>
 <li class="ix-ref">Pagan Kingdom, see <a href="#e-myanmar">Myanmar</a></li>
@@ -2044,7 +2047,7 @@
 <li id="e-pyu-city-states"><a href="#e-pyu-city-states" data-l="1566">Pyu City-States</a></li>
 <li id="e-pyu-state"><a href="#e-pyu-state" data-l="1567">Pyu state</a></li>
 </ul></div>
-            <div class="ix-block" id="countries-q"><h3 class="ix-letter">Q</h3><ul class="ix-names">
+        <div class="ix-block" id="countries-q" translate="no"><h3 class="ix-letter">Q <small>11</small></h3><ul class="ix-names">
 <li class="ix-ref">Qajar Iran, see <a href="#e-iran">Iran</a></li>
 <li id="e-qara-khitai"><a href="#e-qara-khitai" data-l="1568">Qara Khitai</a></li>
 <li class="ix-ref">Qara Qoyunlu, see <a href="#e-armenia">Armenia</a></li>
@@ -2063,7 +2066,7 @@
 <li id="e-quba-khanate"><a href="#e-quba-khanate" data-l="1577">Quba Khanate</a></li>
 <li id="e-queensland"><a href="#e-queensland" data-l="1578">Queensland</a></li>
 </ul></div>
-            <div class="ix-block" id="countries-r"><h3 class="ix-letter">R</h3><ul class="ix-names">
+        <div class="ix-block" id="countries-r" translate="no"><h3 class="ix-letter">R <small>59</small></h3><ul class="ix-names">
 <li id="e-rabih-az-zubayr"><a href="#e-rabih-az-zubayr" data-l="1579">Rabih az-Zubayr</a></li>
 <li id="e-raetia"><a href="#e-raetia" data-l="1580">Raetia</a></li>
 <li id="e-raetia-curiensis"><a href="#e-raetia-curiensis" data-l="1581">Raetia Curiensis</a></li>
@@ -2137,7 +2140,7 @@
 <li id="e-rwanda-urundi"><a href="#e-rwanda-urundi" data-l="1636">Rwanda-Urundi</a></li>
 <li id="e-ryukyu-kingdom"><a href="#e-ryukyu-kingdom" data-l="1637">Ryukyu Kingdom</a></li>
 </ul></div>
-            <div class="ix-block" id="countries-s"><h3 class="ix-letter">S</h3><ul class="ix-names">
+        <div class="ix-block" id="countries-s" translate="no"><h3 class="ix-letter">S <small>193</small></h3><ul class="ix-names">
 <li class="ix-ref">Saadi Sultanate, see <a href="#e-morocco">Morocco</a></li>
 <li id="e-saar-protectorate"><a href="#e-saar-protectorate" data-l="1638">Saar Protectorate</a></li>
 <li id="e-sabaeans"><a href="#e-sabaeans" data-l="1639">Sabaeans</a></li>
@@ -2390,7 +2393,7 @@
 <li class="ix-ref">Syrian city-states, see <a href="#e-syria">Syria</a></li>
 <li id="e-syunik"><a href="#e-syunik" data-l="1830">Syunik</a></li>
 </ul></div>
-            <div class="ix-block" id="countries-t"><h3 class="ix-letter">T</h3><ul class="ix-names">
+        <div class="ix-block" id="countries-t" translate="no"><h3 class="ix-letter">T <small>88</small></h3><ul class="ix-names">
 <li id="e-tabal-kingdom"><a href="#e-tabal-kingdom" data-l="1831">Tabal Kingdom</a></li>
 <li id="e-taebong"><a href="#e-taebong" data-l="1832">Taebong</a></li>
 <li class="ix-ref">Tahirid Sultanate, see <a href="#e-yemen">Yemen</a></li>
@@ -2507,7 +2510,7 @@
 <li id="e-twenty-third-dynasty-of-egypt"><a href="#e-twenty-third-dynasty-of-egypt" data-l="1918">Twenty-third Dynasty of Egypt</a></li>
 <li class="ix-ref">Tyumen Khanate, see <a href="#e-kazakhstan">Kazakhstan</a></li>
 </ul></div>
-            <div class="ix-block" id="countries-u"><h3 class="ix-letter">U</h3><ul class="ix-names">
+        <div class="ix-block" id="countries-u" translate="no"><h3 class="ix-letter">U <small>24</small></h3><ul class="ix-names">
 <li id="e-ubangi-shari"><a href="#e-ubangi-shari" data-l="1919">Ubangi-Shari</a></li>
 <li id="e-udaipur-state"><a href="#e-udaipur-state" data-l="1920">Udaipur State</a></li>
 <li id="e-uganda"><a href="#e-uganda" data-l="1921">Uganda</a></li>
@@ -2544,7 +2547,7 @@
 <li id="e-uzbek-khanates"><a href="#e-uzbek-khanates" data-l="1941">Uzbek khanates</a></li>
 <li id="e-uzbekistan"><a href="#e-uzbekistan" data-l="1942">Uzbekistan</a></li>
 </ul></div>
-            <div class="ix-block" id="countries-v"><h3 class="ix-letter">V</h3><ul class="ix-names">
+        <div class="ix-block" id="countries-v" translate="no"><h3 class="ix-letter">V <small>37</small></h3><ul class="ix-names">
 <li id="e-vakataka-kingdom"><a href="#e-vakataka-kingdom" data-l="1943">Vakataka Kingdom</a></li>
 <li id="e-valencia-under-el-cid"><a href="#e-valencia-under-el-cid" data-l="1944">Valencia under El Cid</a></li>
 <li id="e-valeria"><a href="#e-valeria" data-l="1945">Valeria</a></li>
@@ -2586,7 +2589,7 @@
 <li id="e-volsinii"><a href="#e-volsinii" data-l="1978">Volsinii</a></li>
 <li id="e-vulci"><a href="#e-vulci" data-l="1979">Vulci</a></li>
 </ul></div>
-            <div class="ix-block" id="countries-w"><h3 class="ix-letter">W</h3><ul class="ix-names">
+        <div class="ix-block" id="countries-w" translate="no"><h3 class="ix-letter">W <small>31</small></h3><ul class="ix-names">
 <li id="e-wadai"><a href="#e-wadai" data-l="1980">Wadai</a></li>
 <li id="e-wadai-empire"><a href="#e-wadai-empire" data-l="1981">Wadai Empire</a></li>
 <li id="e-wales"><a href="#e-wales" data-l="1982">Wales</a></li>
@@ -2633,7 +2636,7 @@
 <li id="e-wusun"><a href="#e-wusun" data-l="2009">Wusun</a></li>
 <li id="e-wuyue"><a href="#e-wuyue" data-l="2010">Wuyue</a></li>
 </ul></div>
-            <div class="ix-block" id="countries-x"><h3 class="ix-letter">X</h3><ul class="ix-names">
+        <div class="ix-block" id="countries-x" translate="no"><h3 class="ix-letter">X <small>4</small></h3><ul class="ix-names">
 <li id="e-xia"><a href="#e-xia" data-l="2011">Xia</a></li>
 <li class="ix-ref">Xianbei, see <a href="#e-mongolia">Mongolia</a></li>
 <li id="e-xin-dynasty"><a href="#e-xin-dynasty" data-l="2012">Xin dynasty</a></li>
@@ -2641,7 +2644,7 @@
 <li id="e-xixia"><a href="#e-xixia" data-l="2013">Xixia</a></li>
 <li id="e-xu"><a href="#e-xu" data-l="2014">Xu</a></li>
 </ul></div>
-            <div class="ix-block" id="countries-y"><h3 class="ix-letter">Y</h3><ul class="ix-names">
+        <div class="ix-block" id="countries-y" translate="no"><h3 class="ix-letter">Y <small>16</small></h3><ul class="ix-names">
 <li id="e-yadava-dynasty"><a href="#e-yadava-dynasty" data-l="2015">Yadava dynasty</a></li>
 <li id="e-yaka"><a href="#e-yaka" data-l="2016">Yaka</a></li>
 <li id="e-yamato"><a href="#e-yamato" data-l="2017">Yamato</a></li>
@@ -2662,7 +2665,7 @@
 <li class="ix-ref">Yugoslavia, see <a href="#e-bosnia-herzegovina">Bosnia-Herzegovina</a> | <a href="#e-croatia">Croatia</a> | <a href="#e-montenegro">Montenegro</a> | <a href="#e-north-macedonia">North Macedonia</a> | <a href="#e-serbia">Serbia</a></li>
 <li id="e-yukagir"><a href="#e-yukagir" data-l="2030">Yukagir</a></li>
 </ul></div>
-            <div class="ix-block" id="countries-z"><h3 class="ix-letter">Z</h3><ul class="ix-names">
+        <div class="ix-block" id="countries-z" translate="no"><h3 class="ix-letter">Z <small>26</small></h3><ul class="ix-names">
 <li id="e-zachlumia"><a href="#e-zachlumia" data-l="2031">Zachlumia</a></li>
 <li id="e-zagwe-dynasty"><a href="#e-zagwe-dynasty" data-l="2032">Zagwe dynasty</a></li>
 <li class="ix-ref">Zaire, see <a href="#e-dr-congo">DR Congo</a></li>
@@ -2695,10 +2698,11 @@
 <li id="e-zululand"><a href="#e-zululand" data-l="2055">Zululand</a></li>
 <li id="e-zurayid-dynasty"><a href="#e-zurayid-dynasty" data-l="2056">Zurayid dynasty</a></li>
 </ul></div>
-          </section>
-          <section class="ix-list" id="peoples" aria-labelledby="peoples-title">
-            <h2 class="sh-h2" id="peoples-title">Peoples and cultures</h2>
-            <div class="ix-block" id="peoples-a"><h3 class="ix-letter">A</h3><ul class="ix-names">
+      </section>
+      <section class="ix-list" id="peoples" aria-labelledby="peoples-title">
+        <div class="ix-head"><h2 class="ix-h2" id="peoples-title">Peoples and cultures</h2><span class="ix-count" translate="no">1,754</span></div>
+        <nav class="ix-letters" aria-labelledby="peoples-title"><span class="ix-letters-name">Peoples and cultures</span><div class="ix-letters-row" translate="no"><a href="#peoples-a">A</a><a href="#peoples-b">B</a><a href="#peoples-c">C</a><a href="#peoples-d">D</a><a href="#peoples-e">E</a><a href="#peoples-f">F</a><a href="#peoples-g">G</a><a href="#peoples-h">H</a><a href="#peoples-i">I</a><a href="#peoples-j">J</a><a href="#peoples-k">K</a><a href="#peoples-l">L</a><a href="#peoples-m">M</a><a href="#peoples-n">N</a><a href="#peoples-o">O</a><a href="#peoples-p">P</a><a href="#peoples-q">Q</a><a href="#peoples-r">R</a><a href="#peoples-s">S</a><a href="#peoples-t">T</a><a href="#peoples-u">U</a><a href="#peoples-v">V</a><a href="#peoples-w">W</a><a href="#peoples-x">X</a><a href="#peoples-y">Y</a><a href="#peoples-z">Z</a><a href="#peoples-other">#</a></div></nav>
+        <div class="ix-block" id="peoples-a" translate="no"><h3 class="ix-letter">A <small>111</small></h3><ul class="ix-names">
 <li id="e-p-a-i-cofan-kofan"><a href="#e-p-a-i-cofan-kofan" data-f="0">A'i Cofán/Kofán</a></li>
 <li id="e-p-a-uwe"><a href="#e-p-a-uwe" data-f="1">A'uwe</a></li>
 <li id="e-p-a-lenene-te-wsanec"><a href="#e-p-a-lenene-te-wsanec" data-f="2">Á,LEṈENEȻ ȽTE (W̱SÁNEĆ)</a></li>
@@ -2811,7 +2815,7 @@
 <li id="e-p-ayuukja-ay-mixe"><a href="#e-p-ayuukja-ay-mixe" data-f="239">Ayuukjä'äy (Mixe)</a></li>
 <li id="e-p-azandes"><a href="#e-p-azandes" data-f="245">Azandes</a></li>
 </ul></div>
-            <div class="ix-block" id="peoples-b"><h3 class="ix-letter">B</h3><ul class="ix-names">
+        <div class="ix-block" id="peoples-b" translate="no"><h3 class="ix-letter">B <small>84</small></h3><ul class="ix-names">
 <li id="e-p-baden-culture"><a href="#e-p-baden-culture" data-f="250">Baden culture</a></li>
 <li id="e-p-badimaya"><a href="#e-p-badimaya" data-f="251">Badimaya</a></li>
 <li id="e-p-badtjala"><a href="#e-p-badtjala" data-f="252">Badtjala</a></li>
@@ -2897,7 +2901,7 @@
 <li id="e-p-burgundians"><a href="#e-p-burgundians" data-f="448">Burgundians</a></li>
 <li id="e-p-burtas"><a href="#e-p-burtas" data-f="453">Burtas</a></li>
 </ul></div>
-            <div class="ix-block" id="peoples-c"><h3 class="ix-letter">C</h3><ul class="ix-names">
+        <div class="ix-block" id="peoples-c" translate="no"><h3 class="ix-letter">C <small>124</small></h3><ul class="ix-names">
 <li id="e-p-caddo"><a href="#e-p-caddo" data-f="461">Caddo</a></li>
 <li id="e-p-cahita"><a href="#e-p-cahita" data-f="463">Cahita</a></li>
 <li id="e-p-cahitas"><a href="#e-p-cahitas" data-f="464">Cahitas</a></li>
@@ -3023,7 +3027,7 @@
 <li id="e-p-cuttatawomen"><a href="#e-p-cuttatawomen" data-f="767">Cuttatawomen</a></li>
 <li id="e-p-czechs"><a href="#e-p-czechs" data-f="774">Czechs</a></li>
 </ul></div>
-            <div class="ix-block" id="peoples-d"><h3 class="ix-letter">D</h3><ul class="ix-names">
+        <div class="ix-block" id="peoples-d" translate="no"><h3 class="ix-letter">D <small>46</small></h3><ul class="ix-names">
 <li id="e-p-dacians"><a href="#e-p-dacians" data-f="779">Dacians</a></li>
 <li id="e-p-dadi-dadi"><a href="#e-p-dadi-dadi" data-f="780">Dadi Dadi</a></li>
 <li id="e-p-dainggatti"><a href="#e-p-dainggatti" data-f="784">Dainggatti</a></li>
@@ -3071,7 +3075,7 @@
 <li id="e-p-dyo-xaiya-o-ivo-tsa-okaina"><a href="#e-p-dyo-xaiya-o-ivo-tsa-okaina" data-f="983">Dyo'xaiya-o-Ivo'tsa (Okaina)</a></li>
 <li id="e-p-dyungungoo-gubbi-gubbi"><a href="#e-p-dyungungoo-gubbi-gubbi" data-f="984">Dyungungoo (Gubbi Gubbi)</a></li>
 </ul></div>
-            <div class="ix-block" id="peoples-e"><h3 class="ix-letter">E</h3><ul class="ix-names">
+        <div class="ix-block" id="peoples-e" translate="no"><h3 class="ix-letter">E <small>40</small></h3><ul class="ix-names">
 <li id="e-p-e-nepa"><a href="#e-p-e-nepa" data-f="987">E'ñepá</a></li>
 <li id="e-p-early-harappan-culture"><a href="#e-p-early-harappan-culture" data-f="993">Early Harappan culture</a></li>
 <li id="e-p-early-helladic-greece"><a href="#e-p-early-helladic-greece" data-f="994">Early Helladic Greece</a></li>
@@ -3113,7 +3117,7 @@
 <li id="e-p-eyaq"><a href="#e-p-eyaq" data-f="1115">Eyaq</a></li>
 <li id="e-p-ezero-culture"><a href="#e-p-ezero-culture" data-f="1116">Ezero culture</a></li>
 </ul></div>
-            <div class="ix-block" id="peoples-f"><h3 class="ix-letter">F</h3><ul class="ix-names">
+        <div class="ix-block" id="peoples-f" translate="no"><h3 class="ix-letter">F <small>10</small></h3><ul class="ix-names">
 <li id="e-p-feenem-naa"><a href="#e-p-feenem-naa" data-f="1130">Féénemɨnaa</a></li>
 <li id="e-p-fernandeno-tataviam"><a href="#e-p-fernandeno-tataviam" data-f="1132">Fernandeño Tataviam</a></li>
 <li id="e-p-finno-ugric-taiga-hunter-gatherers"><a href="#e-p-finno-ugric-taiga-hunter-gatherers" data-f="1139">Finno-Ugric taiga hunter-gatherers</a></li>
@@ -3125,7 +3129,7 @@
 <li id="e-p-frisians"><a href="#e-p-frisians" data-f="1201">Frisians</a></li>
 <li id="e-p-funnelbeaker-culture"><a href="#e-p-funnelbeaker-culture" data-f="1206">Funnelbeaker culture</a></li>
 </ul></div>
-            <div class="ix-block" id="peoples-g"><h3 class="ix-letter">G</h3><ul class="ix-names">
+        <div class="ix-block" id="peoples-g" translate="no"><h3 class="ix-letter">G <small>75</small></h3><ul class="ix-names">
 <li id="e-p-gabalbara"><a href="#e-p-gabalbara" data-f="1210">Gabalbara</a></li>
 <li id="e-p-gadubanud"><a href="#e-p-gadubanud" data-f="1213">Gadubanud</a></li>
 <li id="e-p-gaelic-ireland"><a href="#e-p-gaelic-ireland" data-f="1214">Gaelic Ireland</a></li>
@@ -3202,7 +3206,7 @@
 <li id="e-p-gwich-in-nanh"><a href="#e-p-gwich-in-nanh" data-f="1394">Gwich'in Nành</a></li>
 <li id="e-p-gwitch-in-settlement-region"><a href="#e-p-gwitch-in-settlement-region" data-f="1395">Gwitch'in Settlement Region</a></li>
 </ul></div>
-            <div class="ix-block" id="peoples-h"><h3 class="ix-letter">H</h3><ul class="ix-names">
+        <div class="ix-block" id="peoples-h" translate="no"><h3 class="ix-letter">H <small>52</small></h3><ul class="ix-names">
 <li id="e-p-hach-winik-lacandon"><a href="#e-p-hach-winik-lacandon" data-f="1398">Hach Winik (Lacandon)</a></li>
 <li id="e-p-haida-gwaii"><a href="#e-p-haida-gwaii" data-f="1404">Haida Gwaii</a></li>
 <li id="e-p-halalt"><a href="#e-p-halalt" data-f="1408">Halalt</a></li>
@@ -3256,7 +3260,7 @@
 <li id="e-p-hurrians"><a href="#e-p-hurrians" data-f="1502">Hurrians</a></li>
 <li id="e-p-huu-ay-aht"><a href="#e-p-huu-ay-aht" data-f="1504">Huu-ay-aht</a></li>
 </ul></div>
-            <div class="ix-block" id="peoples-i"><h3 class="ix-letter">I</h3><ul class="ix-names">
+        <div class="ix-block" id="peoples-i" translate="no"><h3 class="ix-letter">I <small>37</small></h3><ul class="ix-names">
 <li id="e-p-i-tarap"><a href="#e-p-i-tarap" data-f="1507">I'târap</a></li>
 <li id="e-p-iberian-bronze-age-cultures"><a href="#e-p-iberian-bronze-age-cultures" data-f="1510">Iberian Bronze Age cultures</a></li>
 <li id="e-p-ijku-arhuaco"><a href="#e-p-ijku-arhuaco" data-f="1518">Ijku (Arhuaco)</a></li>
@@ -3295,7 +3299,7 @@
 <li id="e-p-iwaidja"><a href="#e-p-iwaidja" data-f="1604">Iwaidja</a></li>
 <li id="e-p-ixil"><a href="#e-p-ixil" data-f="1605">Ixil</a></li>
 </ul></div>
-            <div class="ix-block" id="peoples-j"><h3 class="ix-letter">J</h3><ul class="ix-names">
+        <div class="ix-block" id="peoples-j" translate="no"><h3 class="ix-letter">J <small>25</small></h3><ul class="ix-names">
 <li id="e-p-jabirrjabirr"><a href="#e-p-jabirrjabirr" data-f="1606">Jabirrjabirr</a></li>
 <li id="e-p-jaburrara"><a href="#e-p-jaburrara" data-f="1607">Jaburrara</a></li>
 <li id="e-p-jaitmatang"><a href="#e-p-jaitmatang" data-f="1612">Jaitmatang</a></li>
@@ -3322,7 +3326,7 @@
 <li id="e-p-jurruru"><a href="#e-p-jurruru" data-f="1675">Jurruru</a></li>
 <li id="e-p-jutes"><a href="#e-p-jutes" data-f="1676">Jutes</a></li>
 </ul></div>
-            <div class="ix-block" id="peoples-k"><h3 class="ix-letter">K</h3><ul class="ix-names">
+        <div class="ix-block" id="peoples-k" translate="no"><h3 class="ix-letter">K <small>156</small></h3><ul class="ix-names">
 <li id="e-p-k-iche"><a href="#e-p-k-iche" data-f="1677">K'iche'</a></li>
 <li id="e-p-ka-apor"><a href="#e-p-ka-apor" data-f="1678">Ka'apor</a></li>
 <li id="e-p-ka-yu-k-t-h-che-k-tles7et-h"><a href="#e-p-ka-yu-k-t-h-che-k-tles7et-h" data-f="1679">Ka:’yu:’k’t’h’/Che:k’tles7et’h’</a></li>
@@ -3480,7 +3484,7 @@
 <li id="e-p-k-asho-got-ine"><a href="#e-p-k-asho-got-ine" data-f="2114">K’asho Got’ine</a></li>
 <li id="e-p-k-omoks"><a href="#e-p-k-omoks" data-f="2115">K’ómoks</a></li>
 </ul></div>
-            <div class="ix-block" id="peoples-l"><h3 class="ix-letter">L</h3><ul class="ix-names">
+        <div class="ix-block" id="peoples-l" translate="no"><h3 class="ix-letter">L <small>45</small></h3><ul class="ix-names">
 <li id="e-p-la-tene-culture"><a href="#e-p-la-tene-culture" data-f="2117">La Tène culture</a></li>
 <li id="e-p-laguatan"><a href="#e-p-laguatan" data-f="2121">Laguatan</a></li>
 <li id="e-p-lagunero"><a href="#e-p-lagunero" data-f="2122">Lagunero</a></li>
@@ -3527,7 +3531,7 @@
 <li id="e-p-lutici"><a href="#e-p-lutici" data-f="2261">Lutici</a></li>
 <li id="e-p-l-nape-haki-nk-lenni-lenape"><a href="#e-p-l-nape-haki-nk-lenni-lenape" data-f="2266">Lənape Haki-nk (Lenni-Lenape)</a></li>
 </ul></div>
-            <div class="ix-block" id="peoples-m"><h3 class="ix-letter">M</h3><ul class="ix-names">
+        <div class="ix-block" id="peoples-m" translate="no"><h3 class="ix-letter">M <small>163</small></h3><ul class="ix-names">
 <li id="e-p-machalilla-culture"><a href="#e-p-machalilla-culture" data-f="2272">Machalilla culture</a></li>
 <li id="e-p-macuxi"><a href="#e-p-macuxi" data-f="2273">Macuxi</a></li>
 <li id="e-p-madi-madi"><a href="#e-p-madi-madi" data-f="2275">Madi Madi</a></li>
@@ -3692,7 +3696,7 @@
 <li id="e-p-mvskoke-muscogee-creek"><a href="#e-p-mvskoke-muscogee-creek" data-f="2573">Mvskoke (Muscogee / Creek)</a></li>
 <li id="e-p-myaamia"><a href="#e-p-myaamia" data-f="2574">Myaamia</a></li>
 </ul></div>
-            <div class="ix-block" id="peoples-n"><h3 class="ix-letter">N</h3><ul class="ix-names">
+        <div class="ix-block" id="peoples-n" translate="no"><h3 class="ix-letter">N <small>125</small></h3><ul class="ix-names">
 <li id="e-p-na-cho-nyak-dun"><a href="#e-p-na-cho-nyak-dun" data-f="2578">Na-cho Nyak Dun</a></li>
 <li id="e-p-nadob"><a href="#e-p-nadob" data-f="2581">Nadöb</a></li>
 <li id="e-p-nagas"><a href="#e-p-nagas" data-f="2582">Nagas</a></li>
@@ -3819,7 +3823,7 @@
 <li id="e-p-nyul-nyul"><a href="#e-p-nyul-nyul" data-f="2813">Nyul Nyul</a></li>
 <li id="e-p-n-m-n-comanche"><a href="#e-p-n-m-n-comanche" data-f="2815">Nʉmʉnʉʉ (Comanche)</a></li>
 </ul></div>
-            <div class="ix-block" id="peoples-o"><h3 class="ix-letter">O</h3><ul class="ix-names">
+        <div class="ix-block" id="peoples-o" translate="no"><h3 class="ix-letter">O <small>31</small></h3><ul class="ix-names">
 <li id="e-p-o-odham-jewed"><a href="#e-p-o-odham-jewed" data-f="2816">O'odham Jeweḍ</a></li>
 <li id="e-p-o-ga-xpa-ma-zho-o-ga-xpa"><a href="#e-p-o-ga-xpa-ma-zho-o-ga-xpa" data-f="2817">O-ga-xpa Ma-zhoⁿ (O-ga-xpa)</a></li>
 <li id="e-p-obiwa"><a href="#e-p-obiwa" data-f="2818">Obiwa</a></li>
@@ -3852,7 +3856,7 @@
 <li id="e-p-oxus-civilisation"><a href="#e-p-oxus-civilisation" data-f="2869">Oxus civilisation</a></li>
 <li id="e-p-o-de-put-angpon-zoque"><a href="#e-p-o-de-put-angpon-zoque" data-f="2872">O’ de püt/Angpøn (Zoque)</a></li>
 </ul></div>
-            <div class="ix-block" id="peoples-p"><h3 class="ix-letter">P</h3><ul class="ix-names">
+        <div class="ix-block" id="peoples-p" translate="no"><h3 class="ix-letter">P <small>121</small></h3><ul class="ix-names">
 <li id="e-p-pacahuara"><a href="#e-p-pacahuara" data-f="2873">Pacahuara</a></li>
 <li id="e-p-pacamoro"><a href="#e-p-pacamoro" data-f="2874">Pacamoro</a></li>
 <li id="e-p-pacaxes"><a href="#e-p-pacaxes" data-f="2875">Pacaxes</a></li>
@@ -3975,7 +3979,7 @@
 <li id="e-p-puyanawa"><a href="#e-p-puyanawa" data-f="3198">Puyanawa</a></li>
 <li id="e-p-p-si-h-andoque-paasiaja"><a href="#e-p-p-si-h-andoque-paasiaja" data-f="3201">pʌʌsíʌhʌ (Andoque/Paasiaja)</a></li>
 </ul></div>
-            <div class="ix-block" id="peoples-q"><h3 class="ix-letter">Q</h3><ul class="ix-names">
+        <div class="ix-block" id="peoples-q" translate="no"><h3 class="ix-letter">Q <small>13</small></h3><ul class="ix-names">
 <li id="e-p-q-anjob-al"><a href="#e-p-q-anjob-al" data-f="3202">Q'anjob'al</a></li>
 <li id="e-p-q-eqchi"><a href="#e-p-q-eqchi" data-f="3203">Q'eqchi'</a></li>
 <li id="e-p-q-ero"><a href="#e-p-q-ero" data-f="3204">Q'ero</a></li>
@@ -3990,7 +3994,7 @@
 <li id="e-p-qujialing-culture"><a href="#e-p-qujialing-culture" data-f="3230">Qujialing culture</a></li>
 <li id="e-p-quw-utsun"><a href="#e-p-quw-utsun" data-f="3231">Quw'utsun</a></li>
 </ul></div>
-            <div class="ix-block" id="peoples-r"><h3 class="ix-letter">R</h3><ul class="ix-names">
+        <div class="ix-block" id="peoples-r" translate="no"><h3 class="ix-letter">R <small>17</small></h3><ul class="ix-names">
 <li id="e-p-radimichs"><a href="#e-p-radimichs" data-f="3233">Radimichs</a></li>
 <li id="e-p-raetians"><a href="#e-p-raetians" data-f="3236">Raetians</a></li>
 <li id="e-p-rama"><a href="#e-p-rama" data-f="3242">Rama</a></li>
@@ -4009,7 +4013,7 @@
 <li id="e-p-roanoke"><a href="#e-p-roanoke" data-f="3299">Roanoke</a></li>
 <li id="e-p-rumsen"><a href="#e-p-rumsen" data-f="3311">Rumsen</a></li>
 </ul></div>
-            <div class="ix-block" id="peoples-s"><h3 class="ix-letter">S</h3><ul class="ix-names">
+        <div class="ix-block" id="peoples-s" translate="no"><h3 class="ix-letter">S <small>113</small></h3><ul class="ix-names">
 <li id="e-p-s-klallam"><a href="#e-p-s-klallam" data-f="3321">S'Klallam</a></li>
 <li id="e-p-sabines"><a href="#e-p-sabines" data-f="3325">Sabines</a></li>
 <li id="e-p-sabirs"><a href="#e-p-sabirs" data-f="3326">Sabirs</a></li>
@@ -4124,7 +4128,7 @@
 <li id="e-p-s-atsoyaha-yuchi"><a href="#e-p-s-atsoyaha-yuchi" data-f="3683">S’atsoyaha (Yuchi)</a></li>
 <li id="e-p-s-olh-temexw-sto-lo"><a href="#e-p-s-olh-temexw-sto-lo" data-f="3684">S’ólh Téméxw (Stó:lō)</a></li>
 </ul></div>
-            <div class="ix-block" id="peoples-t"><h3 class="ix-letter">T</h3><ul class="ix-names">
+        <div class="ix-block" id="peoples-t" translate="no"><h3 class="ix-letter">T <small>99</small></h3><ul class="ix-names">
 <li id="e-p-t-atsaot-ine"><a href="#e-p-t-atsaot-ine" data-f="3685">T'atsaot'ine</a></li>
 <li id="e-p-tacana"><a href="#e-p-tacana" data-f="3687">Tacana</a></li>
 <li id="e-p-tagar-culture"><a href="#e-p-tagar-culture" data-f="3689">Tagar culture</a></li>
@@ -4225,7 +4229,7 @@
 <li id="e-p-tuxa"><a href="#e-p-tuxa" data-f="3890">Tuxá</a></li>
 <li id="e-p-tz-utujil"><a href="#e-p-tz-utujil" data-f="3898">Tz'utujil</a></li>
 </ul></div>
-            <div class="ix-block" id="peoples-u"><h3 class="ix-letter">U</h3><ul class="ix-names">
+        <div class="ix-block" id="peoples-u" translate="no"><h3 class="ix-letter">U <small>27</small></h3><ul class="ix-names">
 <li id="e-p-u-wa"><a href="#e-p-u-wa" data-f="3899">U'wa</a></li>
 <li id="e-p-uchucklesaht"><a href="#e-p-uchucklesaht" data-f="3901">Uchucklesaht</a></li>
 <li id="e-p-ucluelet"><a href="#e-p-ucluelet" data-f="3902">Ucluelet</a></li>
@@ -4254,7 +4258,7 @@
 <li id="e-p-uwottuja"><a href="#e-p-uwottuja" data-f="3955">Uwottüja</a></li>
 <li id="e-p-uyghurs"><a href="#e-p-uyghurs" data-f="3957">Uyghurs</a></li>
 </ul></div>
-            <div class="ix-block" id="peoples-v"><h3 class="ix-letter">V</h3><ul class="ix-names">
+        <div class="ix-block" id="peoples-v" translate="no"><h3 class="ix-letter">V <small>19</small></h3><ul class="ix-names">
 <li id="e-p-valdivia-culture"><a href="#e-p-valdivia-culture" data-f="3962">Valdivia culture</a></li>
 <li id="e-p-vandals"><a href="#e-p-vandals" data-f="3969">Vandals</a></li>
 <li id="e-p-vazimba"><a href="#e-p-vazimba" data-f="3972">Vazimba</a></li>
@@ -4275,7 +4279,7 @@
 <li id="e-p-vuntut-gwitchin"><a href="#e-p-vuntut-gwitchin" data-f="4018">Vuntut Gwitchin</a></li>
 <li id="e-p-vyatichi"><a href="#e-p-vyatichi" data-f="4019">Vyatichi</a></li>
 </ul></div>
-            <div class="ix-block" id="peoples-w"><h3 class="ix-letter">W</h3><ul class="ix-names">
+        <div class="ix-block" id="peoples-w" translate="no"><h3 class="ix-letter">W <small>121</small></h3><ul class="ix-names">
 <li id="e-p-waanyi"><a href="#e-p-waanyi" data-f="4020">Waanyi</a></li>
 <li id="e-p-wabanaki-dawnland-confederacy"><a href="#e-p-wabanaki-dawnland-confederacy" data-f="4021">Wabanaki (Dawnland Confederacy)</a></li>
 <li id="e-p-waccamaw-woccon"><a href="#e-p-waccamaw-woccon" data-f="4022">Waccamaw (Woccon)</a></li>
@@ -4398,7 +4402,7 @@
 <li id="e-p-wuthathi"><a href="#e-p-wuthathi" data-f="4183">Wuthathi</a></li>
 <li id="e-p-wyandot-anderdon"><a href="#e-p-wyandot-anderdon" data-f="4185">Wyandot (Anderdon)</a></li>
 </ul></div>
-            <div class="ix-block" id="peoples-x"><h3 class="ix-letter">X</h3><ul class="ix-names">
+        <div class="ix-block" id="peoples-x" translate="no"><h3 class="ix-letter">X <small>8</small></h3><ul class="ix-names">
 <li id="e-p-xakriaba"><a href="#e-p-xakriaba" data-f="4186">Xakriabá</a></li>
 <li id="e-p-xawi-kwnchawaay-cocopah"><a href="#e-p-xawi-kwnchawaay-cocopah" data-f="4187">Xawiƚƚ kwñchawaay (Cocopah)</a></li>
 <li id="e-p-xa-isla-wawis-haisla"><a href="#e-p-xa-isla-wawis-haisla" data-f="4188">x̣àʼisla w̓áwís (Haisla)</a></li>
@@ -4408,7 +4412,7 @@
 <li id="e-p-xiongnu"><a href="#e-p-xiongnu" data-f="4195">Xiongnu</a></li>
 <li id="e-p-xixime"><a href="#e-p-xixime" data-f="4198">Xixime</a></li>
 </ul></div>
-            <div class="ix-block" id="peoples-y"><h3 class="ix-letter">Y</h3><ul class="ix-names">
+        <div class="ix-block" id="peoples-y" translate="no"><h3 class="ix-letter">Y <small>75</small></h3><ul class="ix-names">
 <li id="e-p-yadhaigana"><a href="#e-p-yadhaigana" data-f="4201">Yadhaigana</a></li>
 <li id="e-p-yagalingu"><a href="#e-p-yagalingu" data-f="4202">Yagalingu</a></li>
 <li id="e-p-yagan"><a href="#e-p-yagan" data-f="4203">Yagán</a></li>
@@ -4485,7 +4489,7 @@
 <li id="e-p-yuru"><a href="#e-p-yuru" data-f="4292">Yuru</a></li>
 <li id="e-p-yuwi"><a href="#e-p-yuwi" data-f="4293">Yuwi</a></li>
 </ul></div>
-            <div class="ix-block" id="peoples-z"><h3 class="ix-letter">Z</h3><ul class="ix-names">
+        <div class="ix-block" id="peoples-z" translate="no"><h3 class="ix-letter">Z <small>12</small></h3><ul class="ix-names">
 <li id="e-p-zacateco"><a href="#e-p-zacateco" data-f="4294">Zacateco</a></li>
 <li id="e-p-zacatecs"><a href="#e-p-zacatecs" data-f="4295">Zacatecs</a></li>
 <li id="e-p-zarubintsy-culture"><a href="#e-p-zarubintsy-culture" data-f="4308">Zarubintsy culture</a></li>
@@ -4499,17 +4503,18 @@
 <li id="e-p-zulu"><a href="#e-p-zulu" data-f="4332">Zulu</a></li>
 <li id="e-p-zuni"><a href="#e-p-zuni" data-f="4335">Zuni</a></li>
 </ul></div>
-            <div class="ix-block" id="peoples-other"><h3 class="ix-letter">#</h3><ul class="ix-names">
+        <div class="ix-block" id="peoples-other" translate="no"><h3 class="ix-letter"># <small>5</small></h3><ul class="ix-names">
 <li id="e-p-a-uuk-i-ath-tla-o-qui-aht"><a href="#e-p-a-uuk-i-ath-tla-o-qui-aht" data-f="4337">ƛaʔuukʷiʔatḥ (Tla-o-qui-aht)</a></li>
 <li id="e-p-st-aschinuw-naskapi"><a href="#e-p-st-aschinuw-naskapi" data-f="4338">ᒋᑦ ᐊᔅᒋᓄᐤ St'aschinuw (Naskapi)</a></li>
 <li id="e-p-nehiyaw-askiy-plains-cree"><a href="#e-p-nehiyaw-askiy-plains-cree" data-f="4339">ᓀᐦᐃᔭᐤ ᐊᐢᑭᕀ Nêhiyaw-Askiy (Plains Cree)</a></li>
 <li id="e-p-tsalaguwetiyi-cherokee-east"><a href="#e-p-tsalaguwetiyi-cherokee-east" data-f="4340">ᏣᎳᎫᏪᏘᏱ Tsalaguwetiyi (Cherokee, East)</a></li>
 <li id="e-p-osage--2"><a href="#e-p-osage--2" data-f="4341">𐓏𐒰𐓓𐒰𐓓𐒷  𐒼𐓂𐓊𐒻  𐓆𐒻𐒿𐒷  𐓀𐒰^𐓓𐒰^(Osage)</a></li>
 </ul></div>
-          </section>
-          <section class="ix-list" id="cities" aria-labelledby="cities-title">
-            <h2 class="sh-h2" id="cities-title">Cities and towns</h2>
-            <div class="ix-block" id="cities-a"><h3 class="ix-letter">A</h3><ul class="ix-names">
+      </section>
+      <section class="ix-list" id="cities" aria-labelledby="cities-title">
+        <div class="ix-head"><h2 class="ix-h2" id="cities-title">Cities and towns</h2><span class="ix-count" translate="no">5,148</span></div>
+        <nav class="ix-letters" aria-labelledby="cities-title"><span class="ix-letters-name">Cities and towns</span><div class="ix-letters-row" translate="no"><a href="#cities-a">A</a><a href="#cities-b">B</a><a href="#cities-c">C</a><a href="#cities-d">D</a><a href="#cities-e">E</a><a href="#cities-f">F</a><a href="#cities-g">G</a><a href="#cities-h">H</a><a href="#cities-i">I</a><a href="#cities-j">J</a><a href="#cities-k">K</a><a href="#cities-l">L</a><a href="#cities-m">M</a><a href="#cities-n">N</a><a href="#cities-o">O</a><a href="#cities-p">P</a><a href="#cities-q">Q</a><a href="#cities-r">R</a><a href="#cities-s">S</a><a href="#cities-t">T</a><a href="#cities-u">U</a><a href="#cities-v">V</a><a href="#cities-w">W</a><a href="#cities-x">X</a><a href="#cities-y">Y</a><a href="#cities-z">Z</a><span aria-hidden="true">#</span></div></nav>
+        <div class="ix-block" id="cities-a" translate="no"><h3 class="ix-letter">A <small>463</small></h3><ul class="ix-names">
 <li id="e-c-a-coruna"><a href="#e-c-a-coruna" data-c="0">A Coruña</a></li>
 <li id="e-c-aachen"><a href="#e-c-aachen" data-c="1">Aachen</a></li>
 <li id="e-c-aalborg"><a href="#e-c-aalborg" data-c="2">Aalborg</a></li>
@@ -5050,7 +5055,7 @@
 <li id="e-c-azov"><a href="#e-c-azov" data-c="461">Azov</a></li>
 <li id="e-c-azua"><a href="#e-c-azua" data-c="462">Azua</a></li>
 </ul></div>
-            <div class="ix-block" id="cities-b"><h3 class="ix-letter">B</h3><ul class="ix-names">
+        <div class="ix-block" id="cities-b" translate="no"><h3 class="ix-letter">B <small>381</small></h3><ul class="ix-names">
 <li id="e-c-baalbek"><a href="#e-c-baalbek" data-c="463">Baalbek</a></li>
 <li id="e-c-babahoyo"><a href="#e-c-babahoyo" data-c="464">Babahoyo</a></li>
 <li id="e-c-babol"><a href="#e-c-babol" data-c="465">Babol</a></li>
@@ -5483,7 +5488,7 @@
 <li id="e-c-byumba"><a href="#e-c-byumba" data-c="843">Byumba</a></li>
 <li class="ix-ref">Byzantium, see <a href="#e-c-istanbul">Istanbul</a></li>
 </ul></div>
-            <div class="ix-block" id="cities-c"><h3 class="ix-letter">C</h3><ul class="ix-names">
+        <div class="ix-block" id="cities-c" translate="no"><h3 class="ix-letter">C <small>411</small></h3><ul class="ix-names">
 <li id="e-c-ca-mau"><a href="#e-c-ca-mau" data-c="844">Cà Mau</a></li>
 <li id="e-c-caaguazu"><a href="#e-c-caaguazu" data-c="845">Caaguazú</a></li>
 <li id="e-c-cabanatuan"><a href="#e-c-cabanatuan" data-c="846">Cabanatuan</a></li>
@@ -5965,7 +5970,7 @@
 <li class="ix-ref">Czernowitz, see <a href="#e-c-chernivtsi">Chernivtsi</a></li>
 <li id="e-c-czestochowa"><a href="#e-c-czestochowa" data-c="1254">Częstochowa</a></li>
 </ul></div>
-            <div class="ix-block" id="cities-d"><h3 class="ix-letter">D</h3><ul class="ix-names">
+        <div class="ix-block" id="cities-d" translate="no"><h3 class="ix-letter">D <small>172</small></h3><ul class="ix-names">
 <li id="e-c-a-lat"><a href="#e-c-a-lat" data-c="1255">Ðà Lạt</a></li>
 <li id="e-c-da-nang"><a href="#e-c-da-nang" data-c="1256">Da Nang</a></li>
 <li id="e-c-dabou"><a href="#e-c-dabou" data-c="1257">Dabou</a></li>
@@ -6172,7 +6177,7 @@
 <li class="ix-ref">Dzhambul, see <a href="#e-c-taraz">Taraz</a></li>
 <li id="e-c-dzibalchaltun"><a href="#e-c-dzibalchaltun" data-c="1426">Dzibalchaltun</a></li>
 </ul></div>
-            <div class="ix-block" id="cities-e"><h3 class="ix-letter">E</h3><ul class="ix-names">
+        <div class="ix-block" id="cities-e" translate="no"><h3 class="ix-letter">E <small>99</small></h3><ul class="ix-names">
 <li id="e-c-east-london"><a href="#e-c-east-london" data-c="1427">East London</a></li>
 <li id="e-c-east-st-louis"><a href="#e-c-east-st-louis" data-c="1428">East St. Louis</a></li>
 <li id="e-c-eastbourne"><a href="#e-c-eastbourne" data-c="1429">Eastbourne</a></li>
@@ -6291,7 +6296,7 @@
 <li id="e-c-evora"><a href="#e-c-evora" data-c="1524">Évora</a></li>
 <li id="e-c-exeter"><a href="#e-c-exeter" data-c="1525">Exeter</a></li>
 </ul></div>
-            <div class="ix-block" id="cities-f"><h3 class="ix-letter">F</h3><ul class="ix-names">
+        <div class="ix-block" id="cities-f" translate="no"><h3 class="ix-letter">F <small>109</small></h3><ul class="ix-names">
 <li id="e-c-fabrateria-nova"><a href="#e-c-fabrateria-nova" data-c="1526">Fabrateria Nova</a></li>
 <li id="e-c-faesulae"><a href="#e-c-faesulae" data-c="1527">Faesulae</a></li>
 <li id="e-c-fagifulae"><a href="#e-c-fagifulae" data-c="1528">Fagifulae</a></li>
@@ -6418,7 +6423,7 @@
 <li id="e-c-fuxin"><a href="#e-c-fuxin" data-c="1633">Fuxin</a></li>
 <li id="e-c-fuzhou"><a href="#e-c-fuzhou" data-c="1634">Fuzhou</a></li>
 </ul></div>
-            <div class="ix-block" id="cities-g"><h3 class="ix-letter">G</h3><ul class="ix-names">
+        <div class="ix-block" id="cities-g" translate="no"><h3 class="ix-letter">G <small>167</small></h3><ul class="ix-names">
 <li id="e-c-gaalkacyo"><a href="#e-c-gaalkacyo" data-c="1635">Gaalkacyo</a></li>
 <li class="ix-ref">Gabala, see <a href="#e-c-jablah">Jablah</a></li>
 <li id="e-c-gabes"><a href="#e-c-gabes" data-c="1636">Gabès</a></li>
@@ -6607,7 +6612,7 @@
 <li id="e-c-gythium"><a href="#e-c-gythium" data-c="1800">Gythium</a></li>
 <li id="e-c-gyumri"><a href="#e-c-gyumri" data-c="1801">Gyumri</a></li>
 </ul></div>
-            <div class="ix-block" id="cities-h"><h3 class="ix-letter">H</h3><ul class="ix-names">
+        <div class="ix-block" id="cities-h" translate="no"><h3 class="ix-letter">H <small>181</small></h3><ul class="ix-names">
 <li id="e-c-ha-long"><a href="#e-c-ha-long" data-c="1802">Hạ Long</a></li>
 <li id="e-c-ha-il"><a href="#e-c-ha-il" data-c="1803">Ha'il</a></li>
 <li id="e-c-haarlem"><a href="#e-c-haarlem" data-c="1804">Haarlem</a></li>
@@ -6820,7 +6825,7 @@
 <li id="e-c-hyllarima"><a href="#e-c-hyllarima" data-c="1981">Hyllarima</a></li>
 <li id="e-c-hypselis"><a href="#e-c-hypselis" data-c="1982">Hypselis</a></li>
 </ul></div>
-            <div class="ix-block" id="cities-i"><h3 class="ix-letter">I</h3><ul class="ix-names">
+        <div class="ix-block" id="cities-i" translate="no"><h3 class="ix-letter">I <small>109</small></h3><ul class="ix-names">
 <li class="ix-ref">Iader, see <a href="#e-c-zadar">Zadar</a></li>
 <li id="e-c-iamo"><a href="#e-c-iamo" data-c="1983">Iamo</a></li>
 <li id="e-c-iasi"><a href="#e-c-iasi" data-c="1984">Iași</a></li>
@@ -6945,7 +6950,7 @@
 <li id="e-c-izmit"><a href="#e-c-izmit" data-c="2090">İzmit</a></li>
 <li id="e-c-iznik"><a href="#e-c-iznik" data-c="2091">Iznik</a></li>
 </ul></div>
-            <div class="ix-block" id="cities-j"><h3 class="ix-letter">J</h3><ul class="ix-names">
+        <div class="ix-block" id="cities-j" translate="no"><h3 class="ix-letter">J <small>87</small></h3><ul class="ix-names">
 <li id="e-c-jabalpur"><a href="#e-c-jabalpur" data-c="2092">Jabalpur</a></li>
 <li id="e-c-jablah"><a href="#e-c-jablah" data-c="2093">Jablah</a></li>
 <li id="e-c-jaca"><a href="#e-c-jaca" data-c="2094">Jaca</a></li>
@@ -7052,7 +7057,7 @@
 <li id="e-c-juticalpa"><a href="#e-c-juticalpa" data-c="2177">Juticalpa</a></li>
 <li id="e-c-jyvaskyla"><a href="#e-c-jyvaskyla" data-c="2178">Jyväskylä</a></li>
 </ul></div>
-            <div class="ix-block" id="cities-k"><h3 class="ix-letter">K</h3><ul class="ix-names">
+        <div class="ix-block" id="cities-k" translate="no"><h3 class="ix-letter">K <small>286</small></h3><ul class="ix-names">
 <li id="e-c-kabankalan"><a href="#e-c-kabankalan" data-c="2179">Kabankalan</a></li>
 <li id="e-c-kabul"><a href="#e-c-kabul" data-c="2180">Kabul</a></li>
 <li id="e-c-kabwe"><a href="#e-c-kabwe" data-c="2181">Kabwe</a></li>
@@ -7385,7 +7390,7 @@
 <li id="e-c-kyzylorda"><a href="#e-c-kyzylorda" data-c="2464">Kyzylorda</a></li>
 <li class="ix-ref">Kzyl-Orda, see <a href="#e-c-kyzylorda">Kyzylorda</a></li>
 </ul></div>
-            <div class="ix-block" id="cities-l"><h3 class="ix-letter">L</h3><ul class="ix-names">
+        <div class="ix-block" id="cities-l" translate="no"><h3 class="ix-letter">L <small>235</small></h3><ul class="ix-names">
 <li id="e-c-la-ceiba"><a href="#e-c-la-ceiba" data-c="2465">La Ceiba</a></li>
 <li id="e-c-la-chaux-de-fonds"><a href="#e-c-la-chaux-de-fonds" data-c="2466">La Chaux de Fonds</a></li>
 <li id="e-c-la-chorrera"><a href="#e-c-la-chorrera" data-c="2467">La Chorrera</a></li>
@@ -7669,7 +7674,7 @@
 <li id="e-c-lyon"><a href="#e-c-lyon" data-c="2698">Lyon</a></li>
 <li id="e-c-lystra"><a href="#e-c-lystra" data-c="2699">Lystra</a></li>
 </ul></div>
-            <div class="ix-block" id="cities-m"><h3 class="ix-letter">M</h3><ul class="ix-names">
+        <div class="ix-block" id="cities-m" translate="no"><h3 class="ix-letter">M <small>414</small></h3><ul class="ix-names">
 <li id="e-c-m-banza-congo"><a href="#e-c-m-banza-congo" data-c="2700">M'banza-Congo</a></li>
 <li id="e-c-ma-an"><a href="#e-c-ma-an" data-c="2701">Ma'an</a></li>
 <li id="e-c-maastricht"><a href="#e-c-maastricht" data-c="2702">Maastricht</a></li>
@@ -8118,7 +8123,7 @@
 <li id="e-c-mytilene"><a href="#e-c-mytilene" data-c="3112">Mytilene</a></li>
 <li id="e-c-mzuzu"><a href="#e-c-mzuzu" data-c="3113">Mzuzu</a></li>
 </ul></div>
-            <div class="ix-block" id="cities-n"><h3 class="ix-letter">N</h3><ul class="ix-names">
+        <div class="ix-block" id="cities-n" translate="no"><h3 class="ix-letter">N <small>218</small></h3><ul class="ix-names">
 <li id="e-c-n-djamena"><a href="#e-c-n-djamena" data-c="3114">N'Djamena</a></li>
 <li id="e-c-nabatieh"><a href="#e-c-nabatieh" data-c="3115">Nabatieh</a></li>
 <li id="e-c-naberezhnyye-chelny"><a href="#e-c-naberezhnyye-chelny" data-c="3116">Naberezhnyye Chelny</a></li>
@@ -8363,7 +8368,7 @@
 <li id="e-c-nzerekore"><a href="#e-c-nzerekore" data-c="3330">Nzérékoré</a></li>
 <li id="e-c-n-dalatando"><a href="#e-c-n-dalatando" data-c="3331">N’dalatando</a></li>
 </ul></div>
-            <div class="ix-block" id="cities-o"><h3 class="ix-letter">O</h3><ul class="ix-names">
+        <div class="ix-block" id="cities-o" translate="no"><h3 class="ix-letter">O <small>108</small></h3><ul class="ix-names">
 <li id="e-c-oakland"><a href="#e-c-oakland" data-c="3332">Oakland</a></li>
 <li id="e-c-oaxaca"><a href="#e-c-oaxaca" data-c="3333">Oaxaca</a></li>
 <li id="e-c-obock"><a href="#e-c-obock" data-c="3334">Obock</a></li>
@@ -8485,7 +8490,7 @@
 <li id="e-c-oyo"><a href="#e-c-oyo" data-c="3438">Oyo</a></li>
 <li id="e-c-oyo-ile"><a href="#e-c-oyo-ile" data-c="3439">Oyo-Ile</a></li>
 </ul></div>
-            <div class="ix-block" id="cities-p"><h3 class="ix-letter">P</h3><ul class="ix-names">
+        <div class="ix-block" id="cities-p" translate="no"><h3 class="ix-letter">P <small>304</small></h3><ul class="ix-names">
 <li id="e-c-paarl"><a href="#e-c-paarl" data-c="3440">Paarl</a></li>
 <li id="e-c-pabna"><a href="#e-c-pabna" data-c="3441">Pabna</a></li>
 <li id="e-c-pachacamac"><a href="#e-c-pachacamac" data-c="3442">Pachacamac</a></li>
@@ -8837,7 +8842,7 @@
 <li id="e-c-pyongyang"><a href="#e-c-pyongyang" data-c="3742">Pyongyang</a></li>
 <li id="e-c-pyrgi"><a href="#e-c-pyrgi" data-c="3743">Pyrgi</a></li>
 </ul></div>
-            <div class="ix-block" id="cities-q"><h3 class="ix-letter">Q</h3><ul class="ix-names">
+        <div class="ix-block" id="cities-q" translate="no"><h3 class="ix-letter">Q <small>32</small></h3><ul class="ix-names">
 <li id="e-c-q-umarkaj"><a href="#e-c-q-umarkaj" data-c="3744">Q'umarkaj</a></li>
 <li id="e-c-qacha-s-nek"><a href="#e-c-qacha-s-nek" data-c="3745">Qacha’s Nek</a></li>
 <li class="ix-ref">Qadis, see <a href="#e-c-cadiz-spain">Cádiz</a></li>
@@ -8876,7 +8881,7 @@
 <li class="ix-ref">Qurtuba, see <a href="#e-c-cordoba-spain">Córdoba (Spain)</a></li>
 <li id="e-c-quthing"><a href="#e-c-quthing" data-c="3775">Quthing</a></li>
 </ul></div>
-            <div class="ix-block" id="cities-r"><h3 class="ix-letter">R</h3><ul class="ix-names">
+        <div class="ix-block" id="cities-r" translate="no"><h3 class="ix-letter">R <small>137</small></h3><ul class="ix-names">
 <li id="e-c-rabat"><a href="#e-c-rabat" data-c="3776">Rabat</a></li>
 <li id="e-c-rabba"><a href="#e-c-rabba" data-c="3777">Rabba</a></li>
 <li class="ix-ref">Rabbath Ammon, see <a href="#e-c-amman">Amman</a></li>
@@ -9029,7 +9034,7 @@
 <li id="e-c-rybnik"><a href="#e-c-rybnik" data-c="3911">Rybnik</a></li>
 <li id="e-c-rzeszow"><a href="#e-c-rzeszow" data-c="3912">Rzeszów</a></li>
 </ul></div>
-            <div class="ix-block" id="cities-s"><h3 class="ix-letter">S</h3><ul class="ix-names">
+        <div class="ix-block" id="cities-s" translate="no"><h3 class="ix-letter">S <small>498</small></h3><ul class="ix-names">
 <li id="e-c-s-hertogenbosch"><a href="#e-c-s-hertogenbosch" data-c="3913">'s-Hertogenbosch</a></li>
 <li class="ix-ref">Sá da Bandeira, see <a href="#e-c-lubango">Lubango</a></li>
 <li id="e-c-sa-dec"><a href="#e-c-sa-dec" data-c="3914">Sa Dec</a></li>
@@ -9599,7 +9604,7 @@
 <li id="e-c-szolnok"><a href="#e-c-szolnok" data-c="4409">Szolnok</a></li>
 <li id="e-c-szombathely"><a href="#e-c-szombathely" data-c="4410">Szombathely</a></li>
 </ul></div>
-            <div class="ix-block" id="cities-t"><h3 class="ix-letter">T</h3><ul class="ix-names">
+        <div class="ix-block" id="cities-t" translate="no"><h3 class="ix-letter">T <small>340</small></h3><ul class="ix-names">
 <li class="ix-ref">T'ho, see <a href="#e-c-merida">Mérida (Mexico)</a></li>
 <li class="ix-ref">Tabarmin, see <a href="#e-c-taormina">Taormina</a></li>
 <li id="e-c-tabora"><a href="#e-c-tabora" data-c="4411">Tabora</a></li>
@@ -10000,7 +10005,7 @@
 <li id="e-c-tyumen"><a href="#e-c-tyumen" data-c="4749">Tyumen</a></li>
 <li id="e-c-tzintzuntzan"><a href="#e-c-tzintzuntzan" data-c="4750">Tzintzuntzan</a></li>
 </ul></div>
-            <div class="ix-block" id="cities-u"><h3 class="ix-letter">U</h3><ul class="ix-names">
+        <div class="ix-block" id="cities-u" translate="no"><h3 class="ix-letter">U <small>70</small></h3><ul class="ix-names">
 <li id="e-c-uberaba"><a href="#e-c-uberaba" data-c="4751">Uberaba</a></li>
 <li id="e-c-uberlandia"><a href="#e-c-uberlandia" data-c="4752">Uberlândia</a></li>
 <li id="e-c-ubon-ratchathani"><a href="#e-c-ubon-ratchathani" data-c="4753">Ubon Ratchathani</a></li>
@@ -10082,7 +10087,7 @@
 <li id="e-c-uzhhorod"><a href="#e-c-uzhhorod" data-c="4819">Uzhhorod</a></li>
 <li id="e-c-uzice"><a href="#e-c-uzice" data-c="4820">Užice</a></li>
 </ul></div>
-            <div class="ix-block" id="cities-v"><h3 class="ix-letter">V</h3><ul class="ix-names">
+        <div class="ix-block" id="cities-v" translate="no"><h3 class="ix-letter">V <small>131</small></h3><ul class="ix-names">
 <li id="e-c-vaasa"><a href="#e-c-vaasa" data-c="4821">Vaasa</a></li>
 <li id="e-c-vada-sabatia"><a href="#e-c-vada-sabatia" data-c="4822">Vada Sabatia</a></li>
 <li id="e-c-vadodara"><a href="#e-c-vadodara" data-c="4823">Vadodara</a></li>
@@ -10228,7 +10233,7 @@
 <li class="ix-ref">Vyatka, see <a href="#e-c-kirov">Kirov</a></li>
 <li id="e-c-vyborg"><a href="#e-c-vyborg" data-c="4951">Vyborg</a></li>
 </ul></div>
-            <div class="ix-block" id="cities-w"><h3 class="ix-letter">W</h3><ul class="ix-names">
+        <div class="ix-block" id="cities-w" translate="no"><h3 class="ix-letter">W <small>61</small></h3><ul class="ix-names">
 <li id="e-c-wa"><a href="#e-c-wa" data-c="4952">Wa</a></li>
 <li id="e-c-wad-medani"><a href="#e-c-wad-medani" data-c="4953">Wad Medani</a></li>
 <li id="e-c-wakefield"><a href="#e-c-wakefield" data-c="4954">Wakefield</a></li>
@@ -10299,7 +10304,7 @@
 <li id="e-c-wuxi"><a href="#e-c-wuxi" data-c="5011">Wuxi</a></li>
 <li id="e-c-wuzhou"><a href="#e-c-wuzhou" data-c="5012">Wuzhou</a></li>
 </ul></div>
-            <div class="ix-block" id="cities-x"><h3 class="ix-letter">X</h3><ul class="ix-names">
+        <div class="ix-block" id="cities-x" translate="no"><h3 class="ix-letter">X <small>21</small></h3><ul class="ix-names">
 <li id="e-c-xai-xai"><a href="#e-c-xai-xai" data-c="5013">Xai-Xai</a></li>
 <li id="e-c-xalapa-de-enriquez"><a href="#e-c-xalapa-de-enriquez" data-c="5014">Xalapa de Enríquez</a></li>
 <li id="e-c-xam-nua"><a href="#e-c-xam-nua" data-c="5015">Xam Nua</a></li>
@@ -10325,7 +10330,7 @@
 <li id="e-c-xuchang"><a href="#e-c-xuchang" data-c="5032">Xuchang</a></li>
 <li id="e-c-xuzhou"><a href="#e-c-xuzhou" data-c="5033">Xuzhou</a></li>
 </ul></div>
-            <div class="ix-block" id="cities-y"><h3 class="ix-letter">Y</h3><ul class="ix-names">
+        <div class="ix-block" id="cities-y" translate="no"><h3 class="ix-letter">Y <small>50</small></h3><ul class="ix-names">
 <li id="e-c-yacuiba"><a href="#e-c-yacuiba" data-c="5034">Yacuiba</a></li>
 <li id="e-c-yafran"><a href="#e-c-yafran" data-c="5035">Yafran</a></li>
 <li id="e-c-yagoua"><a href="#e-c-yagoua" data-c="5036">Yagoua</a></li>
@@ -10388,7 +10393,7 @@
 <li class="ix-ref">Yuryev, see <a href="#e-c-tartu">Tartu</a></li>
 <li class="ix-ref">Yuzovka, see <a href="#e-c-donetsk">Donetsk</a></li>
 </ul></div>
-            <div class="ix-block" id="cities-z"><h3 class="ix-letter">Z</h3><ul class="ix-names">
+        <div class="ix-block" id="cities-z" translate="no"><h3 class="ix-letter">Z <small>64</small></h3><ul class="ix-names">
 <li id="e-c-zabalam"><a href="#e-c-zabalam" data-c="5084">Zabalam</a></li>
 <li id="e-c-zabid"><a href="#e-c-zabid" data-c="5085">Zabid</a></li>
 <li id="e-c-zacatecas"><a href="#e-c-zacatecas" data-c="5086">Zacatecas</a></li>
@@ -10461,9 +10466,7 @@
 <li id="e-c-zwickau"><a href="#e-c-zwickau" data-c="5146">Zwickau</a></li>
 <li id="e-c-zwolle"><a href="#e-c-zwolle" data-c="5147">Zwolle</a></li>
 </ul></div>
-          </section>
-        </div>
-      </div>
+      </section>
       <hr class="sh-rule is-foot" />
       <footer class="sh-end">
         <nav aria-label="CHRONIA's pages"><a href="../moreinfo/">Sources</a><span>|</span><a class="sh-q" href="../faq/">FAQ</a><span>|</span><a href="../team/">Team</a><span>|</span><a href="../premium/">Premium</a><span>|</span><a href="../privacy/">Privacy</a><span>|</span><a href="../terms/">Terms</a><span>|</span><a href="./" aria-current="page">Index</a></nav>

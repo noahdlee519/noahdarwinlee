@@ -593,21 +593,30 @@ export function page({ forms, lineList, cities }) {
   const all = [...lineIds, ...peopleIds, ...cityIds];
   if (new Set(all).size !== all.length) throw new Error("two entries share an id: " + all.filter((x, i) => all.indexOf(x) !== i).slice(0, 5).join(", "));
   const counts = { entries: lineList.length + items.peoples.length + cities.length, refs: formRefs.size + cityRefs.size, formRefs: formRefs.size, cityRefs: cityRefs.size, peoples: items.peoples.length };
+  // A list: its name and count, its letters (a strip that stays under the roller while the list is on the page; a letter
+  // with no names is not a link), and a block to a letter. The names are English by design, so each block, and the
+  // letters, are marked translate="no": page-lang.js leaves them out of its walk (10,000 items), and index.js puts the
+  // reader's word for "see" into the references itself.
+  const ALPHA = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ", "#"];
+  const num = (n) => n.toLocaleString("en-US");
+  const entryCount = { countries: lineList.length, peoples: items.peoples.length, cities: cities.length };
   const section = ([key, title]) => {
     const groups = new Map();
     for (const it of items[key].sort((a, b) => byName(a.name, b.name) || (a.ref ? 1 : 0) - (b.ref ? 1 : 0))) {
       const L = letterOf(it.name);
       if (!groups.has(L)) groups.set(L, []);
-      groups.get(L).push(it.html);
+      groups.get(L).push(it);
     }
-    const letters = [...groups.keys()].sort((a, b) => (a === "#") - (b === "#") || (a < b ? -1 : 1));
-    return '          <section class="ix-list" id="' + key + '" aria-labelledby="' + key + '-title">\n' +
-      '            <h2 class="sh-h2" id="' + key + '-title">' + title + "</h2>\n" +
-      letters.map((L) => {
-        const lid = key + "-" + (L === "#" ? "other" : L.toLowerCase());
-        return '            <div class="ix-block" id="' + lid + '"><h3 class="ix-letter">' + L + '</h3><ul class="ix-names">\n' + groups.get(L).join("\n") + "\n</ul></div>\n";
+    const lid = (L) => key + "-" + (L === "#" ? "other" : L.toLowerCase());
+    return '      <section class="ix-list" id="' + key + '" aria-labelledby="' + key + '-title">\n' +
+      '        <div class="ix-head"><h2 class="ix-h2" id="' + key + '-title">' + title + '</h2><span class="ix-count" translate="no">' + num(entryCount[key]) + "</span></div>\n" +
+      '        <nav class="ix-letters" aria-labelledby="' + key + '-title"><span class="ix-letters-name">' + title + '</span><div class="ix-letters-row" translate="no">' +
+      ALPHA.map((L) => (groups.has(L) ? '<a href="#' + lid(L) + '">' + L + "</a>" : '<span aria-hidden="true">' + L + "</span>")).join("") + "</div></nav>\n" +
+      ALPHA.filter((L) => groups.has(L)).map((L) => {
+        const g = groups.get(L);
+        return '        <div class="ix-block" id="' + lid(L) + '" translate="no"><h3 class="ix-letter">' + L + " <small>" + num(g.filter((it) => !it.ref).length) + '</small></h3><ul class="ix-names">\n' + g.map((it) => it.html).join("\n") + "\n</ul></div>\n";
       }).join("") +
-      "          </section>\n";
+      "      </section>\n";
   };
   const desc = "Every state, people, and city on CHRONIA's map from 3400 BC to today, A to Z: each country of today with the states that held its land before it, and every other name they went by.";
   const html = `<!doctype html>
@@ -642,6 +651,10 @@ export function page({ forms, lineList, cities }) {
     <link rel="preload" href="/fonts/im-fell-english-sc-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/fonts/fonts.css" />
     <link rel="stylesheet" href="../sheet.css" />
+    <link rel="stylesheet" href="index.css" />
+    <!-- The page's own script: an entry opened under its name, and Find. In the atlas's sheet it is run again each time
+         the page is shown (sheet.js). Without it the page is the three lists, whole. -->
+    <script src="index.js" defer></script>
     <script src="/visit.js" defer></script>
     <script src="/chronia/va.js" defer></script>
   </head>
@@ -653,18 +666,14 @@ export function page({ forms, lineList, cities }) {
     <main class="sh-sheet">
       <h1 class="sh-title">Index</h1>
       <p class="sh-lede">Every state, people, and city on the map of <a href="../">CHRONIA</a>, A to Z. A country of today is listed with the states that held its land before it, and each of their other names leads to it.</p>
-      <hr class="sh-rule" />
-      <div class="sh-cols">
-        <nav class="sh-margin" aria-label="The lists">
-          <h2 class="sh-label">The lists</h2>
-          <ol>
-${LISTS.map(([k, t]) => '            <li><a href="#' + k + '">' + t + "</a></li>").join("\n")}
-          </ol>
-        </nav>
-        <div class="sh-text">
-${LISTS.map(section).join("")}        </div>
-      </div>
-      <hr class="sh-rule is-foot" />
+      <!-- What index.js adds to the page is hidden until it runs: how to use the Index, and Find. -->
+      <p class="sh-meta ix-how" hidden>Press a name for its years on the map, its other names, and its Wikipedia article.</p>
+      <nav class="ix-groups" aria-label="The lists">
+${LISTS.map(([k, t]) => '        <a href="#' + k + '"><b translate="no">' + num(entryCount[k]) + "</b><span>" + t + "</span></a>").join("\n")}
+      </nav>
+      <form class="ix-find" role="search" hidden><label for="ix-q"><span>Find</span></label><input class="ix-find-q" id="ix-q" type="search" placeholder="Denmark, Londinium, Yamnaya" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" /></form>
+      <div role="status"><p class="ix-none" hidden>Nothing in the Index goes by that name.</p></div>
+${LISTS.map(section).join("")}      <hr class="sh-rule is-foot" />
       <footer class="sh-end">
         <nav aria-label="CHRONIA's pages"><a href="../moreinfo/">Sources</a><span>|</span><a class="sh-q" href="../faq/">FAQ</a><span>|</span><a href="../team/">Team</a><span>|</span><a href="../premium/">Premium</a><span>|</span><a href="../privacy/">Privacy</a><span>|</span><a href="../terms/">Terms</a><span>|</span><a href="./" aria-current="page">Index</a></nav>
         <a class="sh-btn" href="../" data-sheet-up><svg viewBox="0 0 12 15" aria-hidden="true"><path d="M6 .8 10.6 14 6 11.2Z" fill="currentColor"/><path d="M6 .8 1.4 14 6 11.2 10.6 14Z" fill="none" stroke="currentColor" stroke-linejoin="round"/></svg><span>Back to the map</span></a>

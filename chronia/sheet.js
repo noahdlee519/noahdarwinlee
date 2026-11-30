@@ -96,7 +96,9 @@
     Array.prototype.forEach.call(host.querySelectorAll("[href], [src]"), function (el) {
       ["href", "src"].forEach(function (k) {
         var v = el.getAttribute(k);
-        if (v === null || /^[a-z][a-z0-9+.-]*:/i.test(v)) return;
+        // A place on the page itself ("#report") needs no rewriting: with the sheet up, the address is the page's own.
+        // (The Index has 10,000 of them.)
+        if (v === null || v.charAt(0) === "#" || /^[a-z][a-z0-9+.-]*:/i.test(v)) return;
         try { el.setAttribute(k, new URL(v, base).href); } catch (e) {}
       });
     });
@@ -331,7 +333,13 @@
   // the view, and the open card stay as they were). Keys and the pointer in the sheet stay in the sheet.
   window.addEventListener("keydown", function (e) {
     if (!shown) return;
-    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); return; }
+    if (e.key === "Escape") {
+      // A search field in the sheet with something typed in it takes Escape for itself: it empties the field (the Index's
+      // Find), and the next Escape goes back to the map.
+      var t = e.target;
+      if (t && t.tagName === "INPUT" && t.type === "search" && t.value && host.contains(t)) return;
+      e.preventDefault(); e.stopPropagation(); close(); return;
+    }
     if (!host.contains(e.target)) e.stopPropagation();
   }, true);
   ["keydown", "keyup", "pointerdown", "pointermove", "pointerup", "wheel"].forEach(function (type) {

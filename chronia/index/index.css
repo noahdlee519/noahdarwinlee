@@ -1,0 +1,628 @@
+/* CHRONIA | the Index (index/): every state, people, and city on the map, A to Z. The page is written by
+   tools/build-index.mjs and worked by index.js; it is one of the sheet's pages (../sheet.css), and this file adds only
+   what is its own: the three lists with their letters, Find, and the entry that opens under a name, whose timeline is
+   the place's own scale of DESIGN-DIRECTION §5 (an ivory well with ticks, and copper where it was on the map).
+   Brass is what can be pressed, ink is what is printed, and copper marks a date. In the atlas this file is loaded
+   beside app.css and stays loaded, so every rule here hangs from a class of the Index's own (ix-). */
+
+/* What Find hides, and what waits for the script, is gone whatever its own display is. */
+.ix-list[hidden],
+.ix-block[hidden],
+.ix-names > li[hidden],
+.ix-find[hidden],
+.ix-none[hidden],
+.ix-how[hidden] {
+  display: none;
+}
+
+/* ---- The three lists, as one ruled row: each a count over its name. ---- */
+
+.ix-groups {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin: 30px 0 0;
+  border-top: 3px solid var(--ink);
+  border-bottom: 1px solid var(--ink);
+}
+
+.sh .ix-groups a {
+  display: block;
+  padding: 16px 20px 14px;
+  font-size: 22px;
+  line-height: 1.2;
+  text-decoration: none;
+}
+
+.ix-groups a + a {
+  border-left: 1px solid var(--ink);
+}
+
+.ix-groups a:first-child {
+  padding-left: 0;
+}
+
+.ix-groups b {
+  display: block;
+  font-family: var(--num);
+  font-size: 40px;
+  font-weight: 400;
+  line-height: 1.05;
+}
+
+/* ---- Find: an ivory well that filters the lists as it is typed in. ---- */
+
+.ix-find {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  max-width: 30rem;
+  margin: 26px 0 0;
+}
+
+.ix-find label {
+  font-family: var(--sc);
+  font-size: 18px;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.ix-find-q {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--brass-deep);
+  border-radius: 2px;
+  background: var(--ivory);
+  box-shadow: var(--well);
+  color: var(--ink);
+  font: inherit;
+  font-size: 18px;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.ix-none {
+  margin: 22px 0 0;
+  font-style: italic;
+  color: var(--muted);
+}
+
+/* ---- A list: its name and its count, its letters, and a block to a letter. ---- */
+
+.ix-list {
+  margin-top: 56px;
+}
+
+.ix-head {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6em;
+}
+
+.ix-h2 {
+  margin: 0;
+  font-size: 38px;
+  font-weight: 400;
+  line-height: 1.1;
+}
+
+.ix-count {
+  font-family: var(--num);
+  font-size: 21px;
+  color: var(--muted);
+}
+
+/* An address in a list comes to rest clear of the roller and of the letters under it. */
+.sh-sheet .ix-list [id] {
+  scroll-margin-top: calc(var(--sh-roller) + 62px);
+}
+
+/* The letters, which stay under the roller while their list is on the page: paper, ruled in ink above and below, out
+   to the sheet's edges. A letter with no names is faint, and is no link. */
+.ix-letters {
+  position: sticky;
+  top: var(--sh-roller);
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  margin: 14px calc(-1 * var(--sh-gutter)) 0;
+  padding: 0 var(--sh-gutter);
+  border-top: 1px solid var(--ink);
+  border-bottom: 1px solid var(--ink);
+  background: var(--grain), var(--bg);
+}
+
+.ix-letters-name {
+  flex: none;
+  margin-right: 18px;
+  font-family: var(--sc);
+  font-size: 16px;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.ix-letters-row {
+  flex: 1;
+  display: flex;
+  min-width: 0;
+}
+
+.ix-letters-row > * {
+  flex: 1 0 auto;
+  display: grid;
+  place-items: center;
+  min-width: 26px;
+  height: 44px;
+  font-size: 19px;
+}
+
+.sh .ix-letters-row a {
+  text-decoration: none;
+}
+
+.ix-letters-row span,
+.sh .ix-letters-row a[aria-disabled="true"] {
+  color: var(--faint);
+}
+
+.ix-letters-row a[aria-disabled="true"] {
+  pointer-events: none;
+}
+
+/* A letter's block: the letter in the margin with the number of its entries under it, and its names beside it, in
+   rows read across. A block out of sight is not laid out (10,000 names are not all drawn at once). */
+.ix-block {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr);
+  padding: 18px 0 22px;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 400px;
+}
+
+.ix-block + .ix-block {
+  border-top: 1px solid var(--hair);
+}
+
+.ix-letter {
+  margin: 0;
+  font-size: 68px;
+  font-weight: 400;
+  line-height: 0.9;
+}
+
+.ix-letter small {
+  display: block;
+  margin-top: 10px;
+  font-family: var(--num);
+  font-size: 15px;
+  line-height: 1;
+  color: var(--muted);
+}
+
+/* The names fill their rows from the left; an open entry takes a whole row under its name, and the names after it
+   fill the rest of the name's own row (dense), so nothing is left empty beside the name. */
+.ix-names {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12.5em, 1fr));
+  grid-auto-flow: row dense;
+  column-gap: 28px;
+  align-items: start;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 17px;
+  line-height: 1.3;
+}
+
+.ix-names > li {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.sh .ix-names a {
+  text-decoration: none;
+}
+
+.sh .ix-names a:hover {
+  text-decoration: underline;
+}
+
+.ix-names > li:not(.ix-ref) > a {
+  display: block;
+  padding: 5px 0;
+}
+
+/* A reference ("Londinium, see London") is print about a name, in the lighter ink. */
+.ix-names > .ix-ref {
+  padding: 5px 0;
+  color: var(--muted);
+}
+
+.sh .ix-names .ix-ref a {
+  color: var(--ink);
+}
+
+.sh .ix-names .ix-ref a:hover {
+  color: var(--red);
+}
+
+/* The name whose entry is open. */
+.sh .ix-names a[aria-expanded="true"] {
+  color: var(--red);
+  text-decoration: underline;
+  text-decoration-color: currentColor;
+}
+
+/* ---- An entry, open under its name: ruled in ink above and below, the whole width of the names. ---- */
+
+.ix-names > .ix-entry {
+  grid-column: 1 / -1;
+  margin: 2px 0 16px;
+  padding: 14px 0 18px;
+  border-top: 1px solid var(--ink);
+  border-bottom: 1px solid var(--ink);
+  overflow-wrap: normal;
+  /* The timeline's measures: the names' column, the dates' column, and the space between. */
+  --ix-l: 12.5em;
+  --ix-r: 10.5em;
+  --ix-gap: 16px;
+}
+
+.ix-entry-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.ix-entry-name {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 400;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+/* The one brass thing in an entry: the way to shut it (pressing its name again does the same). */
+.ix-close {
+  flex: none;
+  min-height: 36px;
+  padding: 4px 14px 5px;
+  border: 1px solid var(--brass-deep);
+  border-radius: 4px;
+  background: var(--metal);
+  box-shadow: var(--raised);
+  color: var(--on-brass);
+  font: inherit;
+  font-family: var(--sc);
+  font-size: 16px;
+  letter-spacing: 0.03em;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.ix-close:hover {
+  background: var(--metal-lit);
+}
+
+.ix-close:active {
+  background: var(--metal-down);
+  box-shadow: var(--sunk);
+}
+
+.ix-wait {
+  margin: 12px 0 0;
+  font-style: italic;
+  color: var(--muted);
+}
+
+/* The timeline: a band to a form (or to a city's name), each an ivory well on the entry's own scale, with copper
+   where it was on the map and the well left bare where it was not. Its name stands before it and its dates after. */
+.ix-time {
+  position: relative;
+  margin: 12px 0 0;
+}
+
+.ix-bands {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ix-band {
+  display: grid;
+  grid-template-columns: var(--ix-l) minmax(0, 1fr) var(--ix-r);
+  column-gap: var(--ix-gap);
+  align-items: center;
+  min-height: 36px;
+}
+
+.ix-band-name {
+  min-width: 0;
+  font-size: 17px;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.ix-when {
+  min-width: 0;
+  font-family: var(--num);
+  font-size: 15px;
+  line-height: 1.25;
+  color: var(--copper-lo);
+}
+
+.ix-track {
+  position: relative;
+  display: block;
+  height: 17px;
+  border: 1px solid var(--brass-deep);
+  border-radius: 2px;
+  background: var(--ivory);
+  box-shadow: var(--well);
+}
+
+/* The scale's ticks, in every well. */
+.ix-track > i {
+  position: absolute;
+  top: 0;
+  width: 1px;
+  height: 7px;
+  background: rgba(58, 42, 27, 0.5);
+}
+
+/* A span of years on the map: a link to the map at the year pressed, taller than the well it lies in (33 px to
+   press), with the copper drawn 23 px high. */
+.ix-span {
+  position: absolute;
+  top: -9px;
+  height: 33px;
+  min-width: 7px;
+  cursor: pointer;
+}
+
+.ix-span::after {
+  content: "";
+  position: absolute;
+  inset: 5px 0;
+  border: 1px solid var(--copper-lo);
+  border-radius: 1px;
+  background: linear-gradient(180deg, var(--copper-hi) 0, var(--copper) 42%, var(--copper-lo) 100%);
+  box-shadow: 0 1px 2px rgba(42, 28, 18, 0.4);
+  forced-color-adjust: none;
+}
+
+.ix-span:hover::after,
+.ix-span:focus-visible::after {
+  background: var(--red);
+  border-color: #5e1a0f;
+}
+
+/* A state that is in other entries too (Denmark-Norway, in Denmark's and in Norway's) is hatched: copper and ivory by turns. */
+.ix-band.is-shared .ix-span::after {
+  background: repeating-linear-gradient(135deg, var(--copper) 0 4px, var(--ivory) 4px 7px);
+}
+
+.ix-band.is-shared .ix-span:hover::after,
+.ix-band.is-shared .ix-span:focus-visible::after {
+  background: repeating-linear-gradient(135deg, var(--red) 0 4px, var(--ivory) 4px 7px);
+}
+
+/* The scale's years, under the last band, in the figures kept for data. */
+.ix-axis {
+  position: relative;
+  height: 24px;
+  margin: 0 calc(var(--ix-r) + var(--ix-gap)) 0 calc(var(--ix-l) + var(--ix-gap));
+}
+
+.ix-tick {
+  position: absolute;
+  top: 0;
+  width: 1px;
+  height: 6px;
+  background: rgba(58, 42, 27, 0.55);
+}
+
+.ix-tick i {
+  position: absolute;
+  top: 9px;
+  left: 0;
+  transform: translateX(-50%);
+  font-family: var(--num);
+  font-size: 14px;
+  font-style: normal;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--ink);
+  opacity: 0.82;
+}
+
+/* A year at either end of the scale is set from its tick inward, so it stays in the entry. */
+.ix-tick.is-first i {
+  transform: none;
+}
+
+.ix-tick.is-last i {
+  left: auto;
+  right: 0;
+  transform: none;
+}
+
+/* What a press will do, over the pointer: "Open the map in 1641". */
+.ix-tip {
+  position: absolute;
+  z-index: 2;
+  padding: 3px 9px 4px;
+  border-radius: 2px;
+  background: var(--enamel);
+  color: var(--ivory);
+  font-size: 15px;
+  line-height: 1.3;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.ix-tip[hidden] {
+  display: none;
+}
+
+.ix-note,
+.ix-wiki {
+  margin: 12px 0 0;
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+.ix-note {
+  font-style: italic;
+  color: var(--muted);
+}
+
+.ix-wiki .sh-label {
+  margin-right: 0.5em;
+  font-size: 17px;
+}
+
+.sh .ix-wiki a {
+  text-decoration: underline;
+  text-decoration-color: var(--faint);
+}
+
+.ix-wiki i {
+  font-style: normal;
+  color: var(--faint);
+  margin: 0 0.15em;
+}
+
+/* Under 860 px the letter stands over its names, not beside them. */
+@media (max-width: 860px) {
+  .ix-block {
+    grid-template-columns: 1fr;
+    padding-top: 14px;
+  }
+  .ix-letter {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    font-size: 44px;
+    line-height: 1;
+  }
+  .ix-letter small {
+    margin: 0;
+  }
+  .ix-letters-name {
+    display: none;
+  }
+}
+
+/* On a phone: the three lists as stacked rows with the count at the right, the letters in a strip that scrolls
+   sideways and fades at its right edge, the names in two columns, and each band's name and dates over its well. */
+@media (max-width: 640px) {
+  .ix-groups {
+    grid-template-columns: 1fr;
+    margin-top: 24px;
+  }
+  .sh .ix-groups a {
+    display: flex;
+    flex-direction: row-reverse;
+    align-items: baseline;
+    justify-content: space-between;
+    padding: 12px 0;
+    font-size: 20px;
+  }
+  .ix-groups a + a {
+    border-left: 0;
+    border-top: 1px solid var(--hair);
+  }
+  .ix-groups b {
+    font-size: 28px;
+  }
+  .ix-find {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+  .ix-list {
+    margin-top: 40px;
+  }
+  .ix-h2 {
+    font-size: 30px;
+  }
+  .ix-count {
+    font-size: 18px;
+  }
+  .ix-letters {
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 44px), transparent);
+    mask-image: linear-gradient(90deg, #000 calc(100% - 44px), transparent);
+  }
+  .ix-letters::-webkit-scrollbar {
+    display: none;
+  }
+  .ix-letters-row > * {
+    flex: none;
+    min-width: 38px;
+  }
+  /* The strip's last letters can be brought clear of the fade. */
+  .ix-letters-row::after {
+    content: "";
+    flex: none;
+    width: 36px;
+  }
+  .ix-names {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 18px;
+    font-size: 16px;
+  }
+  .ix-names > li:not(.ix-ref) > a,
+  .ix-names > .ix-ref {
+    padding: 7px 0;
+  }
+  .ix-names > .ix-entry {
+    --ix-l: 0px;
+    --ix-r: 0px;
+    --ix-gap: 0px;
+  }
+  .ix-entry-name {
+    font-size: 23px;
+  }
+  /* A band's name and its dates share a line where both fit; where they do not (a form with several spans), the
+     dates go under the name. The well is below them, the whole width. */
+  .ix-band {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 12px;
+    padding-top: 6px;
+  }
+  .ix-band-name {
+    flex: 0 0 auto;
+    max-width: 100%;
+    font-size: 16px;
+  }
+  .ix-when {
+    order: 1;
+    flex: 0 1 auto;
+    margin-left: auto;
+    text-align: right;
+    font-size: 14px;
+  }
+  .ix-track {
+    order: 2;
+    flex: 0 0 100%;
+    margin: 9px 0 8px;
+  }
+}
+
+@media (forced-colors: active) {
+  .ix-span::after {
+    background: LinkText;
+    border-color: LinkText;
+  }
+  .ix-tip {
+    border: 1px solid CanvasText;
+  }
+}

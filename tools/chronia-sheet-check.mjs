@@ -10,6 +10,8 @@ const SIZES = [
   ["desktop", { viewport: { width: 1280, height: 900 } }],
   ["iPhone SE", { viewport: { width: 375, height: 667 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }]
 ];
+// Where the Index's check leaves its pictures (a third argument; none are kept without it).
+const SHOTS = process.argv[4] ? process.argv[4].replace(/\/?$/, "/") : "";
 const FAQ_IDS = ["dates", "jump", "uchronia", "control", "signs", "flat", "language", "sources", "accuracy", "report", "notes", "video", "premium", "signin", "reuse"];
 
 const browser = await chromium.launch();
@@ -256,6 +258,7 @@ const CHECKS = {
     // A page that is not there (or not yet) is opened as an ordinary page.
     await page.goForward(); await page.waitForLoadState("load");
     await page.waitForFunction(() => window.CH_SHEET, null, { timeout: 60000 });
+    await page.route(/\/index\/$/, (r) => r.fulfill({ status: 404, contentType: "text/html", body: "<!doctype html><title>Not there</title>" }));
     await Promise.all([page.waitForURL(/\/index\/$/, { timeout: 10000 }).catch(() => {}), page.evaluate(() => { window.CH_SHEET.open(new URL("index/", location.href).href); })]);
     say(new URL(page.url()).pathname === root + "index/", name + ": a page the sheet cannot fetch is loaded as a page of its own", page.url());
     say(errors.length === 0, name + ": no errors", errors.join(" | "));
@@ -511,6 +514,256 @@ const CHECKS = {
       await Promise.all([page.waitForURL(/checkout\.stripe\.com/, { timeout: 15000 }).catch(() => {}), page.click("#sheet #pm-go")]);
       say(/^https:\/\/checkout\.stripe\.com\//.test(page.url()), name + ": the button opens Stripe's payment page", page.url());
       say(errors.length === 0, name + ": no errors", errors.join(" | "));
+      await context.close();
+    }
+  },
+  index: async () => {
+    // The Index on its own: the three lists, an entry opened under its name (its timeline, its names, its Wikipedia
+    // links), Find, and a press on a band, which opens the map at that date with that form's card.
+    const yearOf = (t) => { const m = /^(?:AD )?(\d+)( BC)?$/.exec(String(t).trim()); return m ? (m[2] ? -m[1] : +m[1]) : NaN; };
+    for (const [size, options] of SIZES) {
+      const { context, page, errors } = await open("index/?lang=en", options);
+      const name = "index, " + size;
+      let fetched = 0;
+      page.on("request", (r) => { if (/index\/data\.json/.test(r.url())) fetched++; });
+      await band(page, name);
+      const listed = await page.evaluate(() => ["#countries #e-denmark > a[data-l]", "#peoples #e-p-yamnaya-culture > a[data-f]", "#cities #e-c-london > a[data-c]"].map((q) => { const a = document.querySelector(q); return a ? a.textContent : null; }));
+      say(listed[0] === "Denmark" && listed[1] === "Yamnaya culture" && /^London/.test(listed[2] || ""), name + ": Denmark, Yamnaya culture, and London are each in their own list", JSON.stringify(listed));
+      const strips = await page.evaluate(() => Array.from(document.querySelectorAll(".ix-list")).map((s) => { const n = s.querySelector("nav.ix-letters"); return n ? n.querySelectorAll("a[href^='#" + s.id + "-']").length : 0; }));
+      say(strips.length === 3 && strips.every((n) => n >= 20), name + ": each list has its letters", JSON.stringify(strips));
+      const stuck = await page.evaluate(async () => {
+        document.getElementById("countries-m").scrollIntoView({ block: "center", behavior: "instant" });
+        await new Promise((r) => setTimeout(r, 200));
+        const n = document.querySelector("#countries nav.ix-letters"), r = document.querySelector(".sh-roller");
+        return Math.round(n.getBoundingClientRect().top - r.getBoundingClientRect().bottom);
+      }).catch((e) => String(e));
+      say(typeof stuck === "number" && Math.abs(stuck) <= 2, name + ": the letters stay under the roller while their list is on the page", "they are " + stuck + " px from it");
+      say(fetched === 0, name + ": the data is not fetched before it is asked for", fetched + " requests");
+
+      // Denmark.
+      await page.evaluate(() => document.querySelector("#e-denmark > a").scrollIntoView({ block: "center", behavior: "instant" }));
+      await page.click("#e-denmark > a");
+      const ok = await page.waitForSelector("#e-denmark + .ix-entry .ix-span", { timeout: 8000 }).then(() => true, () => false);
+      say(ok, name + ": pressing Denmark opens its entry under it");
+      const dk = await page.evaluate(() => {
+        const e = document.querySelector("#e-denmark + .ix-entry");
+        if (!e) return null;
+        const r = e.getBoundingClientRect(), a = document.querySelector("#e-denmark > a").getBoundingClientRect();
+        return {
+          bands: Array.from(e.querySelectorAll(".ix-band-name")).map((x) => x.textContent.trim()),
+          ticks: Array.from(e.querySelectorAll(".ix-tick i")).map((x) => x.textContent.trim()),
+          wiki: Array.from(e.querySelectorAll(".ix-wiki a")).map((x) => x.getAttribute("href")),
+          spans: Array.from(e.querySelectorAll("a.ix-span")).map((x) => [x.getAttribute("aria-label"), x.getAttribute("href")]),
+          expanded: document.querySelector("#e-denmark > a").getAttribute("aria-expanded"),
+          under: r.top >= a.bottom - 1, wide: r.width, open: document.querySelectorAll(".ix-entry").length,
+          hash: location.hash
+        };
+      });
+      const has = (l, xs) => !!l && xs.every((x) => l.includes(x));
+      say(dk && has(dk.bands, ["Kingdom of Denmark", "Denmark-Norway", "Denmark"]), name + ": its bands are labelled Kingdom of Denmark, Denmark-Norway, and Denmark", dk && dk.bands.join(" | "));
+      say(dk && dk.ticks.length >= 3 && yearOf(dk.ticks[0]) >= 650 && yearOf(dk.ticks[0]) <= 1000, name + ": its timeline starts near its first date (first label 650 or later)", dk && dk.ticks.join(" | "));
+      say(dk && dk.wiki.includes("https://en.wikipedia.org/wiki/Denmark"), name + ": it links to Wikipedia's Denmark", dk && dk.wiki.join(" "));
+      const dn = dk && dk.spans.find((x) => /^Denmark-Norway/.test(x[0] || ""));
+      say(dn && dn[0] === "Denmark-Norway, 1468 to 1814" && dn[1] === "../?y=1468&card=Denmark-Norway", name + ": Denmark-Norway's band is a link named \"Denmark-Norway, 1468 to 1814\" to the map of 1468 with its card", JSON.stringify(dn));
+      say(dk && dk.spans.some((x) => /^Denmark, 1814 to today$/.test(x[0] || "")), name + ": a band that runs to the present ends \"today\"", dk && dk.spans.map((x) => x[0]).join(" | "));
+      say(dk && dk.expanded === "true" && dk.under && dk.open === 1, name + ": the name is marked as open, with its entry below it", JSON.stringify(dk && [dk.expanded, dk.under, dk.open]));
+      say(dk && dk.hash === "#e-denmark", name + ": the address names the open entry", dk && dk.hash);
+      if (SHOTS) await page.screenshot({ path: SHOTS + "index-denmark-" + size.replace(/\W+/g, "") + ".png" }).catch(() => {});
+
+      // One open at a time; pressing the open one closes it.
+      await page.evaluate(() => document.querySelector("#e-norway > a").click());
+      await page.waitForSelector("#e-norway + .ix-entry .ix-span", { timeout: 8000 }).catch(() => {});
+      const two = await page.evaluate(() => [document.querySelectorAll(".ix-entry").length, document.querySelector("#e-denmark > a").getAttribute("aria-expanded"), Array.from(document.querySelectorAll("#e-norway + .ix-entry .ix-band-name")).map((x) => x.textContent.trim())]);
+      say(two[0] === 1 && two[1] === "false", name + ": opening Norway closes Denmark", JSON.stringify(two.slice(0, 2)));
+      say(two[2].includes("Denmark-Norway") && !two[2].includes("Kingdom of Denmark"), name + ": Norway's line has Denmark-Norway and not the Kingdom of Denmark", two[2].join(" | "));
+      await page.evaluate(() => document.querySelector("#e-norway > a").click());
+      say((await page.evaluate(() => document.querySelectorAll(".ix-entry").length)) === 0, name + ": pressing the open name closes it");
+      say(fetched === 1, name + ": the data is fetched once", fetched + " requests");
+
+      // A city and a people.
+      await page.evaluate(() => { const a = document.querySelector("#e-c-london > a"); a.scrollIntoView({ block: "center", behavior: "instant" }); a.click(); });
+      await page.waitForSelector("#e-c-london + .ix-entry .ix-span", { timeout: 8000 }).catch(() => {});
+      const ln = await page.evaluate(() => { const e = document.querySelector("#e-c-london + .ix-entry"); return e ? [Array.from(e.querySelectorAll(".ix-band-name")).map((x) => x.textContent.trim()), Array.from(e.querySelectorAll(".ix-wiki a")).map((x) => x.getAttribute("href")), Array.from(e.querySelectorAll("a.ix-span")).map((x) => x.getAttribute("href"))] : null; });
+      say(ln && has(ln[0], ["Londinium", "Lundenwic", "London"]), name + ": London's names over time are its bands", ln && ln[0].join(" | "));
+      say(ln && ln[1].includes("https://www.wikidata.org/wiki/Special:GoToLinkedPage/enwiki/Q84"), name + ": London links to its Wikipedia article through Wikidata", ln && ln[1].join(" "));
+      say(ln && ln[2][0] === "../?y=47&city=London", name + ": London's first band opens the map of AD 47 at the city", ln && ln[2].join(" "));
+      if (SHOTS) await page.screenshot({ path: SHOTS + "index-london-" + size.replace(/\W+/g, "") + ".png" }).catch(() => {});
+      await page.evaluate(() => { const a = document.querySelector("#e-p-yamnaya-culture > a"); a.scrollIntoView({ block: "center", behavior: "instant" }); a.click(); });
+      await page.waitForSelector("#e-p-yamnaya-culture + .ix-entry .ix-span", { timeout: 8000 }).catch(() => {});
+      const ya = await page.evaluate(() => { const e = document.querySelector("#e-p-yamnaya-culture + .ix-entry"); return e ? [Array.from(e.querySelectorAll("a.ix-span")).map((x) => x.getAttribute("aria-label")), Array.from(e.querySelectorAll(".ix-tick i")).map((x) => x.textContent.trim())] : null; });
+      say(ya && ya[0].length === 1 && ya[0][0] === "Yamnaya culture, 3400 BC to 2501 BC", name + ": Yamnaya culture has one band, 3400 BC to 2501 BC", ya && ya[0].join(" | "));
+      say(ya && ya[1].length >= 2 && ya[1].every((t) => / BC$/.test(t)), name + ": and its years are written with BC", ya && ya[1].join(" | "));
+      if (SHOTS) await page.screenshot({ path: SHOTS + "index-yamnaya-" + size.replace(/\W+/g, "") + ".png" }).catch(() => {});
+      let wide = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
+      say(wide[0] <= wide[1], name + ": no sideways scroll with an entry open", wide[0] + " px of page in a window of " + wide[1]);
+      // A long line (Iran's 25 forms) fits too.
+      await page.evaluate(() => { const a = document.querySelector("#e-iran > a"); a.scrollIntoView({ block: "center", behavior: "instant" }); a.click(); });
+      await page.waitForSelector("#e-iran + .ix-entry .ix-span", { timeout: 8000 }).catch(() => {});
+      wide = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth, document.querySelectorAll("#e-iran + .ix-entry .ix-band").length]);
+      say(wide[0] <= wide[1] && wide[2] >= 20, name + ": Iran's long line fits the window", JSON.stringify(wide));
+      const over = await page.evaluate(() => { const e = document.querySelector("#e-iran + .ix-entry").getBoundingClientRect(); return Array.from(document.querySelectorAll("#e-iran + .ix-entry .ix-tick i, #e-iran + .ix-entry .ix-band-name, #e-iran + .ix-entry .ix-when")).filter((x) => { const r = x.getBoundingClientRect(); return r.left < e.left - 1 || r.right > e.right + 1; }).map((x) => x.textContent); });
+      say(over.length === 0, name + ": nothing of the timeline reaches past its entry", over.join(" | "));
+
+      // Find.
+      const find = await page.$("input.ix-find-q");
+      say(!!find && (await find.isVisible()), name + ": Find is on the page");
+      if (find) {
+        const vis = (ids) => page.evaluate((ids) => ids.map((id) => { const e = document.getElementById(id); return !!e && e.getClientRects().length > 0; }), ids);
+        const refShown = (text) => page.evaluate((t) => Array.from(document.querySelectorAll("li.ix-ref")).some((li) => li.textContent.indexOf(t) === 0 && li.getClientRects().length > 0), text);
+        await find.scrollIntoViewIfNeeded();
+        await find.fill("alborg");
+        await page.waitForTimeout(250);
+        let v = await vis(["e-c-aalborg", "e-denmark", "e-c-london"]);
+        say(v[0] && !v[1] && !v[2], name + ": typing \"alborg\" in Find shows Aalborg and not Denmark or London", JSON.stringify(v));
+        say((await page.evaluate(() => document.querySelectorAll(".ix-entry").length)) === 0, name + ": an open entry that Find hides is closed");
+        if (SHOTS) await page.screenshot({ path: SHOTS + "index-find-" + size.replace(/\W+/g, "") + ".png" }).catch(() => {});
+        await find.fill("abbasid");
+        await page.waitForTimeout(250);
+        say(await refShown("Abbasid Caliphate, see"), name + ": typing \"abbasid\" shows the Abbasid Caliphate's reference");
+        v = await vis(["e-egypt", "e-denmark"]);
+        say(v[0] && !v[1], name + ": and Egypt, whose line it is in (an entry is found by its other names)", JSON.stringify(v));
+        await find.fill("sao tome");
+        await page.waitForTimeout(250);
+        v = await vis(["e-sao-tome-and-principe"]);
+        say(v[0], name + ": typing \"sao tome\" shows São Tomé and Príncipe (accents are folded)");
+        await find.fill("LONDINIUM");
+        await page.waitForTimeout(250);
+        v = await vis(["e-c-london", "e-c-aalborg"]);
+        say(v[0] && !v[1] && (await refShown("Londinium, see")), name + ": typing \"LONDINIUM\" shows London and Londinium's reference", JSON.stringify(v));
+        await find.fill("zzzzqq");
+        await page.waitForTimeout(250);
+        const none = await page.evaluate(() => { const n = document.querySelector(".ix-none"); return [!!n && !n.hidden && n.getClientRects().length > 0, Array.from(document.querySelectorAll(".ix-names li")).filter((li) => li.getClientRects().length > 0).length]; });
+        say(none[0] && none[1] === 0, name + ": a name not in the Index says so, and lists nothing", JSON.stringify(none));
+        wide = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
+        say(wide[0] <= wide[1], name + ": no sideways scroll while finding", wide[0] + " px of page in a window of " + wide[1]);
+        // What a keystroke costs: the handler and the layout after it, here and now (well under a frame on a desktop).
+        if (size === "desktop") {
+          const ms = await page.evaluate(() => {
+            const q = document.querySelector("input.ix-find-q"), out = [];
+            for (const v of ["", "a", "al", "alb", "al", "a", "", "s", "sa", "san", ""]) {
+              const t0 = performance.now();
+              q.value = v; q.dispatchEvent(new Event("input", { bubbles: true }));
+              document.body.offsetHeight;
+              out.push(Math.round((performance.now() - t0) * 10) / 10);
+            }
+            return out;
+          });
+          console.log("     keystrokes in Find (ms, handler and layout): " + ms.join(" "));
+          say(Math.max(...ms.slice(1)) <= 40, name + ": a keystroke in Find is handled within 40 ms here (16 ms is the aim)", ms.join(" "));
+        }
+        await find.fill("alborg");
+        await page.waitForTimeout(250);
+        await find.press("Escape");
+        await page.waitForTimeout(250);
+        v = await vis(["e-denmark", "e-c-london"]);
+        say((await find.inputValue()) === "" && v[0] && v[1], name + ": Escape in Find clears it, and the lists are whole again", JSON.stringify([await find.inputValue(), v]));
+        // A reference leads to its entry, and opens it.
+        await find.fill("londinium");
+        await page.waitForTimeout(250);
+        await page.evaluate(() => { const li = Array.from(document.querySelectorAll("li.ix-ref")).find((x) => x.textContent.indexOf("Londinium, see") === 0); li.querySelector("a").click(); });
+        const led = await page.waitForSelector("#e-c-london + .ix-entry .ix-span", { timeout: 8000 }).then(() => true, () => false);
+        say(led, name + ": a reference's link opens the entry it leads to");
+        await find.fill("");
+        await page.waitForTimeout(250);
+      }
+
+      // A press on a band opens the map at the date under the pointer, with the form's card.
+      await page.evaluate(() => { const a = document.querySelector("#e-denmark > a"); a.scrollIntoView({ block: "center", behavior: "instant" }); a.click(); });
+      await page.waitForSelector("#e-denmark + .ix-entry .ix-span", { timeout: 8000 }).catch(() => {});
+      const band2 = await page.$('#e-denmark + .ix-entry a.ix-span[aria-label^="Denmark-Norway"]');
+      if (band2) {
+        await band2.scrollIntoViewIfNeeded();
+        const box = await band2.boundingBox();
+        say(box.height >= 24, name + ": a band is at least 24 px high to press", box.height + " px");
+        await Promise.all([page.waitForURL(/[?&]card=/, { timeout: 10000 }).catch(() => {}), page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)]);
+        const u = new URL(page.url()), y = +u.searchParams.get("y");
+        say(u.pathname === root && u.searchParams.get("card") === "Denmark-Norway" && y > 1560 && y < 1720, name + ": a press on the middle of Denmark-Norway's band goes to the map of about 1641 with its card", page.url());
+      } else say(false, name + ": Denmark-Norway's band is there to press");
+      // Arriving at the atlas from a page of its own, the browser now and then gives up the slide between the two
+      // (the atlas's stylesheet, which asks for it, not yet read) and reports that in the atlas; it is not the Index's.
+      const mine = errors.filter((e) => !/ViewTransition opt-in disabled/.test(e));
+      say(mine.length === 0, name + ": no console errors", mine.join(" | "));
+      await context.close();
+    }
+
+    // Opened at an entry's address, the entry is open.
+    {
+      const { context, page, errors } = await open("index/?lang=en#e-c-london", SIZES[0][1]);
+      const led = await page.waitForSelector("#e-c-london + .ix-entry .ix-span", { timeout: 8000 }).then(() => true, () => false);
+      say(led, "index, desktop: opened at #e-c-london, London's entry is open");
+      say(errors.length === 0, "index, at an entry: no console errors", errors.join(" | "));
+      await context.close();
+    }
+
+    // In another language the page's own words are translated where the language has them, the names stay as they are,
+    // and the names are left out of the translation's walk.
+    {
+      const { context, page, errors } = await open("index/?lang=fr", SIZES[1][1]);
+      const fr = await page.evaluate(() => [document.documentElement.lang, document.querySelector("#e-denmark > a").textContent, Array.from(document.querySelectorAll(".ix-block")).every((b) => b.getAttribute("translate") === "no"), window.CH_PAGE_UNITS(document.body).length]);
+      say(fr[0] === "fr" && fr[1] === "Denmark" && fr[2], "index, in French: the names stay in English and are marked as not to be translated", JSON.stringify(fr));
+      say(fr[3] < 200, "index, in French: the translation walks the page's own words, not its 10,000 names", fr[3] + " units");
+      say(errors.length === 0, "index, in French: no console errors", errors.join(" | "));
+      await context.close();
+    }
+
+    // In the atlas: the Index in the sheet, an entry, Escape in Find, and a press on a band, which brings the map back
+    // at that date with the form's card open.
+    for (const [size, options] of SIZES) {
+      const { context, page, errors } = await atlas("?y=1815&v=10,48,3&tour=0", options);
+      const name = "index in the atlas, " + size;
+      await page.waitForFunction(() => window.CH_SHEET, null, { timeout: 60000 });
+      await page.evaluate(() => { window.CH_SHEET.open(new URL("index/", location.href).href); });
+      await coverNo(page, 1, name);
+      let s = await seen(page);
+      say(s.path === root + "index/" && s.shown && s.h1 === "Index", name + ": the Index is in the sheet", JSON.stringify(s));
+      const styled = await page.evaluate(() => { const n = document.querySelector("#sheet nav.ix-letters"); return !!n && getComputedStyle(n).position === "sticky"; });
+      say(styled, name + ": its own stylesheet came with it");
+      const find = await page.$("#sheet input.ix-find-q");
+      say(!!find && (await find.isVisible()), name + ": Find is in the sheet");
+      await page.evaluate(() => { const a = document.querySelector("#sheet #e-denmark > a"); a.scrollIntoView({ block: "center", behavior: "instant" }); a.click(); });
+      const ok = await page.waitForSelector("#sheet #e-denmark + .ix-entry .ix-span", { timeout: 8000 }).then(() => true, () => false);
+      say(ok, name + ": pressing Denmark opens its entry");
+      s = await seen(page);
+      say(s.shown && s.path === root + "index/", name + ": and the sheet stays", JSON.stringify(s));
+      await notWide(page, name + ", an entry open");
+      if (find) {
+        await find.scrollIntoViewIfNeeded();
+        await find.fill("alborg");
+        await page.waitForTimeout(250);
+        await find.press("Escape");
+        await page.waitForTimeout(700);
+        s = await seen(page);
+        say(s.shown && (await find.inputValue()) === "", name + ": Escape in Find clears it and keeps the sheet", JSON.stringify([s.shown, await find.inputValue()]));
+      }
+      await page.evaluate(() => { const a = document.querySelector("#sheet #e-denmark > a"); a.scrollIntoView({ block: "center", behavior: "instant" }); if (a.getAttribute("aria-expanded") !== "true") a.click(); });
+      await page.waitForSelector("#sheet #e-denmark + .ix-entry .ix-span", { timeout: 8000 }).catch(() => {});
+      const b = await page.$('#sheet #e-denmark + .ix-entry a.ix-span[aria-label^="Denmark-Norway"]');
+      if (b) {
+        await b.scrollIntoViewIfNeeded();
+        await page.waitForTimeout(300);
+        const box = await b.boundingBox();
+        await Promise.all([page.waitForURL(/[?&]y=1[67]\d\d/, { timeout: 15000 }).catch(() => {}), page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)]);
+        await page.waitForLoadState("load").catch(() => {});
+        await page.waitForFunction(() => window.__chronia && window.__chronia.ready() && window.__chronia.selected && window.__chronia.selected(), null, { timeout: 120000 }).catch(() => {});
+        const at = await page.evaluate(() => [location.pathname, Math.floor(window.__chronia.year()), window.__chronia.selected(), !!document.getElementById("sheet") && !document.getElementById("sheet").hidden]);
+        say(at[0] === root && at[1] > 1560 && at[1] < 1720 && at[2] === "Denmark-Norway" && !at[3], name + ": a press on Denmark-Norway's band brings the map back at that date with its card open", JSON.stringify(at));
+        await page.goBack();
+        await page.waitForLoadState("load").catch(() => {});
+        say(new URL(page.url()).pathname === root && !/card=/.test(page.url()), name + ": Back from there is the atlas as it was, not the Index", page.url());
+      } else say(false, name + ": Denmark-Norway's band is there to press");
+      say(errors.length === 0, name + ": no errors", errors.join(" | "));
+      await context.close();
+    }
+
+    // Escape with Find empty goes back to the map, as anywhere on the sheet.
+    {
+      const { context, page } = await atlas("?y=1815&v=10,48,3&tour=0", SIZES[0][1]);
+      await page.waitForFunction(() => window.CH_SHEET, null, { timeout: 60000 });
+      await page.evaluate(() => { window.CH_SHEET.open(new URL("index/", location.href).href); });
+      await coverNo(page, 1, "index in the atlas");
+      await page.focus("#sheet input.ix-find-q").catch(() => {});
+      await page.keyboard.press("Escape");
+      await gone(page, "index in the atlas, Escape in an empty Find");
       await context.close();
     }
   },

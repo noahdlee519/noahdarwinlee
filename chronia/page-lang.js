@@ -23,9 +23,12 @@
   var SEL = "h1, h2, h3, p, li, figcaption, a, span, b, summary, dt, dd";
   // The elements that carry text of their own and sit in no other such element: a paragraph is translated whole, with
   // its links and bold words, and a list item that only holds a link is translated through the link.
+  // What is marked translate="no" is left out, with all in it (the Index's 10,000 names, which are English by design):
+  // each of those elements would otherwise be looked up, and looked for among the units found so far.
   window.CH_PAGE_UNITS = function (root) {
     var out = [];
     root.querySelectorAll(SEL).forEach(function (el) {
+      if (el.closest('[translate="no"]')) return;
       for (var a = el.parentElement; a && a !== root; a = a.parentElement) if (out.indexOf(a) >= 0) return;
       for (var n = el.firstChild; n; n = n.nextSibling) if (n.nodeType === 3 && /\S/.test(n.nodeValue)) { out.push(el); return; }
     });
