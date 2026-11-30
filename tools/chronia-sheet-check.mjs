@@ -570,6 +570,15 @@ const CHECKS = {
       say(dk && dk.hash === "#e-denmark", name + ": the address names the open entry", dk && dk.hash);
       if (SHOTS) await page.screenshot({ path: SHOTS + "index-denmark-" + size.replace(/\W+/g, "") + ".png" }).catch(() => {});
 
+      // Every name says it opens something, a few seconds after the page is read (for a screen reader that reads the
+      // lists without moving the focus), and the open one says it is open. The page as served has none of it.
+      const marked = await page.waitForFunction(() => {
+        const all = Array.from(document.querySelectorAll(".ix-list .ix-names > li > a[data-l], .ix-list .ix-names > li > a[data-f], .ix-list .ix-names > li > a[data-c]"));
+        return all.length > 8000 && all.every((a) => a.hasAttribute("aria-expanded")) && [all.length, all.filter((a) => a.getAttribute("aria-expanded") === "true").map((a) => a.textContent).join(",")];
+      }, null, { timeout: 5000 }).then((h) => h.jsonValue(), () => null);
+      say(marked && marked[1] === "Denmark", name + ": within 5 s every entry's name carries aria-expanded, and only the open one \"true\"", marked ? JSON.stringify(marked) : "some names are not marked");
+      say(!/aria-expanded/.test(await (await context.request.get(base + "index/")).text()), name + ": the page as served marks none (its names are plain links without the script)");
+
       // One open at a time; pressing the open one closes it.
       await page.evaluate(() => document.querySelector("#e-norway > a").click());
       await page.waitForSelector("#e-norway + .ix-entry .ix-span", { timeout: 8000 }).catch(() => {});

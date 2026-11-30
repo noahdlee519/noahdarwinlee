@@ -459,12 +459,27 @@
       var li = byId(hashOf(a));
       if (li && lead(li, true)) e.preventDefault();
     });
-    // A name is said to open something once it is come to (10,000 are not marked beforehand).
+    // A name is said to open something once it is come to, if its turn below has not come yet.
     list.addEventListener("focusin", function (e) {
       var a = e.target;
       if (a && a.tagName === "A" && !a.hasAttribute("aria-expanded") && entryLink(a.parentNode) === a) a.setAttribute("aria-expanded", "false");
     });
   });
+
+  // Every name is said to open something (aria-expanded="false") soon after the page is read, for a screen reader that
+  // reads the lists without moving the focus: 1,000 names at a time, when the browser is idle, so the page is not held
+  // (the handler above covers a name come to before its turn). Not in the page as served: without this script the
+  // names are plain links. It stops if the page has gone from the sheet.
+  (function () {
+    var links = root.querySelectorAll(".ix-names > li > a[data-l], .ix-names > li > a[data-f], .ix-names > li > a[data-c]"), at = 0;
+    var later = window.requestIdleCallback ? function (f) { window.requestIdleCallback(f, { timeout: 1500 }); } : function (f) { setTimeout(f, 60); };
+    var slice = function () {
+      if (!lists[0].isConnected) return;
+      for (var end = Math.min(links.length, at + 1000); at < end; at++) if (!links[at].hasAttribute("aria-expanded")) links[at].setAttribute("aria-expanded", "false");
+      if (at < links.length) later(slice);
+    };
+    later(slice);
+  })();
 
   // The references say "see" in the page's language, where it has the word (the lists are left out of page-lang.js's
   // walk, their names being English by design).
