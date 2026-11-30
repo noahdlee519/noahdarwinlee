@@ -155,7 +155,8 @@
       // A city: a band to each of its names, from the year it took the name to the year before the next (a change
       // dated within a year, 1930.2356, is in that year for both).
       var c = data.cities[+a.getAttribute("data-c")], byName = {};
-      var until = c[2] === null ? data.today : String(Math.floor(c[2]));
+      // data.json gives a city's last year on the map (build-index.mjs reads it from the city files' exclusive until).
+      var until = c[2] === null ? data.today : String(c[2]);
       c[3].forEach(function (n, k) {
         var from = Math.floor(n[0]), next = c[3][k + 1], to = until;
         if (next) { var ny = Math.floor(next[0]); to = String(next[0] !== ny ? ny : toYear(ofYear(ny) - 1)); }

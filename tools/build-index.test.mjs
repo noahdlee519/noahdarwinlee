@@ -156,5 +156,36 @@ test("no city has a year 0 (the map has none: a year 0 in the city files is AD 1
   const madurai = data().cities.find((c) => c[0] === "Madurai");
   assert.equal(madurai[1], 1, "Madurai since AD 1");
   assert.equal(madurai[3][0][0], 1);
-  assert.equal(data().cities.find((c) => c[0] === "Ostia")[2], 1, "Ostia until AD 1");
+});
+
+// The city files' until is exclusive (the atlas shows a city while since <= t < until, and has no year 0); data.json's is
+// the last year the city is on the map, and no name starts after it.
+const cityRows = () => ["cities-dated.json", "cities-dated-minor.json"].flatMap((f) => JSON.parse(fs.readFileSync(new URL("../chronia/data/" + f, import.meta.url), "utf8")).rows);
+test("a city's last year is the last year the atlas shows it, and no name starts after it", () => {
+  const until = new Map(cityRows().map((r) => [r[0], r[5]]));
+  const bad = [];
+  data().cities.forEach((c) => {
+    if (c[2] === null) return;
+    if (c[3].some((n) => Math.floor(n[0]) > c[2])) bad.push(c[0] + " has a name after " + c[2]);
+  });
+  assert.deepEqual(bad, []);
+  // Every city's last year is before its exclusive until in the city files, and never 0 (matched by name and since).
+  const rows = new Map();
+  cityRows().forEach((r) => { const k = r[1] + "|" + (Math.floor(r[4]) === 0 ? 1 : r[4]); rows.set(k, (rows.get(k) || []).concat([r[5] == null ? null : r[5]])); });
+  const late = data().cities.filter((c) => {
+    const u = rows.get(c[0] + "|" + c[1]);
+    assert.ok(u, "a row for " + c[0]);
+    return c[2] === 0 || (c[2] !== null && !u.some((x) => x !== null && c[2] < x && Math.ceil(x) - 1 <= c[2] + (c[2] === -1 ? 2 : 0)));
+  }).map((c) => c[0] + " " + c[2]);
+  assert.deepEqual(late, []);
+  assert.ok(until.size > 0);
+});
+
+test("Ostia ends in 1 BC, Carthage in 697, and Knossos has no name after 1101 BC", () => {
+  const city = (n) => data().cities.find((c) => c[0] === n);
+  assert.equal(city("Ostia")[2], -1);
+  assert.equal(city("Carthage")[2], 697);
+  const k = city("Knossos");
+  assert.equal(k[2], -1101);
+  assert.deepEqual(k[3].map((n) => n[1]), ["Cnossus"]);
 });

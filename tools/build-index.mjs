@@ -3,7 +3,7 @@
 // chronia/index/index.html. It prints the borderline joins and the forms in three or more lines, for Noah to check.
 //
 // data.json = { forms: [[name, kind (0 state, 1 people, 2 band), spans [[from, to], ...] as ?y= strings, wiki [[from year,
-// title], ...]]], lines: [[entry name, [form index, ...]]], cities: [[name, since, until or null, names [[from year, name],
+// title], ...]]], lines: [[entry name, [form index, ...]]], cities: [[name, since, last year or null, names [[from year, name],
 // ...], Wikidata id or null]] }.
 import fs from "node:fs";
 import path from "node:path";
@@ -460,13 +460,19 @@ export function build({ log = console.log } = {}) {
 
   // ---- Cities. ----
   const cityRows = [...read("cities-dated.json").rows, ...read("cities-dated-minor.json").rows];
-  // The map has no year 0, so a city's year 0 (Madurai's since, Ostia's until) is AD 1 here: the Index never writes
-  // "AD 0" or links ?y=0.
-  const noZero = (y) => (y !== null && y !== undefined && Math.floor(y) === 0 ? 1 : y);
+  // The map has no year 0, so a city's since or name of year 0 (Madurai's) is AD 1 here: the Index never writes "AD 0"
+  // or links ?y=0. The city files' until is exclusive (the atlas shows a city while since <= t < until); data.json's is
+  // the last year the city is on the map (an until of 0 or 1 is 1 BC, of 698 is 697, of 1950.45 is 1950), and a name
+  // the city takes at or after its until, which the atlas never shows, is left out (Knossos of AD 640, after 1101 BC).
+  const noZero = (y) => (Math.floor(y) === 0 ? 1 : y);
+  const lastYear = (u) => { const y = Math.ceil(u) - 1; return y === 0 ? -1 : y; };
   const cities = cityRows.map((r) => {
     const steps = Array.isArray(r[7]) && r[7].length ? r[7] : null;
-    const names = (steps ? steps.map(([y, n]) => [Math.max(y, r[4]), n]) : [[r[4], r[1]]]).map(([y, n]) => [noZero(y), n]);
-    return { key: r[0], name: r[1], since: noZero(r[4]), until: r[5] === undefined ? null : noZero(r[5]), names, qid: r[8] || null };
+    const until = r[5] === undefined || r[5] === null ? null : r[5];
+    let names = steps ? steps.map(([y, n]) => [Math.max(y, r[4]), n]) : [[r[4], r[1]]];
+    if (until !== null) names = names.filter(([y], k) => k === 0 || y < until);
+    names = names.map(([y, n]) => [noZero(y), n]);
+    return { key: r[0], name: r[1], since: noZero(r[4]), until: until === null ? null : lastYear(until), names, qid: r[8] || null };
   }).sort((a, b) => byName(a.name, b.name) || a.since - b.since);
   // Cities of one name are told apart on the page by the country of today they lie in (London, United Kingdom, and
   // London, Canada), and where that is the same, by their first year too.
