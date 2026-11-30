@@ -502,7 +502,7 @@
   var renderQueued = false, moving = false, settleTimer = 0, framesDrawn = 0;
   function scheduleRender(soft) {
     if (!soft) baseEpoch++;
-    if (resting) { restDirty = true; return; }
+    if (resting) return;
     if (!renderQueued) { renderQueued = true; requestAnimationFrame(frame); }
   }
   // While the map moves, a device that can't keep up draws it at a lower resolution and stretches it to
@@ -525,7 +525,7 @@
   }
   function frame(ts) {
     renderQueued = false;
-    if (resting) { restDirty = true; return; }
+    if (resting) return;
     framesDrawn++;
     armRest();
     var f0 = perf ? performance.now() : 0;
@@ -1065,15 +1065,13 @@
   // While a page is up in the sheet (sheet.js tells "ch-sheet" once it covers the window, and as it starts to leave), the
   // map rests: no frames (scheduleRender and frame do nothing), no playing (and no follow mode's loop), a fly-to jumps to
   // its end (so a search the reader made is not lost), a fling stops, and what the atlas can load again is let go, as for
-  // a hidden tab. On the way back the map is drawn at once if anything asked for a frame meanwhile (the canvas still
-  // holds the last one, and a full drawing as the slide starts costs it frames), and plays again if it was playing. A
-  // video being saved is never interrupted: while one is, the map does not rest. (No advertisement here refreshes on a
-  // timer.)
-  var resting = false, restPlay = "", restDirty = false;
+  // a hidden tab. On the way back the map is drawn again during the slide, and plays again if it was playing. A video
+  // being saved is never interrupted: while one is, the map does not rest. (No advertisement here refreshes on a timer.)
+  var resting = false, restPlay = "";
   document.addEventListener("ch-sheet", function (e) {
     sheetCovers = !!(e.detail && e.detail.covered);
     if (sheetCovers && !resting && !exporting) {
-      resting = true; restDirty = false;
+      resting = true;
       restPlay = playMode;
       stopPlay();
       if (lapse) { cancelAnimationFrame(lapse.raf); lapse.raf = 0; }
@@ -1082,14 +1080,17 @@
         cancelAnimationFrame(flyRaf);
         view.lon = flyEnd.lon; view.lat = flyEnd.lat; view.zoom = flyEnd.zoom; flyEnd = null;
         applyView();
-        hashHeld = restDirty = true;
+        hashHeld = true;
       }
-      if (moving) { clearTimeout(settleTimer); moving = false; hashHeld = restDirty = true; }
+      if (moving) { clearTimeout(settleTimer); moving = false; hashHeld = true; }
       clearTimeout(restTimer); clearTimeout(baseTimer);
       if (ready && !lapse) { trimData(true); restBase(); }
     } else if (!sheetCovers && resting) {
       resting = false;
-      if (restDirty) scheduleRender(true);
+      // Drawn once the slide has started (sheet.js makes its animations just after this event, and a full drawing
+      // before the browser commits them would hold the slide back), and always: what was let go is rebuilt now, during
+      // the slide, not at the reader's first pan or zoom.
+      requestAnimationFrame(function () { setTimeout(function () { if (!resting) scheduleRender(true); }, 0); });
       if (lapse && !lapse.raf) { lapse.last = 0; lapse.raf = requestAnimationFrame(lapseLoop); }
       if (restPlay) startPlay(restPlay === "back");
       restPlay = "";

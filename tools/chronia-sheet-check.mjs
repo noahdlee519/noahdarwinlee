@@ -14,7 +14,8 @@ const FAQ_IDS = ["dates", "jump", "uchronia", "control", "signs", "flat", "langu
 
 const browser = await chromium.launch();
 let bad = 0;
-const say = (ok, what, detail) => { if (!ok) bad++; console.log((ok ? "ok   " : "FAIL ") + what + (ok || !detail ? "" : ": " + detail)); };
+const failed = [];
+const say = (ok, what, detail) => { if (!ok) { bad++; failed.push(what); } console.log((ok ? "ok   " : "FAIL ") + what + (ok || !detail ? "" : ": " + detail)); };
 
 // Opens a page at one size and gathers its errors. Each page's Content-Security-Policy keeps Google's AdSense tag from
 // loading, on purpose, and the browser reports that as an error; it is the one error let through.
@@ -69,6 +70,21 @@ const PAGES = [
 // tab's history is the site's front page, so a second Back can be seen to leave the atlas.
 const atlas = async (query, options) => {
   const context = await browser.newContext(options);
+  // How many times the sheet has covered the window, and, as it leaves, when its slide (or fade) started and how long it
+  // runs: the start time of the sheet's animation, made by sheet.js just after the "ch-sheet" that tells of it, from that
+  // moment. It is read when the animation is ready, so a busy main thread later on does not change it.
+  await context.addInitScript(() => {
+    window.__covers = 0; window.__slideStart = null; window.__slideMs = null;
+    document.addEventListener("ch-sheet", (e) => {
+      if (e.detail.covered) { window.__covers++; return; }
+      const t0 = performance.now(), s = document.getElementById("sheet");
+      window.__slideStart = null; window.__slideMs = null;
+      queueMicrotask(() => {
+        const a = s && s.getAnimations()[0];
+        if (a) a.ready.then(() => { if (a.startTime !== null) { window.__slideStart = Math.round(a.startTime - t0); window.__slideMs = a.effect.getTiming().duration; } });
+      });
+    });
+  });
   const page = await context.newPage();
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
@@ -92,28 +108,46 @@ const seen = (page) => page.evaluate(() => {
   };
 });
 const settle = (page, ms) => page.waitForTimeout(ms || 750);
+// Waits, up to 3 s, for the sheet to cover the window for the nth time, and says so if it does not.
+const covers = (page) => page.evaluate(() => window.__covers);
+const coverNo = async (page, n, name) => {
+  const ok = await page.waitForFunction((k) => window.__covers >= k, n, { timeout: 3000 }).then(() => true, () => false);
+  if (!ok) say(false, name + ": the sheet covers the window within 3 s", "covered " + (await covers(page)) + " times, not " + n);
+};
+// The slide down and up take 620 ms and 480 ms: the sheet is gone within 1.2 s of the close, and the slide started
+// within 100 ms of it (the map's redraw on the way back must not hold it).
+const gone = async (page, name) => {
+  const ok = await page.waitForFunction(() => document.getElementById("sheet").hidden, null, { timeout: 1200 }).then(() => true, () => false);
+  say(ok, name + ": the sheet is gone within 1.2 s", JSON.stringify(await seen(page)));
+  const at = await page.waitForFunction(() => window.__slideStart !== null && [window.__slideStart], null, { timeout: 1000 }).then((h) => h.jsonValue().then((v) => v[0]), () => null);
+  say(at !== null && at < 100, name + ": the slide up started within 100 ms", "it started at " + at + " ms");
+};
 // With the sheet open, the window is no wider than itself and cannot be moved sideways, not even by a script.
 const notWide = async (page, name) => {
   const w = await page.evaluate(async () => { const was = document.documentElement.scrollWidth; scrollTo(400, 0); await new Promise((r) => requestAnimationFrame(r)); const x = scrollX; scrollTo(0, 0); return [was, innerWidth, x]; });
   say(w[0] <= w[1], name + ": with the sheet open the page is no wider than the window", w[0] + " px of page in " + w[1]);
   say(w[2] === 0, name + ": with the sheet open, scrollTo(400, 0) leaves the window where it is", "scrollX " + w[2]);
 };
-// The atlas as it was: its address, the map's date and view, and no sheet.
-// The map rests while it is covered (Task 4): when anything asked for a frame meanwhile (the sea's file, say, a moment
-// after the atlas loads), it is drawn as the slide starts, which in a headless browser can hold the slide's start back by
-// a few hundred ms. So the sheet is given up to 3 s to be gone.
+// The atlas as it was, once the sheet has gone: its address, the map's date and view, and no sheet.
 const back = async (page, name, about) => {
-  await page.waitForFunction(() => document.getElementById("sheet").hidden, null, { timeout: 3000 }).catch(() => {});
+  await gone(page, name);
   const s = await seen(page);
   say(s.path === root && /[?&]y=1815(-|&|$)/.test(s.search) && /[?&]v=10\.00,48\.00,3\.00(&|$)/.test(s.search), name + ": the address is the atlas's again, with its date and view", s.path + s.search);
   say(!s.shown && s.moved === 0, name + ": the sheet is gone and the map is back in place", "shown " + s.shown + ", moved " + s.moved);
   say(s.title === "CHRONIA", name + ": the title is the atlas's again", s.title);
   if (about !== undefined) say(s.about === about, name + ": the about note is " + (about ? "open" : "closed") + " again, as it was");
 };
-const openFaq = async (page) => {
-  await page.click("#about-btn");
+// FAQ from the about note (opened first unless it is open), once it covers the window.
+const openFaq = async (page, name, noteOpen) => {
+  const n = await covers(page);
+  if (!noteOpen) await page.click("#about-btn");
   await page.click("#about-tip a.ch-faq-link");
-  await settle(page);
+  await coverNo(page, n + 1, name);
+};
+const openPage = async (page, path, name) => {
+  const n = await covers(page);
+  await page.evaluate((p) => window.CH_SHEET.open(new URL(p, location.href).href), path);
+  await coverNo(page, n + 1, name);
 };
 
 const CHECKS = {
@@ -157,7 +191,7 @@ const CHECKS = {
     await page.evaluate(() => { window.__sheetEvents = []; document.addEventListener("ch-sheet", (e) => window.__sheetEvents.push(e.detail.covered)); });
 
     // FAQ from the about note.
-    await openFaq(page);
+    await openFaq(page, name);
     let s = await seen(page);
     say(s.path === root + "faq/", name + ": FAQ in the about note gives the address faq/", s.path + s.search);
     say(s.shown && s.top === 0 && s.h1 === "FAQ", name + ": the sheet covers the window with the FAQ", JSON.stringify(s));
@@ -184,16 +218,13 @@ const CHECKS = {
 
     // The north point.
     await page.click("#sheet .sh-roller .sh-up");
-    await settle(page, 650);
     await back(page, name + ", after the north point", true);
     say(JSON.stringify(await page.evaluate(() => window.__sheetEvents)) === "[true,false]", name + ": ch-sheet told that the window is uncovered", JSON.stringify(await page.evaluate(() => window.__sheetEvents)));
     say(!(await page.evaluate(() => window.CH_SHEET.isOpen())), name + ": CH_SHEET.isOpen() is false");
 
     // Escape.
-    await page.click("#about-tip a.ch-faq-link");
-    await settle(page);
+    await openFaq(page, name + ", for Escape", true);
     await page.keyboard.press("Escape");
-    await settle(page, 650);
     await back(page, name + ", after Escape", true);
 
     // A card open on the map stays open through the sheet, and Escape closes only the sheet.
@@ -202,25 +233,21 @@ const CHECKS = {
     await page.waitForFunction(() => !document.getElementById("card").hidden, null, { timeout: 10000 }).catch(() => {});
     const card = await page.evaluate(() => document.getElementById("card-name") && !document.getElementById("card").hidden ? document.getElementById("card-name").textContent : null);
     say(card !== null, name + ": a card opens on the map (for the next lines)");
-    await page.evaluate(() => window.CH_SHEET.open(new URL("faq/", location.href).href));
-    await settle(page);
+    await openPage(page, "faq/", name + ", with a card");
     await page.keyboard.press("Escape");
-    await settle(page, 650);
     await back(page, name + ", with a card, after Escape");
     say(await page.evaluate((n) => !document.getElementById("card").hidden && document.getElementById("card-name").textContent === n, card), name + ": the card is still open, on " + card);
     await page.keyboard.press("Escape");
     await page.click("#about-btn");
 
     // A link in the sheet replaces the page there, and the browser's Back then goes to the map.
-    await page.click("#about-tip a.ch-faq-link");
-    await settle(page);
+    await openFaq(page, name + ", for Privacy", true);
     await page.click('#sheet .sh-end a[href*="privacy/"]');
-    await page.waitForTimeout(400);
+    await page.waitForFunction(() => { const h = document.querySelector("#sheet main h1"); return h && h.textContent.trim() === "Privacy policy"; }, null, { timeout: 3000 }).catch(() => {});
     s = await seen(page);
     say(s.path === root + "privacy/" && s.shown && s.top === 0 && s.h1 === "Privacy policy" && s.moved === -s.height, name + ": Privacy in the FAQ's foot replaces the page in the sheet", JSON.stringify(s));
     // The browser's Back, twice: to the map, then out of the atlas.
     await page.goBack();
-    await settle(page, 650);
     await back(page, name + ", after Back", true);
     await page.goBack();
     await page.waitForLoadState("load");
@@ -251,7 +278,7 @@ const CHECKS = {
     // In the reader's language.
     {
       const { context, page, errors } = await atlas("?lang=fr&tour=0", SIZES[0][1]);
-      await openFaq(page);
+      await openFaq(page, "atlas, French");
       const s = await seen(page);
       say(s.shown && s.h1 === "Questions fréquentes", "atlas, French: the FAQ in the sheet is in French", s.h1);
       say(s.title === "Questions fréquentes | CHRONIA", "atlas, French: and so is its title", s.title);
@@ -262,8 +289,9 @@ const CHECKS = {
     // Reduced motion: a quick cross-fade in place of the slide.
     {
       const { context, page } = await atlas("?y=1815&v=10,48,3&tour=0", { ...SIZES[0][1], reducedMotion: "reduce" });
-      await openFaq(page);
+      await openFaq(page, "atlas, reduced motion");
       await page.keyboard.press("Escape");
+      await gone(page, "atlas, reduced motion");
       await settle(page, 400);
       const took = await page.evaluate(async () => {
         const link = document.querySelector("#about-tip a.ch-faq-link"), sheet = document.getElementById("sheet");
@@ -277,15 +305,18 @@ const CHECKS = {
         });
         return [Math.round(down), Math.round(up)];
       });
-      say(took[0] < 250 && took[1] < 250, "atlas, reduced motion: the sheet comes and goes in under 250 ms", "down " + took[0] + " ms, up " + took[1] + " ms");
+      // On the way up, the fade's own start and length: the sheet is hidden once the fade has ended and the main thread
+      // is free, and the map's redraw (during the fade, Task 4) can make that later, though the fade is over by then.
+      const fade = await page.waitForFunction(() => window.__slideStart !== null && [window.__slideStart, window.__slideMs], null, { timeout: 1000 }).then((h) => h.jsonValue(), () => [null, null]);
+      const up = fade[0] === null ? null : fade[0] + fade[1];
+      say(took[0] < 250 && up !== null && up < 250, "atlas, reduced motion: the sheet comes and goes in under 250 ms", "down " + took[0] + " ms, up " + up + " ms (hidden at " + took[1] + " ms)");
       await context.close();
     }
 
     // On a phone.
     {
       const { context, page, errors } = await atlas("?y=1815&v=10,48,3&tour=0", SIZES[1][1]);
-      await page.evaluate(() => window.CH_SHEET.open(new URL("faq/", location.href).href));
-      await settle(page);
+      await openPage(page, "faq/", "atlas, iPhone SE");
       const s = await seen(page);
       say(s.shown && s.top === 0 && s.h1 === "FAQ" && s.moved === -s.height, "atlas, iPhone SE: the FAQ covers the window", JSON.stringify(s));
       // The map's own layers reach past the window's right edge, as they do without the sheet; the window does not scroll.
@@ -296,15 +327,14 @@ const CHECKS = {
       say(wide[0] <= wide[1] && wide[2] === 0 && wide[3] === 0, "atlas, iPhone SE: no sideways scroll", wide.join(", "));
       await notWide(page, "atlas, iPhone SE");
       await page.evaluate(() => window.CH_SHEET.close());
-      await settle(page, 650);
       await back(page, "atlas, iPhone SE");
       // A link straight to an answer, opened in the sheet, arrives at that answer.
-      await page.evaluate(() => window.CH_SHEET.open(new URL("faq/#report", location.href).href));
-      await settle(page);
+      await openPage(page, "faq/#report", "atlas, iPhone SE, faq/#report");
+      await page.waitForTimeout(200);
       const deep = await page.evaluate(() => { const s = document.getElementById("sheet"), a = s.querySelector('[id="report"]'); return [s.scrollTop, Math.round(a.getBoundingClientRect().top)]; });
       say(deep[0] > 0 && deep[1] >= 0 && deep[1] < 200, "atlas, iPhone SE: faq/#report opened in the sheet arrives at that answer", "scrollTop " + deep[0] + ", the answer's top at " + deep[1]);
       await page.evaluate(() => window.CH_SHEET.close());
-      await settle(page, 650);
+      await gone(page, "atlas, iPhone SE, from faq/#report");
       say(errors.length === 0, "atlas, iPhone SE: no errors", errors.join(" | "));
       await context.close();
     }
@@ -446,5 +476,5 @@ for (const [name, run] of Object.entries(CHECKS)) {
   await run();
 }
 await browser.close();
-console.log(bad ? bad + " failed" : "all passed");
+console.log(bad ? bad + " failed: " + failed.join(" | ") : "all passed");
 process.exit(bad ? 1 : 0);
