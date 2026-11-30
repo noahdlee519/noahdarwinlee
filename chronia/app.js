@@ -8577,13 +8577,24 @@
   // signing in is the step before Stripe's page, and once they have signed in (here, or through Supabase's page and
   // back) they are sent back to it with ?buy=1, which takes them straight on to Stripe's payment page.
   var PREMIUM_BACK = "chronia-premium-back";
+  function accountForPremium() {
+    $("account-premium-step").hidden = false;
+    setAccountOpen(true, false);
+  }
   (function signinForPremium() {
     if (!/[?&]signin=premium(&|$)/.test(location.search || "")) return;
     try { history.replaceState(null, "", location.pathname + location.search.replace(/([?&])signin=premium(&|$)/, function (all, a, c) { return c ? a : ""; }) + location.hash); } catch (e) {}
     if (reportSession) { location.replace("premium/?buy=1"); return; }
     try { sessionStorage.setItem(PREMIUM_BACK, "1"); } catch (e) {}
-    setTimeout(function () { $("account-premium-step").hidden = false; setAccountOpen(true, false); }, 0);
+    setTimeout(accountForPremium, 0);
   })();
+  // The same from Premium's page shown in the sheet (premium.js), with no page loaded: the account panel opens, saying
+  // that signing in is the step before Stripe's page, or a reader signed in meanwhile goes straight on to it.
+  window.CH_ACCOUNT_OPEN = function () {
+    if (reportSession) { location.assign("premium/?buy=1"); return; }
+    try { sessionStorage.setItem(PREMIUM_BACK, "1"); } catch (e) {}
+    accountForPremium();
+  };
   // Back from Stripe: `?premium=done` or `?premium=no`. Stripe's webhook marks the account a moment after the
   // payment, so the page asks a few times before giving up.
   (function premiumBack() {

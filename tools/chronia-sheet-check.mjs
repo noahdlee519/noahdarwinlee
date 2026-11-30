@@ -265,13 +265,23 @@ const CHECKS = {
     {
       const { context, page } = await atlas("?y=1815&v=10,48,3&tour=0", SIZES[0][1]);
       await page.click("#about-btn");
-      const tab = context.waitForEvent("page", { timeout: 5000 }).catch(() => null);
-      await page.click("#about-tip a.ch-faq-link", { modifiers: ["Control"] });
+      // Whether the atlas let each Ctrl-click through to the browser (read once every listener has run).
+      await page.evaluate(() => { window.__ctrl = []; window.addEventListener("click", (e) => { if (e.ctrlKey) window.__ctrl.push(e.defaultPrevented); }); });
+      // Headless Chromium now and then opens no tab for a Ctrl-click the page has let through (about 1 in 7, seen with
+      // the atlas taking no part: the click reached the link, with the key, not prevented). So the click is made up to
+      // three times, each given 8 s for its tab; the atlas must let every one through and open no sheet for any.
+      let t = null;
+      for (let i = 0; i < 3 && !t; i++) {
+        const tab = context.waitForEvent("page", { timeout: 8000 }).catch(() => null);
+        await page.click("#about-tip a.ch-faq-link", { modifiers: ["Control"] });
+        t = await tab;
+      }
+      say(t !== null, "atlas, Ctrl-click: FAQ opens in a new tab");
+      const passed = await page.evaluate(() => window.__ctrl);
+      say(passed.length > 0 && passed.every((p) => p === false), "atlas, Ctrl-click: the atlas leaves the click to the browser", JSON.stringify(passed));
       await settle(page);
       const s = await seen(page);
       say(!s.shown && s.path === root, "atlas, Ctrl-click: FAQ opens no sheet", JSON.stringify(s));
-      const t = await tab;
-      say(t !== null, "atlas, Ctrl-click: FAQ opens in a new tab");
       await context.close();
     }
 
@@ -391,6 +401,117 @@ const CHECKS = {
         say(errors.length === 0, name + ": no console errors", errors.join(" | "));
         await context.close();
       }
+    }
+  },
+  "premium in sheet": async () => {
+    // Premium in the sheet. Signed out, its button closes the sheet and opens the account panel, as the atlas's
+    // ?signin=premium does, with no page loaded; signed in, it still goes on to Stripe's payment page. The account
+    // panel's, the save panel's, and the sign-in note's links to Premium and Privacy open the sheet.
+    const b64 = (o) => Buffer.from(JSON.stringify(o)).toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    const TOKEN = "h." + b64({ sub: "11111111-1111-4111-8111-111111111111", email: "reader@example.com", user_metadata: { full_name: "A Reader" }, exp: Math.floor(Date.now() / 1000) + 3600 }) + ".s";
+    const SESSION = JSON.stringify({ a: TOKEN, r: "refresh-token-refresh-token", e: Date.now() + 3600000 });
+    const premiumAtlas = async (signedIn) => {
+      const context = await browser.newContext(SIZES[0][1]);
+      await context.addInitScript(([s, on]) => {
+        window.__covers = 0;
+        document.addEventListener("ch-sheet", (e) => { if (e.detail.covered) window.__covers++; });
+        try { if (on) localStorage.setItem("chronia-auth", s); } catch (e) {}
+      }, [SESSION, signedIn]);
+      const page = await context.newPage();
+      const errors = [];
+      page.on("pageerror", (e) => errors.push(e.message));
+      await page.route(/functions\/v1\/|wikipedia\.org|wikidata\.org|accounts\.google\.com/, (r) => {
+        const u = r.request().url();
+        if (/chronia-premium/.test(u)) {
+          const body = JSON.parse(r.request().postData() || "{}"), auth = !!r.request().headers().authorization;
+          if (body.action === "status") return r.fulfill({ contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ open: true, premium: false, signedIn: auth }) });
+          if (body.action === "checkout" && auth) return r.fulfill({ contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ url: "https://checkout.stripe.com/c/pay/test_123" }) });
+        }
+        return r.fulfill({ status: 204, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" } });
+      });
+      await page.route("https://checkout.stripe.com/**", (r) => r.fulfill({ contentType: "text/html", body: "<title>Stripe stand-in</title><h1>Pay</h1>" }));
+      await page.goto(base + "?y=1815&v=10,48,3&tour=0", { waitUntil: "load" });
+      await page.waitForFunction(() => window.__chronia && window.__chronia.ready(), null, { timeout: 120000 });
+      return { context, page, errors };
+    };
+    const loads = (page) => page.evaluate(() => performance.getEntriesByType("navigation").length + "|" + performance.timeOrigin);
+    const accountOpen = (page) => page.evaluate(() => !document.getElementById("account").hidden);
+    const shut = async (page, name) => {
+      await page.keyboard.press("Escape");
+      const ok = await page.waitForFunction(() => document.getElementById("sheet").hidden && !window.CH_SHEET.isOpen(), null, { timeout: 3000 }).then(() => true, () => false);
+      if (!ok) say(false, name + ": Escape closes the sheet");
+    };
+    // A real click on a link in the atlas, opening the sheet on the page it names.
+    const viaLink = async (page, sel, h1, name) => {
+      const n = await covers(page);
+      await page.click(sel);
+      await coverNo(page, n + 1, name);
+      const s = await seen(page);
+      say(s.shown && s.h1 === h1, name + ": opens " + h1 + " in the sheet", JSON.stringify(s));
+      await shut(page, name);
+    };
+
+    {
+      const name = "premium in sheet, signed out";
+      const { context, page, errors } = await premiumAtlas(false);
+      say(await page.evaluate(() => typeof window.CH_ACCOUNT_OPEN === "function"), name + ": window.CH_ACCOUNT_OPEN is there", String(await page.evaluate(() => typeof window.CH_ACCOUNT_OPEN)));
+      // The account panel's links: See CHRONIA Premium, and How CHRONIA uses your account.
+      await page.click("#account-btn");
+      await page.waitForFunction(() => !document.getElementById("premium-out").hidden, null, { timeout: 10000 }).catch(() => {});
+      await viaLink(page, "#premium-out a.ch-premium-buy", "CHRONIA Premium", name + ", account panel's See CHRONIA Premium");
+      if (!(await accountOpen(page))) await page.click("#account-btn");
+      await viaLink(page, '#account-out a[href="privacy/"]', "Privacy policy", name + ", account panel's How CHRONIA uses your account");
+      // The save panel's Leave them out with Premium.
+      if (await accountOpen(page)) await page.click("#account-btn");
+      await page.click("#save-btn");
+      await viaLink(page, "#img-opts-note a", "CHRONIA Premium", name + ", save panel's Leave them out with Premium");
+      if (await page.evaluate(() => !document.getElementById("save").hidden)) await page.click("#save-btn");
+      // The sign-in note's Privacy (the note is shown here at once, without its minute's wait).
+      await page.evaluate(() => { document.getElementById("invite").hidden = false; });
+      await viaLink(page, "#invite .ch-invite-foot a", "Privacy policy", name + ", sign-in note's Privacy");
+      await page.evaluate(() => { document.getElementById("invite").hidden = true; });
+
+      // Premium from the account panel; its button, signed out, closes the sheet and opens the account panel.
+      if (!(await accountOpen(page))) await page.click("#account-btn");
+      const before = await loads(page);
+      let n = await covers(page);
+      await page.click("#premium-out a.ch-premium-buy");
+      await coverNo(page, n + 1, name);
+      const go = await page.evaluate(() => { const a = document.querySelector("#sheet #pm-go"); return a ? [a.textContent.replace(/\s+/g, " ").trim(), a.href] : null; });
+      say(go && go[0] === "Get Premium for $10", name + ": the button reads Get Premium for $10", JSON.stringify(go));
+      say(go && go[1] === new URL("?signin=premium", base).href, name + ": the button's address is the atlas's sign-in (for a new tab)", JSON.stringify(go));
+      await page.click("#sheet #pm-go");
+      const closed = await page.waitForFunction(() => document.getElementById("sheet").hidden && !window.CH_SHEET.isOpen() && !document.getElementById("account").hidden, null, { timeout: 5000 }).then(() => true, () => false);
+      const s = await seen(page);
+      say(closed, name + ": the button closes the sheet and the account panel is open", JSON.stringify({ ...s, account: await accountOpen(page) }));
+      say((await loads(page)) === before, name + ": and no page is loaded", before + " then " + (await loads(page)));
+      say(s.path === root && /[?&]y=1815(-|&|$)/.test(s.search) && !/signin/.test(s.search), name + ": the address is the atlas's again", s.path + s.search);
+      say(await page.evaluate(() => { const e = document.getElementById("account-premium-step"); return !!e && !e.hidden; }), name + ": the panel says to sign in for Premium, and that Stripe's page comes next");
+      say(await page.evaluate(() => sessionStorage.getItem("chronia-premium-back")) === "1", name + ": the atlas remembers to go on to Premium after sign-in");
+
+      // Open, close, open again, and one press runs one handler.
+      await openPage(page, "premium/", name);
+      await shut(page, name);
+      await openPage(page, "premium/", name);
+      await page.evaluate(() => { window.__pmBinds = 0; });
+      await page.click("#sheet #pm-go");
+      await page.waitForFunction(() => document.getElementById("sheet").hidden, null, { timeout: 5000 }).catch(() => {});
+      say((await page.evaluate(() => window.__pmBinds)) === 1, name + ": shown twice, Premium's button runs one handler for one press", String(await page.evaluate(() => window.__pmBinds)));
+      say(!(await page.evaluate(() => document.body.classList.contains("pm-had"))), name + ": Premium's page leaves nothing on the atlas's body");
+      say(errors.length === 0, name + ": no errors", errors.join(" | "));
+      await context.close();
+    }
+    {
+      // Signed in: the button in the sheet still goes on to Stripe's payment page.
+      const name = "premium in sheet, signed in";
+      const { context, page, errors } = await premiumAtlas(true);
+      await openPage(page, "premium/", name);
+      const ready = await page.waitForFunction(() => { const a = document.querySelector("#sheet #pm-go"); return a && a.getAttribute("href") === "#buy" && a.getAttribute("aria-disabled") !== "true"; }, null, { timeout: 10000 }).then(() => true, () => false);
+      say(ready, name + ": the button is ready to buy", await page.evaluate(() => { const a = document.querySelector("#sheet #pm-go"); return a && a.outerHTML; }));
+      await Promise.all([page.waitForURL(/checkout\.stripe\.com/, { timeout: 15000 }).catch(() => {}), page.click("#sheet #pm-go")]);
+      say(/^https:\/\/checkout\.stripe\.com\//.test(page.url()), name + ": the button opens Stripe's payment page", page.url());
+      say(errors.length === 0, name + ": no errors", errors.join(" | "));
+      await context.close();
     }
   },
   rest: async () => {
