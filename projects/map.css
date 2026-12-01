@@ -212,7 +212,6 @@ textarea {
 
 .map-rivers .is-minor {
   opacity: 0;
-  transition: opacity 300ms ease;
 }
 
 .map.is-z2 .map-rivers .is-minor {
@@ -332,19 +331,25 @@ textarea {
 
 /* ---------------------------------------------------------------- labels */
 
-/* A name leaving goes at once; only a name arriving fades in. Fading names out as well made a busy map twinkle on
-   every zoom (Noah, 26 November 2026). */
+/* Names come and go at once. Nothing inside the drawing fades: for the length of a fade Chrome lifts the fading piece
+   into a layer of its own and cuts everything drawn after it into further layers (158 of them at the worst, in one
+   zoom), and a GPU that cannot paint them all within a frame shows the map without its lines or its names for that
+   frame, or for a whole zoom out (Noah's recording, 1 December 2026). Roads, rivers, parks, and islets arriving at
+   their zooms likewise (layers.css). tools/portfolio-map-check.mjs, "layers", holds this. */
+.map-svg,
+.map-svg * {
+  transition: none !important;
+}
+
 .lbl {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transition: none;
 }
 
 .lbl.is-on {
   opacity: 1;
   visibility: visible;
-  transition: opacity 220ms ease, visibility 0s;
 }
 
 .lbl text {
@@ -461,13 +466,16 @@ a {
     radial-gradient(60% 50% at 50% 50%, rgba(255, 255, 255, 0.22), transparent 70%),
     var(--m-water, var(--water));
   opacity: 0;
+  visibility: hidden; /* (Not painted at all when clear: a clear veil was still a screen-sized layer over the map.) */
   pointer-events: none;
-  transition: opacity 360ms ease;
+  transition: opacity 360ms ease, visibility 0s linear 360ms;
 }
 
 .is-loading .map-veil,
 .is-switching .map-veil {
   opacity: 1;
+  visibility: visible;
+  transition: opacity 360ms ease, visibility 0s;
 }
 
 .is-loading .map-veil {

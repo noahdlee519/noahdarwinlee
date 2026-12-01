@@ -838,6 +838,51 @@ async function movedStage(browser) {
   await c3.close();
 }
 
+// The drawing over the land stays one layer for the browser's compositor. A fade on anything inside it (a road or a
+// river arriving at its zoom, a name arriving) made Chrome lift that piece into a layer of its own for the fade's
+// length and cut everything drawn after it into further layers, up to 158 of them in one zoom; a GPU that could not
+// paint them all in a frame showed the map with no lines, or no names, for a frame or for a whole zoom out (Noah's
+// recording, 1 December 2026).
+async function layersStage(browser) {
+  console.log('layers');
+  const ctx = await browser.newContext({ viewport: { width: 1470, height: 860 }, deviceScaleFactor: 2 });
+  const page = await open(browser, '?world=herbert', { context: ctx });
+  const cdp = await ctx.newCDPSession(page);
+  await page.waitForTimeout(1500);
+  let latest = [], peak = 0;
+  cdp.on('LayerTree.layerTreeDidChange', (e) => { if (e.layers) { latest = e.layers; peak = Math.max(peak, e.layers.filter((l) => l.drawsContent).length); } });
+  await cdp.send('DOM.enable');
+  await cdp.send('DOM.getDocument');
+  await cdp.send('LayerTree.enable');
+  await page.waitForTimeout(600);
+  // The layers that belong to pieces of the drawing (not the drawing itself, and not the blue dot, which pulses).
+  const inside = async () => {
+    const out = [];
+    for (const l of latest.filter((x) => x.drawsContent && x.backendNodeId)) {
+      try {
+        const { object } = await cdp.send('DOM.resolveNode', { backendNodeId: l.backendNodeId });
+        const r = await cdp.send('Runtime.callFunctionOn', { objectId: object.objectId, returnByValue: true, functionDeclaration: 'function () { const e = this.nodeType === 1 ? this : this.parentElement; return e && e.closest(".map-svg") && e.tagName.toLowerCase() !== "svg" && !e.closest(".here") ? e.tagName.toLowerCase() + "." + (e.getAttribute("class") || "") : ""; }' });
+        if (r.result.value) out.push(r.result.value);
+      } catch (e) { /* the layer has gone since */ }
+    }
+    return out;
+  };
+  const wheel = async (dy, n) => { for (let i = 0; i < n; i++) { await page.mouse.wheel(0, dy); await page.waitForTimeout(16); } };
+  const rest = latest.filter((l) => l.drawsContent).length;
+  const found = {};
+  found['at rest, zoomed out'] = await inside();
+  await page.mouse.move(900, 470);
+  await wheel(-60, 22); found['zooming in'] = await inside();
+  await wheel(-60, 26); found['just zoomed in'] = await inside();
+  await page.waitForTimeout(2500); found['at rest, zoomed in'] = await inside();
+  await wheel(60, 24); found['zooming out'] = await inside();
+  await wheel(60, 24); found['just zoomed out'] = await inside();
+  await page.waitForTimeout(1500);
+  for (const [when, list] of Object.entries(found)) ok(list.length === 0, `${when}: no piece of the drawing has a layer of its own${list.length ? ` (${list.length}: ${[...new Set(list)].slice(0, 4).join(', ')})` : ''}`);
+  ok(peak <= rest + 6, `the page's layers stay few through a zoom in and out (${rest} at rest, ${peak} at most)`);
+  await ctx.close();
+}
+
 if (stage !== 'content') {
   const { chromium } = createRequire(import.meta.url)('playwright');
   const browser = await chromium.launch();
@@ -848,6 +893,7 @@ if (stage !== 'content') {
     if (stage === 'moved' || stage === 'all') await movedStage(browser);
     if (stage === 'sharp' || stage === 'all') await sharpStage(browser);
     if (stage === 'here' || stage === 'all') await hereStage(browser);
+    if (stage === 'layers' || stage === 'all') await layersStage(browser);
   } finally {
     await browser.close();
   }

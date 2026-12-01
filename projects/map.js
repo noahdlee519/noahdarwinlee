@@ -364,8 +364,11 @@
     // Disputed stretches of border: dashed.
     if (world.disputed) svg("path", { class: "map-borders is-disputed", d: world.disputed }, Lb.tpl);
     this.outlineLayer = layer("map-outline", true);
+    this._labels(g);
     // "You are here": a blue dot with a white ring and a soft pulsing halo, on the island called About. Drawn in
-    // screen pixels whatever the zoom.
+    // screen pixels whatever the zoom, and last of all, over the names: the pulse gives the halo a layer of its own
+    // in the browser's compositor, and whatever is drawn after such a layer is cut into layers too (with the names
+    // after it, each country's name had one).
     if (world.here) {
       var Lh = layer("map-here", true);
       var hg = svg("g", { class: "here", role: "link", "aria-label": "About Noah" }, Lh.tpl);
@@ -374,7 +377,6 @@
       svg("circle", { class: "here-ring", r: 7.5 }, hg);
       svg("circle", { class: "here-dot", r: 5.5 }, hg);
     }
-    this._labels(g);
     // The countries' shapes, never painted: they answer which country lies under a point.
     this.hitLayer = svg("g", { class: "map-hit" }, g);
     this.shapes = {};
