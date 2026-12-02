@@ -17,7 +17,13 @@ const CHECKS = [
   ["2020-11-09", 46.75, 39.82, "Azerbaijan"],
   ["2020-11-10", 46.75, 39.82, "Artsakh"],
   ["2024-01-01", 46.75, 39.82, "Azerbaijan"],
-  ["2026-10-31", 2.35, 48.86, "France"]
+  ["2026-10-31", 2.35, 48.86, "France"],
+  ["2026-11-30", 37.8, 48.0, "Donetsk Oblast"],
+  ["2026-11-30", 34.1, 44.95, "Crimea"],
+  ["2026-11-30", 30.52, 50.45, "Ukraine"],
+  ["2026-11-30", 46.75, 39.82, "Azerbaijan"],
+  ["2026-11-30", 155.5, -6.2, "Papua New Guinea"],
+  ["2026-11-30", 2.35, 48.86, "France"]
 ];
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1400, height: 900 } });

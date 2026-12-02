@@ -15,29 +15,40 @@
     <link rel="icon" href="/favicon.png" type="image/png" />
     <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <meta name="theme-color" content="#f1e7cf" />
+    <!-- The roller's walnut, so a phone's status bar joins it. -->
+    <meta name="theme-color" content="#4a3322" />
     <link rel="preload" href="/fonts/im-fell-english-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/im-fell-english-sc-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/fonts/fonts.css" />
-    <link rel="stylesheet" href="../page.css" />
+    <link rel="stylesheet" href="../sheet.css" />
     <link rel="stylesheet" href="premium.css" />
     <script src="/visit.js" defer></script>
     <script src="/chronia/va.js" defer></script>
   </head>
-  <body class="cp pm">
-    <header class="cp-top"><a class="cp-mark cp-frame" href="../" aria-label="CHRONIA, back to the atlas">CHRONIA</a></header>
-    <main class="cp-sheet cp-frame">
-      <h1>CHRONIA Premium</h1>
-      <p class="cp-lede">One payment keeps the atlas going, and gives you a quieter, fuller one to read.</p>
-
-      <section class="pm-buy" aria-labelledby="pm-price">
-        <div class="pm-price" id="pm-price"><span class="pm-amount">$10</span><span class="pm-terms">paid once | for your Google account | for good</span></div>
+  <body class="sh pm">
+    <!-- The band every sheet page opens with (see the FAQ's page): the foot of the map, then the roller. -->
+    <header class="sh-band"><div class="sh-foot" aria-hidden="true"></div><div class="sh-roller"><a class="sh-mark" href="../">CHRONIA</a><a class="sh-up" href="../" data-sheet-up>Back to the map</a></div></header>
+    <main class="sh-sheet">
+      <h1 class="sh-title">CHRONIA Premium</h1>
+      <!-- premium.js finds the lede by "cp-lede", to thank an account that has Premium. -->
+      <p class="sh-lede cp-lede">Please consider supporting the CHRONIA team with a purchase.</p>
+      <hr class="sh-rule" />
+      <!-- The purchase, across the sheet between the engraver's rule and a line of ink: no box round it. -->
+      <section class="pm-buy" id="pm-buy" aria-labelledby="pm-price">
+        <div class="pm-price" id="pm-price"><span class="pm-amount">$10 <span class="pm-usd">USD</span></span><span class="pm-terms">one-time payment to unlock these features forever:</span></div>
         <div class="pm-act">
-          <a class="pm-btn" id="pm-go" href="../?signin=premium">Sign in on the atlas to buy</a>
-          <p class="pm-note" id="pm-note" role="status">Premium belongs to the Google account you pay with, so sign in on the atlas first.</p>
+          <a class="sh-btn pm-btn" id="pm-go" href="../?signin=premium">Get Premium for <span class="pm-num">$10</span></a>
+          <p class="pm-note" id="pm-note" role="status"></p>
         </div>
       </section>
 
-      <ul class="pm-perks">
+      <section class="pm-have" id="pm-have" hidden>
+        <p class="pm-have-head">You have CHRONIA Premium.</p>
+        <p class="pm-have-sub">You have access to the following features:</p>
+      </section>
+
+      <!-- What it gives: each thing's name and drawing in the margin, what it does beside them. -->
+      <ul class="sh-rows pm-perks">
         <li>
           <svg viewBox="0 0 40 40" aria-hidden="true"><rect x="5" y="12" width="30" height="16" rx="1.5" /><path d="M9 34 31 6" /></svg>
           <h2>No advertisements</h2>
@@ -56,29 +67,26 @@
         <li>
           <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M11 35V5" /><path d="M11 7h20l-5 7 5 7H11" /></svg>
           <h2>Your reports first</h2>
-          <p>Errors you report on the map go to the top of the queue they&rsquo;re read from.</p>
+          <p>All your map error reports go to the top of the queue for our review team to fix.</p>
         </li>
       </ul>
 
-      <section class="pm-compare" aria-labelledby="pm-compare-title">
-        <h2 id="pm-compare-title">The same video frame</h2>
-        <div class="pm-pair">
-          <figure><img src="../art/premium-video-mark.jpg" width="720" height="468" alt="A frame of a timelapse video with the CHRONIA plate in its lower right corner." loading="lazy" /><figcaption>Without Premium</figcaption></figure>
-          <figure><img src="../art/premium-video-clean.jpg" width="720" height="468" alt="The same frame with no mark." loading="lazy" /><figcaption>With Premium</figcaption></figure>
-        </div>
-      </section>
-
       <section class="pm-fine" aria-labelledby="pm-fine-title">
-        <h2 id="pm-fine-title">Good to know</h2>
-        <ul>
+        <h2 class="sh-label" id="pm-fine-title">Good to know</h2>
+        <div class="sh-text"><ul>
           <li>It&rsquo;s one payment, not a subscription, and it never renews.</li>
           <li>You pay on Stripe&rsquo;s own page; the atlas never sees your card.</li>
           <li>Changed your mind? Ask within 14 days for a full refund (<a href="../terms/#premium">terms, section 14</a>).</li>
           <li>What the atlas keeps about a payment is in <a href="../privacy/">the privacy policy</a>, section 7.</li>
-        </ul>
+        </ul></div>
       </section>
 
-      <footer class="cp-foot"><a href="../">The atlas</a> | <a href="../team/">Team</a> | <a class="cp-faq" href="../faq/">FAQ</a> | <a href="./" aria-current="page">Premium</a> | <a href="../privacy/">Privacy</a> | <a href="../terms/">Terms</a></footer>
+      <hr class="sh-rule is-foot" />
+      <footer class="sh-end">
+        <nav aria-label="CHRONIA's pages"><a href="../moreinfo/">Sources</a><span>|</span><a class="sh-q" href="../faq/">FAQ</a><span>|</span><a href="../team/">Team</a><span>|</span><a href="./" aria-current="page">Premium</a><span>|</span><a href="../privacy/">Privacy</a><span>|</span><a href="../terms/">Terms</a></nav>
+        <a class="sh-btn" href="../" data-sheet-up><svg viewBox="0 0 12 15" aria-hidden="true"><path d="M6 .8 10.6 14 6 11.2Z" fill="currentColor"/><path d="M6 .8 1.4 14 6 11.2 10.6 14Z" fill="none" stroke="currentColor" stroke-linejoin="round"/></svg><span>Back to the map</span></a>
+      </footer>
+      <p class="sh-colophon">CHRONIA, an atlas of the world&rsquo;s borders from 3400 BC to today.</p>
     </main>
 
     <script src="premium.js" defer></script>

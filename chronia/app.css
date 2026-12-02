@@ -150,6 +150,10 @@
    theme-color tag; without a colour of its own the strip was white over the atlas's paper (Noah, 25 November 2026). So
    the page's colour is the paper's at the top edge of the screen, under the gradient. */
 html:has(body.ch-page) { touch-action: pan-x pan-y; background-color: #e8d9b7; }
+/* While a page is up in the sheet (sheet.js), it can be pinched as the page of its own can: the window takes pinches
+   then (sheet.js also lets the viewport zoom, and puts it back at its scale as the sheet leaves), and the map, inert under
+   the sheet, keeps its own touch-action. */
+html:has(> .sh-host.is-up) { touch-action: auto; }
 body.ch-page {
   margin: 0;
   padding: 0;
@@ -609,10 +613,12 @@ body.ch-page {
   box-shadow: var(--ch-sunk), 0 0 0 2px var(--ch-lit);
 }
 
+/* The panels hang one gap below the frame they open from, so their tops line up with the card's (Noah, 27 November 2026:
+   at 8 px they sat 2 px above it). */
 .ch-about-tip,
 .ch-layers {
   position: absolute;
-  top: calc(100% + var(--ch-bz) + 8px);
+  top: calc(100% + var(--ch-bz) + var(--ch-gap));
   right: -5px;
   z-index: 7;
   box-sizing: border-box;
@@ -734,7 +740,7 @@ body.ch-page {
 
 .ch-search {
   position: absolute;
-  top: calc(100% + var(--ch-bz) + 8px);
+  top: calc(100% + var(--ch-bz) + var(--ch-gap));
   right: calc(-1 * var(--ch-bz));
   z-index: 7;
   box-sizing: border-box;
@@ -809,6 +815,31 @@ body.ch-page {
   margin: 8px 2px 2px;
   color: var(--ch-muted);
   font-size: 13px;
+}
+
+/* The foot of the panel: the Index, every name on the map from A to Z, opened in the sheet below the map. */
+.ch-search-index {
+  display: block;
+  margin: 10px -14px -10px;
+  padding: 7px 14px 8px;
+  border-top: 1px solid color-mix(in srgb, var(--rule) 22%, transparent);
+  color: var(--ink);
+  font-family: var(--ch-sc);
+  font-size: 15px;
+  letter-spacing: 0.02em;
+  line-height: 1.3;
+  text-decoration: underline;
+  text-decoration-color: var(--ch-brass-deep);
+  text-underline-offset: 3px;
+}
+
+.ch-search-index:hover {
+  background: color-mix(in srgb, var(--rule) 9%, transparent);
+}
+
+.ch-search-index:focus-visible {
+  outline: 2px solid var(--ch-lit);
+  outline-offset: -2px;
 }
 
 .ch-ctl:disabled {
@@ -5034,29 +5065,28 @@ select.ch-save-input {
   }
 }
 
-/* The scale bar (scaleWake in app.js): kilometres over miles on a small paper plate, beside the Changes button. It shows
+/* The scale bar (scaleWake in app.js): kilometres over miles, beside the Changes button, drawn straight on the map with no
+   plate (Noah, 29 November 2026), each unit's figure to the left of its bar and the two bars' right ends lined up. It shows
    while the map moves, once a region rather than the whole world is in view, and fades 3 seconds after it stops. The
-   kilometres are a chequered bar in ink, as on an engraved map; the miles a ruled line with ends. Placed by script. */
+   kilometres are a chequered bar in ink, as on an engraved map; the miles a ruled line with ends. A paper halo keeps the
+   figures and bars legible over any ground, as the map's labels have. Placed by script. */
 .ch-scale {
   position: fixed;
   z-index: 21;
   right: 0;
   bottom: 0;
   display: grid;
+  justify-items: end;
   gap: 2px;
-  padding: 4px 7px 3px;
-  border: 1px solid var(--rule);
-  border-radius: 2px;
-  background-color: var(--bg);
-  background-image: var(--ch-grain);
-  background-size: 260px 260px;
-  box-shadow: 0 1px 2px rgba(58, 42, 27, 0.2);
+  padding: 2px 0;
   color: var(--ink);
   font-family: var(--ch-num);
   font-size: 11px;
   line-height: 1;
   font-variant-numeric: oldstyle-nums;
   white-space: nowrap;
+  text-shadow: 0 0 2px var(--bg), 0 0 2px var(--bg), 0 0 3px var(--bg);
+  filter: drop-shadow(0 0 1px rgba(245, 236, 213, 0.9));
   pointer-events: none;
   opacity: 0;
   visibility: hidden;
@@ -5070,6 +5100,7 @@ select.ch-save-input {
 .ch-scale-row {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 5px;
   height: 12px;
 }
@@ -5087,6 +5118,89 @@ select.ch-save-input {
 @media (max-width: 640px) {
   .ch-scale {
     font-size: 10px;
-    padding: 3px 6px 2px;
   }
+}
+
+/* The sheet below the map (sheet.js): the atlas's own pages are printed on the same sheet as the map, below it. #sheet
+   (moved beside the body by sheet.js) waits just under the window's foot; to show a page, the map layer (the body)
+   and the sheet move up together by the window's height, so the map and the page go as one. The sheet's own scroller
+   keeps the band's roller at its top. While the body is moved it holds the map's fixed layers, and those reaching past
+   the window's edge (the timeline's strips) would make the page wider than the window, which a script, a focus, or an
+   older iOS could scroll sideways; so the body then clips them, and the window keeps its overflow hidden for itself
+   (it would otherwise take the body's). With reduced motion the sheet is faded in over the map in its place. */
+.sh-host {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  transform: translateY(100%);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* Pinch zoom on a page, as on the page of its own; the atlas's own touch-action keeps the map from zooming. */
+  touch-action: manipulation;
+}
+.sh-host.is-up {
+  transform: none;
+}
+.sh-host:focus {
+  outline: none;
+}
+/* A page still on its way after 300 ms (sheet.js): the progress cursor, on the window and on the link pressed. */
+html.ch-sheet-busy,
+html.ch-sheet-busy body,
+html.ch-sheet-busy [aria-busy="true"] {
+  cursor: progress;
+}
+body.ch-page.ch-sheet-on {
+  transform: translateY(-100%);
+}
+html:has(> body.ch-page.ch-sheet-out) {
+  overflow: hidden;
+}
+body.ch-page.ch-sheet-out {
+  overflow: clip;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sh-host {
+    scroll-behavior: smooth;
+  }
+}
+
+/* Back to the map from a page arrived at directly: the page's north point loads the atlas, and where the browser can
+   show the change as one (a cross-document view transition), the page drops away and the map comes down from above,
+   as it does in the atlas (480 ms). go.js names the change sheet-up, only from one of the sheet's pages; any other way
+   into the atlas (a change of language, say) is shown at once, as before. */
+@view-transition {
+  navigation: auto;
+}
+::view-transition-group(root),
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+html:active-view-transition-type(sheet-up)::view-transition-old(root) {
+  animation: ch-vt-drop 480ms cubic-bezier(0.62, 0.04, 0.2, 1) both;
+}
+html:active-view-transition-type(sheet-up)::view-transition-new(root) {
+  animation: ch-vt-come 480ms cubic-bezier(0.62, 0.04, 0.2, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  html:active-view-transition-type(sheet-up)::view-transition-old(root) {
+    animation: ch-vt-out 160ms linear both;
+  }
+  html:active-view-transition-type(sheet-up)::view-transition-new(root) {
+    animation: ch-vt-in 160ms linear both;
+  }
+}
+@keyframes ch-vt-drop {
+  to { transform: translateY(100%); }
+}
+@keyframes ch-vt-come {
+  from { transform: translateY(-100%); }
+}
+@keyframes ch-vt-out {
+  to { opacity: 0; }
+}
+@keyframes ch-vt-in {
+  from { opacity: 0; }
 }

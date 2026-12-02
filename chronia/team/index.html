@@ -23,24 +23,34 @@
     <link rel="icon" href="/favicon.png" type="image/png" />
     <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <meta name="theme-color" content="#f1e7cf" />
+    <!-- The roller's walnut, so a phone's status bar joins it. -->
+    <meta name="theme-color" content="#4a3322" />
     <link rel="preload" href="/fonts/im-fell-english-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/im-fell-english-sc-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/fonts/fonts.css" />
-    <link rel="stylesheet" href="../page.css" />
+    <link rel="stylesheet" href="../sheet.css" />
     <script src="/visit.js" defer></script>
     <script src="/chronia/va.js" defer></script>
   </head>
-  <body class="cp">
-    <header class="cp-top"><a class="cp-mark cp-frame" href="../" aria-label="CHRONIA, back to the atlas">CHRONIA</a></header>
-    <main class="cp-sheet cp-frame">
-      <h1>Team</h1>
-      <p class="cp-lede">The people who make <a href="../">CHRONIA</a>, an atlas of the world&rsquo;s borders from 3400 BC to today<a class="cp-quiet" href="../reports/" aria-label="Reports">.</a></p>
-      <ul class="cp-names">
-        <li>Noah Lee<span>Founder | <a href="mailto:noahdlee519@gmail.com">noahdlee519@gmail.com</a></span></li>
-        <li>Jai Shah<span>Editor | <a href="mailto:jaikshah@uchicago.edu">jaikshah@uchicago.edu</a></span></li>
-        <li>Nikolas Polsinelli<span>Editor | <a href="mailto:polsinellin@uchicago.edu">polsinellin@uchicago.edu</a></span></li>
+  <body class="sh">
+    <!-- The band every sheet page opens with (see the FAQ's page): the foot of the map, then the roller. -->
+    <header class="sh-band"><div class="sh-foot" aria-hidden="true"></div><div class="sh-roller"><a class="sh-mark" href="../">CHRONIA</a><a class="sh-up" href="../" data-sheet-up>Back to the map</a></div></header>
+    <main class="sh-sheet">
+      <h1 class="sh-title">Team</h1>
+      <p class="sh-lede">The people who make <a href="../">CHRONIA</a>, an atlas of the world&rsquo;s borders from 3400 BC to today<a class="cp-quiet" href="../reports/" aria-label="Reports">.</a></p>
+      <hr class="sh-rule" />
+      <!-- Each one's part in the margin, the name beside it, and the address under the name. -->
+      <ul class="sh-rows tm-names">
+        <li><span class="sh-label">Founder</span><span class="tm-name">Noah Lee</span><a class="tm-mail" href="mailto:noahdlee519@gmail.com">noahdlee519@gmail.com</a></li>
+        <li><span class="sh-label">Editor</span><span class="tm-name">Jai Shah</span><a class="tm-mail" href="mailto:jaikshah@uchicago.edu">jaikshah@uchicago.edu</a></li>
+        <li><span class="sh-label">Editor</span><span class="tm-name">Nikolas Polsinelli</span><a class="tm-mail" href="mailto:polsinellin@uchicago.edu">polsinellin@uchicago.edu</a></li>
       </ul>
-      <footer class="cp-foot"><a href="../">The atlas</a> | <a href="../team/" aria-current="page">Team</a> | <a class="cp-faq" href="../faq/">FAQ</a> | <a href="../premium/">Premium</a> | <a href="../privacy/">Privacy</a> | <a href="../terms/">Terms</a></footer>
+      <hr class="sh-rule is-foot" />
+      <footer class="sh-end">
+        <nav aria-label="CHRONIA's pages"><a href="../moreinfo/">Sources</a><span>|</span><a class="sh-q" href="../faq/">FAQ</a><span>|</span><a href="./" aria-current="page">Team</a><span>|</span><a href="../premium/">Premium</a><span>|</span><a href="../privacy/">Privacy</a><span>|</span><a href="../terms/">Terms</a></nav>
+        <a class="sh-btn" href="../" data-sheet-up><svg viewBox="0 0 12 15" aria-hidden="true"><path d="M6 .8 10.6 14 6 11.2Z" fill="currentColor"/><path d="M6 .8 1.4 14 6 11.2 10.6 14Z" fill="none" stroke="currentColor" stroke-linejoin="round"/></svg><span>Back to the map</span></a>
+      </footer>
+      <p class="sh-colophon">CHRONIA, an atlas of the world&rsquo;s borders from 3400 BC to today.</p>
     </main>
   </body>
 </html>

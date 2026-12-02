@@ -161,6 +161,7 @@
           <input type="text" class="ch-search-input" id="search-input" autocomplete="off" spellcheck="false" placeholder="Search" role="combobox" aria-expanded="false" aria-controls="search-list" aria-autocomplete="list" />
           <ul class="ch-search-list" id="search-list" role="listbox" aria-label="Places found"></ul>
           <p class="ch-search-none" id="search-none" hidden>Nothing by that name on this map.</p>
+          <a class="ch-search-index" href="index/">Index</a>
         </div>
         <div class="ch-layers ch-save" id="save" role="group" aria-labelledby="save-title" hidden>
           <p class="ch-layers-title" id="save-title">Save</p>
@@ -230,6 +231,7 @@
           <p class="ch-layers-title" id="account-title">Account</p>
           <div id="account-out">
             <p class="ch-account-text">Sign in with your Google account to report mistakes on the map and to make timelapse videos. CHRONIA keeps only your name and email address, and never posts anything for you.</p>
+            <p class="ch-account-text ch-account-step" id="account-premium-step" hidden>Sign in with Google to get Premium. Stripe&rsquo;s payment page opens next.</p>
             <div class="ch-account-gsi" id="account-gsi"></div>
             <button type="button" class="ch-account-alt" id="account-google" hidden>Sign in with Google</button>
             <p class="ch-account-note" id="account-note" role="status"></p>
@@ -314,6 +316,8 @@
       tabindex="0"
       aria-label="A globe of the world's states and peoples in the chosen year. Drag to turn it, scroll or pinch to zoom, and click a state to read about it."
     ></canvas>
+    <!-- The sheet below the map (sheet.js): the atlas's own pages (Sources, FAQ, and the rest) are shown here. -->
+    <div class="sh-host" id="sheet" hidden></div>
 
     <section class="ch-card" id="card" hidden aria-labelledby="card-name">
       <div class="ch-card-pin" id="card-pin">
@@ -419,8 +423,8 @@
     </section>
 
     <div class="ch-scale" id="scale" aria-hidden="true">
-      <div class="ch-scale-row"><span class="ch-scale-bar" id="scale-km"></span><span class="ch-scale-num" id="scale-km-n"></span></div>
-      <div class="ch-scale-row ch-scale-mi"><span class="ch-scale-bar" id="scale-mi"></span><span class="ch-scale-num" id="scale-mi-n"></span></div>
+      <div class="ch-scale-row"><span class="ch-scale-num" id="scale-km-n"></span><span class="ch-scale-bar" id="scale-km"></span></div>
+      <div class="ch-scale-row ch-scale-mi"><span class="ch-scale-num" id="scale-mi-n"></span><span class="ch-scale-bar" id="scale-mi"></span></div>
     </div>
     <div class="ch-side" id="side">
     <button type="button" class="ch-compass" id="compass" aria-label="Turn north up" data-tip="North up (N)" hidden>
@@ -522,5 +526,6 @@
     <script src="../uchronia/vendor/topojson-client.min.js"></script>
     <script src="../uchronia/sat.js"></script>
     <script src="app.js"></script>
+    <script src="sheet.js" defer></script>
   </body>
 </html>
