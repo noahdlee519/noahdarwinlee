@@ -44,8 +44,11 @@
   color: var(--muted);
 }
 
+/* Wide enough for the whole line beside the price, and balanced where a narrow screen wraps it, so no word is left
+   alone on a line ("forever:" was, at 15em; Noah, 2 December 2026). */
 .pm-terms {
-  max-width: 15em;
+  max-width: 21em;
+  text-wrap: balance;
   font-style: italic;
   font-size: 20px;
   line-height: 1.35;
@@ -144,7 +147,8 @@
   text-wrap: pretty;
 }
 
-/* The terms in short: their heading in the margin, the list beside it, under a line of ink. */
+/* The terms in short: their heading in the margin, a short paragraph beside it (a list until 2 December 2026), under a
+   line of ink. */
 .pm-fine {
   display: grid;
   grid-template-columns: var(--sh-margin) minmax(0, 1fr);
@@ -157,8 +161,8 @@
   padding-top: 2px;
 }
 
-.pm-fine ul {
-  margin-bottom: 0;
+.pm-fine p {
+  margin: 0;
 }
 
 /* Where the margin has folded away, a row's drawing stands beside its name and its text. */
