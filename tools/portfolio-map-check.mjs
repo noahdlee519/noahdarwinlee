@@ -838,6 +838,43 @@ async function movedStage(browser) {
   await c3.close();
 }
 
+// The map opens where it will stay. It used to arrive "a little far off" and settle: once the map could no longer be
+// smaller than the fitted world, all that was left of that was a sideways slide of some 70 px in the first second
+// (Noah, 2 December 2026). A link to a project or a place still flies there, from the whole world, held still first.
+async function loadStage(browser) {
+  console.log('load');
+  const watch = async (query, phone) => {
+    const ctx = await browser.newContext(phone ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true } : { viewport: { width: 1470, height: 860 } });
+    const page = await ctx.newPage();
+    await page.route(/supabase\.co/, (r) => r.fulfill({ status: 201, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, body: '' }));
+    await page.addInitScript(() => {
+      window.__views = [];
+      // The view on every frame once the map shows (the loading veil gone).
+      const g = () => {
+        const P = window.__portfolioMap, m = P && P.map;
+        if (m && m.world && !document.body.classList.contains('is-loading')) {
+          const k = [m.s.toFixed(4), m.tx.toFixed(1), m.ty.toFixed(1)].join(' ');
+          if (window.__views[window.__views.length - 1] !== k) window.__views.push(k);
+        }
+        requestAnimationFrame(g);
+      };
+      requestAnimationFrame(g);
+    });
+    await page.goto(PAGE + query);
+    await page.waitForFunction(() => window.__portfolioMap && window.__portfolioMap.ready, null, { timeout: 20000 });
+    await page.waitForTimeout(2600);
+    const r = await page.evaluate(() => { const P = window.__portfolioMap, h = P.home(), m = P.map; return { views: window.__views, home: [h.s.toFixed(4), h.tx.toFixed(1), h.ty.toFixed(1)].join(' '), now: [m.s.toFixed(4), m.tx.toFixed(1), m.ty.toFixed(1)].join(' ') }; });
+    await ctx.close();
+    return r;
+  };
+  const d = await watch('?world=herbert', false);
+  ok(d.views.length === 1 && d.views[0] === d.home, `on a computer the map opens on the whole world and stays there (${d.views.length} view${d.views.length === 1 ? '' : 's'} in the first seconds${d.views.length > 1 ? `: ${d.views[0]} … ${d.views[d.views.length - 1]}` : ''})`);
+  const ph = await watch('?world=herbert', true);
+  ok(ph.views.length === 1 && ph.views[0] === ph.home, `on a phone too (${ph.views.length} view${ph.views.length === 1 ? '' : 's'})`);
+  const link = await watch('?world=herbert&project=chronia', false);
+  ok(link.views.length > 5 && link.views[0] === link.home && link.now !== link.home, `a link to a project still flies to its country, from the whole world (${link.views.length} views)`);
+}
+
 // The drawing over the land stays one layer for the browser's compositor. A fade on anything inside it (a road or a
 // river arriving at its zoom, a name arriving) made Chrome lift that piece into a layer of its own for the fade's
 // length and cut everything drawn after it into further layers, up to 158 of them in one zoom; a GPU that could not
@@ -894,6 +931,7 @@ if (stage !== 'content') {
     if (stage === 'sharp' || stage === 'all') await sharpStage(browser);
     if (stage === 'here' || stage === 'all') await hereStage(browser);
     if (stage === 'layers' || stage === 'all') await layersStage(browser);
+    if (stage === 'load' || stage === 'all') await loadStage(browser);
   } finally {
     await browser.close();
   }

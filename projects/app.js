@@ -1276,20 +1276,21 @@
     // A link that opens a project needs no line about clicking one.
     if (p) open("project", { id: p.id, province: prov, fly: false, sheet: isPhone() ? "half" : undefined });
     else if (isPhone()) open("world", { sheet: "peek" });
-    // The one entrance: the world arrives a little far off and settles; a shared link then flies to its country.
-    var home = homeView(), m = state.map, r = m.rect();
-    var cx = r.l + r.w / 2, cy = r.t + r.h / 2, k = reduceMotion.matches ? 1 : 0.9;
-    m.set({ s: home.s * k, tx: cx - (cx - home.tx) * k, ty: cy - (cy - home.ty) * k });
+    // The map opens on the whole world, where it will stay; only a shared link then flies, to its country or its
+    // place. (It used to arrive "a little far off" and settle. Once the map could no longer be smaller than the
+    // fitted world, all that was left of that was a sideways slide in the first second: Noah, 2 December 2026.)
+    var home = homeView(), m = state.map;
+    m.set(home);
     return m.imageReady.then(function () {
       els.body.classList.remove("is-loading");
-      var target = p ? m.viewOf(p.id, prov) : home;
+      var target = p ? m.viewOf(p.id, prov) : null;
       // A shared map link names the place and zoom it was copied at.
       var at = (params.get("at") || "").split(",").map(Number);
       if (at.length === 3 && at.every(isFinite)) {
         var s = clamp(at[2] * m.ref(), m.limits().min, m.limits().max), rr = m.rect();
         target = { s: s, tx: rr.l + rr.w / 2 - at[0] * s, ty: rr.t + rr.h / 2 - at[1] * s };
       }
-      setTimeout(function () { m.flyTo(target, { duration: p ? 1100 : 1000 }); }, reduceMotion.matches ? 0 : 120);
+      if (target) setTimeout(function () { m.flyTo(target, { duration: p ? 1100 : 1000 }); }, reduceMotion.matches ? 0 : 120);
     });
   }).then(function () {
     window.__portfolioMap = { ready: true, map: state.map, state: state, open: open, nextWorld: nextWorld, home: homeView, viewer: viewer, drawer: drawer, mapLink: mapLink };
