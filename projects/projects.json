@@ -670,7 +670,7 @@
     "url": "https://cegu.uchicago.edu/expositions/",
     "domain": "cegu.uchicago.edu/expositions",
     "blurb": "A magazine about place at the University of Chicago, founded by students in 2021 and published by the Committee on Environment, Geography and Urbanization. It runs creative nonfiction, interviews, photography, and illustration on environmental and urban subjects. I'm its web editor, and I've also contributed pieces and worked on its graphics and production.",
-    "tagline": "Expositions Magazine, at the University of Chicago.",
+    "tagline": "A University of Chicago magazine about place, environment, and cities.",
     "media": [
       { "src": "/art/web/materials/shot-expositions-800.webp", "srcset": "/art/web/materials/shot-expositions-800.webp 800w, /art/web/materials/shot-expositions-1600.webp 1600w", "alt": "Expositions Magazine's issues page at CEGU, with the covers of its Spring 2026, Winter 2026, and Autumn 2025 issues", "caption": "The issues page" }
     ]
@@ -718,7 +718,7 @@
     },
     "url": "https://ucgeo.org",
     "domain": "ucgeo.org",
-    "blurb": "The University of Chicago Geographic Studies Club that I founded.",
+    "blurb": "The University of Chicago Geographic Studies Club, which I founded in 2022 to give students a home for geography on campus. It grew into one of the largest clubs at the university, with weekly meetings on a different geography theme, field trips to map collections and museums, and events with 15 foreign consulates. Its humanitarian mapping chapter supports disaster relief with GIS tools, and the club has raised $10,000 in outside funding. I also built its website.",
     "tagline": "The University of Chicago Geographic Studies Club that I founded.",
     "media": [
       { "src": "/art/web/materials/shot-ucgeo-800.webp", "srcset": "/art/web/materials/shot-ucgeo-800.webp 800w, /art/web/materials/shot-ucgeo-1600.webp 1600w", "alt": "The Geographic Studies Club's front page, over a photo of a full lecture hall", "caption": "The front page" }
