@@ -649,8 +649,8 @@
     },
     "url": "https://docs.google.com/document/d/1HOVF9Lcd3k4j_xvErkGzNGA9QknVvsKKbM8lg6KoG3k/edit?usp=sharing",
     "domain": "A list",
-    "blurb": "A list of things to do in Chicago, from restaurants on, each with a price and a short note.",
-    "tagline": "A list of things to do in Chicago, each with a price and a short note.",
+    "blurb": "A list of things to do in Chicago, with a map of where they are.",
+    "tagline": "A list of things to do in Chicago, with a map of where they are.",
     "media": [
       {
         "src": "/art/web/materials/chicago-480.webp",
