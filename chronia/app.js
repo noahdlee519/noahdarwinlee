@@ -8365,7 +8365,7 @@
     var a = document.createElement("a"), t = document.createElement("span"), sub = document.createElement("span");
     a.className = "ch-ad-house"; a.href = "premium/";
     t.className = "ch-ad-house-title"; t.textContent = T("Get CHRONIA Premium");
-    sub.className = "ch-ad-house-sub"; sub.textContent = el.id === "ad-right" ? T("$10, once, for good") : T("No ads | no watermark | 5× the notes");
+    sub.className = "ch-ad-house-sub"; sub.textContent = T("No ads | no watermark | 5× the notes");   // the same on both sides (Noah, 2 December 2026)
     a.appendChild(t); a.appendChild(sub);
     if (parseFloat(el.style.width) < 230) a.classList.add("is-narrow");
     el.appendChild(a);
