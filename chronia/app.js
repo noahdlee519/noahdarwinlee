@@ -6611,12 +6611,14 @@
   });
   speedOut.addEventListener("blur", commitSpeed);
   setPlaySpeed(playSpeed, false);
-  var PLAY_BUTTONS = [["play", "normal", T("Play through time")], ["play-back", "back", T("Play backwards")]];
+  // Each button's hint says what a press will do: Pause while it is playing (Noah, 2 December 2026), Play otherwise.
+  var PLAY_BUTTONS = [["play", "normal", T("Play through time"), T("Play (P)"), T("Pause (P)")], ["play-back", "back", T("Play backwards"), T("Play backwards (O)"), T("Pause (O)")]];
   function syncPlayTips() {
     PLAY_BUTTONS.forEach(function (b) {
       var on = playMode === b[1];
       $(b[0]).setAttribute("aria-pressed", on ? "true" : "false");
       $(b[0]).setAttribute("aria-label", on ? T("Pause") : b[2]);
+      $(b[0]).setAttribute("data-tip", on ? b[4] : b[3]);
     });
   }
   function syncPlayButtons() {
@@ -6626,6 +6628,7 @@
   // playMode is "normal" or "back" ("" when stopped).
   function playModeOf(back) { return back ? "back" : "normal"; }
   function startPlay(back) {
+    window.CH_TALLY && window.CH_TALLY("play");
     var mode = playModeOf(back);
     if (playTimer) { playMode = mode; syncPlayButtons(); return; }
     if (back) { if (now <= FIRST_T + 1e-9 || now > playEnd() + 1e-9) setTime(playEnd()); }
@@ -6921,6 +6924,8 @@
     cardClick = true;
     card.hidden = false;
     renderCard();
+    // The day's totals (visit.js, CH_TALLY; Noah, 2 December 2026): a card opened, once a day for this browser.
+    window.CH_TALLY && window.CH_TALLY("card");
     if (phoneQuery.matches) layout();
     scheduleRender();
   }
@@ -7012,6 +7017,7 @@
     cardClick = true;
     card.hidden = false;
     renderCard();
+    window.CH_TALLY && window.CH_TALLY("card");
     if (phoneQuery.matches) layout();
     scheduleRender();
   }
@@ -7985,6 +7991,7 @@
     } catch (e) { return {}; }
   }
   function keepReportSession(a, r) {
+    if (a && !reportSession) window.CH_TALLY && window.CH_TALLY("signin");   // a sign-in, not a refresh of one
     reportSession = a ? { a: a, r: r, e: (+claimsOf(a).exp || 0) * 1000 } : null;
     if (!a) reportMe = null;
     try { if (reportSession) localStorage.setItem(REPORT_STORE, JSON.stringify(reportSession)); else localStorage.removeItem(REPORT_STORE); } catch (e) {}
@@ -8987,7 +8994,7 @@
     // either can be left out (imgOpts). Until then an image had the date and the small name in its corner.
     var paid = premium && premium.on, o = imgOpts();
     composeFrame(out, fmtNow(now), paid && !o.mark ? "none" : "plate", paid && !o.date);
-    out.toBlob(function (blob) { if (blob) download(blob, "chronia-" + fileDate(now) + ".png"); }, "image/png");
+    out.toBlob(function (blob) { if (blob) { download(blob, "chronia-" + fileDate(now) + ".png"); window.CH_TALLY && window.CH_TALLY("image"); } }, "image/png");
   });
 
   // Opens the map on screen in UCHRONIA as a map of one's own: UCHRONIA's map is its regions (Natural Earth's states and provinces), each
@@ -9387,6 +9394,7 @@
         var blob = mp4Pack(samples, desc, sz.w, sz.h, fps, HOLD_S);
         var a = frames[0].label, b = frames[frames.length - 1].label;
         download(blob, ("chronia-" + a + "-to-" + b).replace(/\s+/g, "-").toLowerCase() + ".mp4");
+        window.CH_TALLY && window.CH_TALLY("video");
         finish(T("Saved") + " | " + (blob.size / 1048576).toLocaleString(LANG, { maximumFractionDigits: 1, minimumFractionDigits: 1 }) + " MB");
       });
     }).catch(function (e) {
@@ -9540,6 +9548,7 @@
     flyRaf = requestAnimationFrame(step);
   }
   function goSearch(it) {
+    window.CH_TALLY && window.CH_TALLY("search");
     setSearchOpen(false, false);
     var S = localScale();
     if (it.city) { flyTo(it.ll[0], it.ll[1], Math.max(S, it.tier <= 1 ? 14000 : 20000)); openCity({ ref: { city: it.city }, kind: it.tier <= 1 ? "city" : "town" }); return; }

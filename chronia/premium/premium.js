@@ -107,6 +107,7 @@
     note.textContent = who() ? T("Signed in as {name}.", { name: who() }) : "";
   }
   function checkout() {
+    tally("checkout");
     go.setAttribute("aria-disabled", "true");
     note.textContent = T("Opening Stripe’s payment page…");
     ask({ action: "checkout" }).then(function (r) {
@@ -122,6 +123,14 @@
     go.hidden = true;
     note.textContent = T("Premium can't be bought just now. Please try again later.");
   }
+
+  // The day's totals (visit.js, CH_TALLY; Noah, 2 December 2026): the page shown, and a payment begun. On the page
+  // opened on its own visit.js runs after this script, so a count asked for before then waits for it.
+  function tally(a) {
+    if (window.CH_TALLY) window.CH_TALLY(a);
+    else document.addEventListener("DOMContentLoaded", function () { if (window.CH_TALLY) window.CH_TALLY(a); });
+  }
+  tally("premium_page");
 
   function check() {
     if (!session) { signedOut(); return; }
