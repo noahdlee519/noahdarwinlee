@@ -10419,7 +10419,7 @@
     }
     if (typing || exporting || e.metaKey || e.ctrlKey || e.altKey || t === range) return;
     // The arrow keys move the map a little that way (Noah, 25 November 2026); until then they moved the date, which the
-    // number keys do now. 4 and 7 go to the change before and the next (before, Shift ← and →).
+    // number keys do now. 4 and 7 go to the previous change and the next (before, Shift ← and →).
     if (e.key === "ArrowLeft" || e.key === "ArrowRight" || e.key === "ArrowUp" || e.key === "ArrowDown") { e.preventDefault(); panKey(e.key); }
     else if (!e.shiftKey && (e.code === "Digit4" || e.code === "Numpad4")) { e.preventDefault(); stopPlay(); stepMap(-1); }
     else if (!e.shiftKey && (e.code === "Digit7" || e.code === "Numpad7")) { e.preventDefault(); stopPlay(); stepMap(1); }
