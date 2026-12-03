@@ -9809,12 +9809,16 @@
   }
   function placeScale() {
     var gap = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--ch-gap")) || 10;
-    var ch = $("changes"), anchor = ch && !ch.hidden ? ch.getBoundingClientRect() : $("side").getBoundingClientRect();
+    var ch = $("changes"), top = ch && !ch.hidden ? ch.getBoundingClientRect() : $("side").getBoundingClientRect();
+    // The lowest tab is the one the scale stands beside: Wars, under Changes, while Zones of control is on (Noah,
+    // 3 December 2026); otherwise Changes.
+    var wr = warsBox && !warsBox.hidden ? warsBox.getBoundingClientRect() : null, anchor = wr && wr.height ? wr : top;
     var sw = scaleBox.offsetWidth, sh = scaleBox.offsetHeight, kr = $("key").getBoundingClientRect();
     var right = innerWidth - anchor.left + gap, bottom = innerHeight - anchor.bottom;
-    // Beside Changes, on its bottom line; where the key (or anything else on that line) leaves no room, above Changes.
+    // Beside that tab, on its bottom line; where the key (or anything else on that line) leaves no room, above the
+    // topmost tab, so never over one.
     var left = anchor.left - gap - sw;
-    if (left < kr.right + gap && kr.bottom > anchor.bottom - sh) { right = innerWidth - anchor.right; bottom = innerHeight - anchor.top + gap; }
+    if (left < kr.right + gap && kr.bottom > anchor.bottom - sh) { right = innerWidth - anchor.right; bottom = innerHeight - Math.min(top.top, anchor.top) + gap; }
     scaleBox.style.right = Math.max(0, right).toFixed(0) + "px";
     scaleBox.style.bottom = Math.max(0, bottom).toFixed(0) + "px";
   }
@@ -10082,7 +10086,7 @@
   function syncWars() {
     if (!warsBox) return;
     var on = !!layers.control;
-    if (warsBox.hidden === on) { warsBox.hidden = !on; scheduleRender(); }
+    if (warsBox.hidden === on) { warsBox.hidden = !on; scheduleRender(); if (scaleBox && scaleBox.classList.contains("is-on")) placeScale(); }
     if (!on) return;
     if (!ctlIndex) { ctlLoadIndex(); return; }
     var day = ctlDay(), rows = [];
