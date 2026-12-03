@@ -4691,6 +4691,30 @@
     seatMemo.set(key, hit);
     return hit;
   }
+  // Wars shown by alliance. Other wars paint a side's land in the map colour of the state that holds it, which
+  // suits a war of two or three powers; in the Second World War it made German-held Europe one pastel and
+  // Italian-held land another, and each changed whenever its state's map colour did. Here every zone a side holds
+  // is washed in that side's own colour, its home ground and occupied land alike, and the same from the first day
+  // to the last: the Axis in one colour and the Allies in another. A side listed here takes another side's colour
+  // from a date: the Soviet Union the Allies' from 22 June 1941, the day Germany invaded it (before, it is its own:
+  // it had taken eastern Poland and fought Finland). Vichy France keeps its own colour throughout.
+  var WAR_BLOCS = { ww2europe: { soviet: ["allies", "1941-06-22"] }, ww2asia: { soviet: ["allies", "1941-06-22"] } };
+  var BLOC_WASH = 0.5, SIDE_WASH = 0.36;
+  function zoneColour(w, si, day) {
+    var D = w.data, s = D.sides[si], as = WAR_BLOCS[w.key] && WAR_BLOCS[w.key][s[0]];
+    if (as && day >= warDay(as[1])) for (var i = 0; i < D.sides.length; i++) if (D.sides[i][0] === as[0]) return D.sides[i][2];
+    return s[2];
+  }
+  // How one zone is painted: a wash of its side's colour over the paper (a war shown by alliance, or a side with no
+  // seat), or the map colour of the side's state whose seat is nearest it.
+  function heldPaint(w, r, f, day, own) {
+    var side = own ? own[r[0]] : null;
+    if (WAR_BLOCS[w.key] || !side || !side.seats.length) return { wash: zoneColour(w, r[0], day), alpha: WAR_BLOCS[w.key] ? BLOC_WASH : SIDE_WASH };
+    if (!f.mid) f.mid = d3.geoCentroid(f.geo);
+    var near = side.seats[0], best = Infinity;
+    side.seats.forEach(function (x) { var dd = d3.geoDistance(x.ll, f.mid); if (dd < best) { best = dd; near = x; } });
+    return { seat: near, side: side };
+  }
   var ctlDrawn = false;
   function drawControl(landPath, S) {
     ctlDrawn = false;
@@ -4727,26 +4751,23 @@
     for (var k = 0; k < wars.length; k++) {
       var w = wars[k], D = w.data;
       if (D.kind === "presence") continue;
-      var st = ctlState(w, day), own = warSeats(w, day);
+      var st = ctlState(w, day), own = WAR_BLOCS[w.key] ? null : warSeats(w, day);
       for (var i = 0; i < st.rows.length; i++) {
-        var r = D.rows[st.rows[i]], f = ctlFeat(w, r[3]), side = own[r[0]], zone = new Path2D();
+        var r = D.rows[st.rows[i]], f = ctlFeat(w, r[3]), paint = heldPaint(w, r, f, day, own), zone = new Path2D();
         traceFeature(zone, f.shape);
         if (!path) path = new Path2D();
         path.addPath(zone);
         ctx.save();
         ctx.clip(zone);
-        if (side.seats.length) {
-          if (!f.mid) f.mid = d3.geoCentroid(f.geo);
-          var near = side.seats[0], best = Infinity;
-          side.seats.forEach(function (x) { var dd = d3.geoDistance(x.ll, f.mid); if (dd < best) { best = dd; near = x; } });
+        if (paint.seat) {
           var keep = new Path2D();
           keep.rect(-10, -10, W + 20, H + 20);
-          for (var j = 0; j < snap.polys.length; j++) { var q = snap.polys[j]; if (q && side.ids.indexOf(q.id) >= 0) traceAll(keep, L.feats[j]); }
+          for (var j = 0; j < snap.polys.length; j++) { var q = snap.polys[j]; if (q && paint.side.ids.indexOf(q.id) >= 0) traceAll(keep, L.feats[j]); }
           ctx.clip(keep, "evenodd");
-          ctx.fillStyle = near.colour; ctx.fillRect(-10, -10, W + 20, H + 20);
+          ctx.fillStyle = paint.seat.colour; ctx.fillRect(-10, -10, W + 20, H + 20);
         } else {
           ctx.fillStyle = pal.paper; ctx.fillRect(-10, -10, W + 20, H + 20);
-          ctx.globalAlpha = 0.36; ctx.fillStyle = D.sides[r[0]][2]; ctx.fillRect(-10, -10, W + 20, H + 20);
+          ctx.globalAlpha = paint.alpha; ctx.fillStyle = paint.wash; ctx.fillRect(-10, -10, W + 20, H + 20);
         }
         ctx.restore();
       }
@@ -11193,6 +11214,23 @@
     wars: function () { return warsAtDate().map(function (r) { return r.name; }); },
     // Whether any war's zones of control were drawn in the last frame, and the day arithmetic, for the checks.
     controlDrawn: function () { return ctlDrawn; },
+    // How the zone at a point is painted at the map's date: its war, its side, and the colour (a wash of the side's
+    // colour, or the map colour of the state that holds it).
+    heldAt: function (ll) {
+      var day = ctlDay(), wars = day === null || !layers.control ? [] : ctlWars(day, false);
+      for (var k = 0; k < wars.length; k++) {
+        var w = wars[k], D = w.data;
+        if (D.kind === "presence") continue;
+        var st = ctlState(w, day), own = WAR_BLOCS[w.key] ? null : warSeats(w, day);
+        for (var i = 0; i < st.rows.length; i++) {
+          var r = D.rows[st.rows[i]], f = ctlFeat(w, r[3]);
+          if (!d3.geoContains(f.geo, ll)) continue;
+          var p = heldPaint(w, r, f, day, own);
+          return { war: w.key, side: D.sides[r[0]][0], wash: !!p.wash, colour: p.wash || p.seat.colour, alpha: p.wash ? p.alpha : 1 };
+        }
+      }
+      return null;
+    },
     controlDay: function () { return ctlDay(); },
     days: { of: dayFromDate, date: dateOfDay, time: timeOfDay, at: dayOfTime },
     changesText: function () { return changesBody.hidden ? null : changesDate.textContent + " | " + changesList.textContent; },
