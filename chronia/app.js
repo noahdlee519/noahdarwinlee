@@ -3,6 +3,30 @@
 
   var $ = function (id) { return document.getElementById(id); };
   var LANG = window.CH_LANG || "en", L10N = window.CH_L || {}, PL = {};
+  // Names in their own language (3 December 2026): lang/places-own.json, in the shape of the places-<code>.json tables,
+  // read before the reader's-language table while the View panel's option is on (see the README's "Names in their own
+  // language"). OWN is the table once fetched; ownOn whether it is read.
+  var OWN_STORE = "chronia-own-names", OWN = null, ownOn = false, ownLoad = null;
+  try { ownOn = localStorage.getItem(OWN_STORE) === "1"; } catch (e) {}
+  // An entry is a name, or a name with the first year it applies ([name, year]): a place's present language may have
+  // come to it long after the map first shows it (Al-Iskandariyya for Alexandria from 640, not under Rome).
+  function ownOf(part, key) {
+    var t = ownOn && OWN ? OWN[part] : null, v = t && Object.prototype.hasOwnProperty.call(t, key) ? t[key] : null;
+    if (v && typeof v !== "string") v = Array.isArray(v) && typeof v[0] === "string" && now >= v[1] ? v[0] : null;
+    return typeof v === "string" ? v : "";
+  }
+  // The first years in the table, in order, and how many of them the map's date has reached: when that count changes,
+  // some names change with it, and what was laid out with the old ones is let go (ownApply).
+  var ownYears = [], ownStage = 0;
+  function ownStageOf(t) { var n = 0; while (n < ownYears.length && ownYears[n] <= t) n++; return n; }
+  function ownYearsOf(tab) {
+    var seen = {}, out = [];
+    ["pol", "q", "city", "div"].forEach(function (part) {
+      var o = tab[part] || {};
+      Object.keys(o).forEach(function (k) { var v = o[k]; if (Array.isArray(v) && typeof v[1] === "number" && !seen[v[1]]) { seen[v[1]] = 1; out.push(v[1]); } });
+    });
+    return out.sort(function (a, b) { return a - b; });
+  }
   var EN = { "@year": "{y}", "@my": "{month} {y}", "@mdy": "{month} {d}, {y}", "{y} BC": "{y} BC", "AD {y}": "AD {y}" };
   function T(s, o) {
     var t = L10N[s];
@@ -779,8 +803,26 @@
     return v ? v.name : catalogue[id][0];
   }
   // "in the Holy Roman Empire", but "in British America": a group named for a place takes no article.
-  function polityNameL(id) { var n = polityName(id); return (PL.pol && PL.pol[n]) || n; }
-  function placeNameL(n, qid) { return (qid && PL.q && PL.q[qid + "|" + n]) || (PL.city && PL.city[n]) || n; }
+  // A people or culture (drawn in italics, with no borders) is never named from the own-language table.
+  function isPeopleId(id) {
+    if (catalogue && catalogue[id] && catalogue[id][4]) return true;
+    var p = current && current.byId ? current.byId.get(id) : null;
+    return !!(p && p.people);
+  }
+  var peopleNames = null;
+  function isPeopleName(n) {
+    if (!catalogue) return false;
+    if (!peopleNames) { peopleNames = new Set(); catalogue.forEach(function (e) { if (e[4]) peopleNames.add(e[0]); }); }
+    return peopleNames.has(n);
+  }
+  // A name in the reader's language alone (R), the own-language name or "" (Own), and the name shown (L): the own
+  // name, then the reader's, then the English. What is sent or stored goes by the English (polityName and the rest).
+  function polityNameR(id) { var n = polityName(id); return (PL.pol && PL.pol[n]) || n; }
+  function polityOwnL(id) { return ownOn && OWN && !isPeopleId(id) ? ownOf("pol", polityName(id)) : ""; }
+  function polityNameL(id) { return polityOwnL(id) || polityNameR(id); }
+  function placeNameR(n, qid) { return (qid && PL.q && PL.q[qid + "|" + n]) || (PL.city && PL.city[n]) || n; }
+  function placeOwnL(n, qid) { return ownOn && OWN ? (qid && ownOf("q", qid + "|" + n)) || ownOf("city", n) : ""; }
+  function placeNameL(n, qid) { return placeOwnL(n, qid) || placeNameR(n, qid); }
   // English names in a sentence take "the" or not as English does: "in Poland" and "held by France", but "in the Holy
   // Roman Empire", "the Duchy of Kraków", "the Seljuks", "the Gambia", "the Gold Coast" (Noah, 27 November 2026: the
   // tooltip said "in the Poland"). One function, nameForm, reads a name's shape and answers two things at once: whether
@@ -878,7 +920,7 @@
   // A state's or people's name as it reads inside a sentence: with "the" (or "The" to begin one) in English where the
   // name takes it, and as it stands in every other language.
   function theNameL(id, first) {
-    if (LANG !== "en" || !catalogue || !catalogue[id]) return polityNameL(id);
+    if (LANG !== "en" || !catalogue || !catalogue[id] || polityOwnL(id)) return polityNameL(id);
     return theName(polityName(id), catalogue[id][4] ? 1 : 0, first);
   }
   function inGroup(id) { return T("in {name}", { name: theNameL(id) }); }
@@ -2480,7 +2522,7 @@
     if (landGeoState.tag !== r.tag) landGeoState = { tag: r.tag, geo: { type: "MultiPolygon", coordinates: r.list.map(function (p) { return p.geo.coordinates; }) } };
     return landGeoState.geo;
   }
-  function divNameL(k, n) { return (PL.div && PL.div[k + "|" + n]) || n; }
+  function divNameL(k, n) { return ownOf("div", k + "|" + n) || (PL.div && PL.div[k + "|" + n]) || n; }
   function lakeNameL(n) { return (PL.lake && PL.lake[n]) || n; }
   function lakesAt() {
     if (!geog) return lakes;
@@ -4407,7 +4449,8 @@
     if (sc) {
       var sp = projectLL(sc.lon, sc.lat);
       placeLL = [sc.lon, sc.lat];
-      if (sp && sp[2] >= 0.25) placeOne(placed, sp, cityFacts(sc).name, k, sc.kind === "capital" ? 0 : sc.kind === "city" ? 1 : 2, false, sc.ref || (sc.city ? { city: sc.city } : null), true);
+      var scName = cityFacts(sc).name;
+      if (sp && sp[2] >= 0.25) placeOne(placed, sp, placeNameL(scName, scName === sc.modern ? sc.qid : null), k, sc.kind === "capital" ? 0 : sc.kind === "city" ? 1 : 2, false, sc.ref || (sc.city ? { city: sc.city } : null), true);
     }
     if (current) {
       var caps = capitalList(current, S);
@@ -4813,10 +4856,11 @@
     return mkBox(o.x + o.nx * d, o.y + o.ny * d, 7 * s, 12.5 * s, Math.atan2(o.ty, o.tx));
   }
   // A side's name in the reader's language: the place names' table for a state, the atlas's own strings for the rest.
-  function sideNameL(n) { return (PL.pol && PL.pol[n]) || T(n); }
+  function sideOwnL(n) { return isPeopleName(n) ? "" : ownOf("pol", n); }
+  function sideNameL(n) { return sideOwnL(n) || (PL.pol && PL.pol[n]) || T(n); }
   // The same inside the hover's sentence, where English wants "held by the Soviet Union" and "presence of the United
   // States", but "held by Hamas" and "held by Russia and its proxies" (Noah, 27 November 2026).
-  function sideInL(n) { return LANG === "en" ? theName(n, 0, false) : sideNameL(n); }
+  function sideInL(n) { return LANG === "en" && !sideOwnL(n) ? theName(n, 0, false) : sideNameL(n); }
   // The war and its file at a point, for the hover's "held by" and the card's Sources.
   function controlAt(ll) {
     var c = controlInfoAt(ll);
@@ -4913,7 +4957,7 @@
         var box = mkBox(got.p[0], got.p[1], got.o.w / 2 + 1.5, got.hh + 1, 0);
         if (!insideView(box) || collides(placed, box)) continue;
         placed.push(box);
-        items.push({ name: row[0], x: got.p[0], y: got.p[1], f: f, sp: sp, lh: lh, lines: got.o.lines, box: box });
+        items.push({ name: row[0], shown: divNameL(reg.key, row[0]), x: got.p[0], y: got.p[1], f: f, sp: sp, lh: lh, lines: got.o.lines, box: box });
       }
     }
     return items;
@@ -4931,7 +4975,7 @@
     for (var k = 0; k < divLayout.items.length; k++) {
       var it = divLayout.items[k];
       placed.push(it.box);
-      placedLabels.push({ name: it.name, x: it.x, y: it.y, size: it.f, kind: "division", box: it.box });
+      placedLabels.push({ name: it.name, shown: it.shown, x: it.x, y: it.y, size: it.f, kind: "division", box: it.box });
       ctx.font = "400 " + it.f.toFixed(1) + "px " + SERIF;
       ctx.letterSpacing = it.sp.toFixed(2) + "px";
       for (var j = 0; j < it.lines.length; j++) {
@@ -4984,7 +5028,7 @@
     var countryIn = selected >= 0 ? theNameL(selected) : country;
     // A division's name takes "the" by the same rule, read more narrowly: "the District of Columbia within the
     // United States", "the Free State of Anhalt within Germany".
-    var nameIn = name && LANG === "en" ? theName(name, 2, false) : nameL;
+    var nameIn = name && LANG === "en" && nameL === name ? theName(name, 2, false) : nameL;
     var text = name ? (country && country !== nameL ? T("You clicked on {name} within {country}.", { name: nameIn, country: countryIn }) : T("You clicked on {name}.", { name: nameIn })) : "";
     var shown = text + "|" + (name ? askYear() + "|" + selected : "");
     if (shown === divShown) return;
@@ -5956,6 +6000,7 @@
     // A card describes one date, so changing the date closes it.
     if (t !== now && (selected >= 0 || selCity) && !card.hidden) closeCard();
     now = t;
+    if (ownOn && OWN && ownYears.length && ownStageOf(now) !== ownStage) ownApply();
     if (!fromRange) rangeActive = false;
     if (isModern(t)) {
       var day = Math.min(dayOfTime(t), modern.toDay);
@@ -7042,6 +7087,13 @@
     if (phoneQuery.matches) layout();
     scheduleRender();
   }
+  // Under an own-language title, the name in the reader's language, in the card's quiet line (nothing when they agree).
+  function cardAlt(shown, reader) {
+    var el = $("card-alt");
+    if (!el) return;
+    el.textContent = shown !== reader ? reader : "";
+    el.hidden = shown === reader;
+  }
   function renderCityCard(click) {
     var c = selCity, f = cityFacts(c), p = cityState(c);
     var datedNow = !!(current && current.dated), byDay = f.modernNow || isMonthly(now);
@@ -7050,6 +7102,7 @@
     var capAt = p ? polityCap(p) : null, isCap = !!(capAt && Math.abs(capAt[1] - c.lon) < 0.05 && Math.abs(capAt[2] - c.lat) < 0.05);
     $("card-kind").textContent = T(isCap ? "Capital" : c.place ? "Place" : c.kind === "town" ? "Town" : "City");
     $("card-name").textContent = placeNameL(f.name, f.name === c.modern ? c.qid : null);
+    cardAlt($("card-name").textContent, placeNameR(f.name, f.name === c.modern ? c.qid : null));
     var facts = $("card-facts");
     facts.textContent = "";
     var addText = function (t) { facts.appendChild(document.createTextNode(t)); };
@@ -7079,8 +7132,9 @@
     var whenYear = modernNow ? dateOfDay(dayOfTime(now))[0] : datedNow ? yearOf(now) : current ? current.year : Math.round(now);
     $("card-kind").textContent = T(e[4] ? "People or culture" : p && p.status > 0 ? STATUS[p.status] : p && p.ruler >= 0 ? "Dependency" : "State");
     // In the reader's language, as the map labels it (Noah, 25 November 2026: the card said "Papal States" in Italian).
-    var nameL = (PL.pol && PL.pol[e[0]]) || e[0];
+    var nameR = (PL.pol && PL.pol[e[0]]) || e[0], nameL = (!e[4] && !(p && p.people) && ownOf("pol", e[0])) || nameR;
     $("card-name").textContent = nameL;
+    cardAlt(nameL, nameR);
     var facts = $("card-facts"), factsAt = ++factsAsk;
     facts.textContent = "";
     // One fact a line, as "Label: value".
@@ -7393,7 +7447,7 @@
         var q = snap.polys[j];
         if (!q || q.claims || seen.has(q.id) || !polityName(q.id)) return;
         seen.add(q.id);
-        out.push({ name: polityNameL(q.id), w: q.label ? q.label[5] : 0 });
+        out.push({ name: polityNameR(q.id), w: q.label ? q.label[5] : 0 });
       });
     });
     return out.sort(function (a, b) { return b.w - a.w; }).slice(0, 10).map(function (x) { return x.name; });
@@ -7888,6 +7942,63 @@
     u.searchParams.delete("lang");
     location.replace(u.href);
   });
+  // Names in their own language: a reading preference kept on the device, not in the address. The table is fetched
+  // the first time it is wanted and kept; the names change in place, without a reload (ownApply).
+  var ownBox = $("own-names");
+  ownBox.checked = ownOn;
+  ownBox.addEventListener("change", function () { setOwn(ownBox.checked); });
+  function ownFetch() {
+    if (!ownLoad) {
+      ownLoad = fetchJSON("lang/places-own.json").then(function (t) {
+        if (!t || typeof t !== "object") throw new Error("places-own.json");
+        OWN = t;
+        ownYears = ownYearsOf(t);
+        return t;
+      });
+      ownLoad.catch(function () { ownLoad = null; });
+    }
+    return ownLoad;
+  }
+  function ownFailed() {
+    var was = ownOn;
+    ownOn = false;
+    ownBox.checked = false;
+    try { localStorage.removeItem(OWN_STORE); } catch (e) {}
+    yearHint(T("The names in their own language could not be loaded."));
+    if (was && ready) ownApply();
+  }
+  function setOwn(on) {
+    try { if (on) localStorage.setItem(OWN_STORE, "1"); else localStorage.removeItem(OWN_STORE); } catch (e) {}
+    if (!on) { if (ownOn) { ownOn = false; ownApply(); } return; }
+    ownFetch().then(function () {
+      if (!ownBox.checked || ownOn) return;
+      ownOn = true;
+      ownApply();
+    }, function () { if (ownBox.checked) ownFailed(); });
+  }
+  // The names shown change: everything laid out or written with the old ones is let go and done again. The names' widths
+  // and sprites are kept by their text, so they stay good; what is kept by a state, a place, or the map's state is not.
+  function ownApply() {
+    ownStage = ownStageOf(now);
+    if (!ready || !current) return;
+    labelCache.clear();
+    labelState.clear();
+    labelFading = [];
+    groundCache.clear();
+    lastGround.clear();
+    divMeasure.clear();
+    divLayout = { key: "", items: [] };
+    divCardKey = "";
+    tip.hidden = true;
+    if (lapse) lapse.name = "";
+    warsState = null;
+    syncWars();
+    changesKey = "";
+    syncChanges();
+    if (!card.hidden) renderCard();
+    if (!searchPanel.hidden && searchInput.value) runSearch();
+    scheduleRender();
+  }
   var menuBtn = $("menu-btn"), ctlsBox = $("ctls");
   function setMenu(open) {
     ctlsBox.classList.toggle("ch-menu-open", open);
@@ -9488,11 +9599,12 @@
       var name = polityNameL(p.id);
       if (!name || !p.label) return;
       var sub = p.ruler >= 0 ? T("held by {name}", { name: theNameL(p.ruler) }) : p.member >= 0 && p.member !== p.id ? inGroup(p.member) : "";
-      out.push({ kind: p.band ? "Band" : p.people ? "People" : "State", name: name, alt2: name !== polityName(p.id) ? polityName(p.id) : "", sub: sub, w: p.label[5], km2: p.label[5], id: p.id, ll: [p.label[0], p.label[1]] });
+      var nameR = polityNameR(p.id);
+      out.push({ kind: p.band ? "Band" : p.people ? "People" : "State", name: name, alt2: name !== polityName(p.id) ? polityName(p.id) : "", alt3: nameR !== name && nameR !== polityName(p.id) ? nameR : "", sub: sub, w: p.label[5], km2: p.label[5], id: p.id, ll: [p.label[0], p.label[1]] });
     });
     if (cities) cityRanked(now).forEach(function (x) {
-      var c = x.c, nm = cityShownName(c, now), nmL = placeNameL(nm, nm === c.name ? c.qid : null);
-      out.push({ kind: x.tier <= 2 ? "City" : "Town", name: nmL, alt: nm !== c.name ? c.name : "", alt2: nmL !== nm ? nm : "", sub: nm !== c.name ? T("now {name}", { name: placeNameL(c.name, c.qid) }) : "", w: x.pop, city: c, tier: x.tier, ll: [c.lon, c.lat] });
+      var c = x.c, nm = cityShownName(c, now), nmL = placeNameL(nm, nm === c.name ? c.qid : null), nmR = placeNameR(nm, nm === c.name ? c.qid : null);
+      out.push({ kind: x.tier <= 2 ? "City" : "Town", name: nmL, alt: nm !== c.name ? c.name : "", alt2: nmL !== nm ? nm : "", alt3: nmR !== nmL && nmR !== nm ? nmR : "", sub: nm !== c.name ? T("now {name}", { name: placeNameL(c.name, c.qid) }) : "", w: x.pop, city: c, tier: x.tier, ll: [c.lon, c.lat] });
     });
     SEAS.forEach(function (sl, k) { out.push({ kind: sl.tier === 1 ? "Ocean" : "Sea", name: sl.name,
  ll: [sl.lon, sl.lat], w: 4 - sl.tier, sea: sl.tier }); });
@@ -9509,9 +9621,9 @@
     return out;
   }
   function searchScore(q, it) {
-    var n = fold(it.name), a = it.alt ? fold(it.alt) : "", a2 = it.alt2 ? fold(it.alt2) : "";
-    if (n === q || a2 === q) return 0;
-    if (n.indexOf(q) === 0 || (a2 && a2.indexOf(q) === 0)) return 1;
+    var n = fold(it.name), a = it.alt ? fold(it.alt) : "", a2 = it.alt2 ? fold(it.alt2) : "", a3 = it.alt3 ? fold(it.alt3) : "";
+    if (n === q || a2 === q || a3 === q) return 0;
+    if (n.indexOf(q) === 0 || (a2 && a2.indexOf(q) === 0) || (a3 && a3.indexOf(q) === 0)) return 1;
     if (a && (a === q || a.indexOf(q) === 0)) return 1.5;
     if ((" " + n).indexOf(" " + q) >= 0) return 2;
     if (a && (" " + a).indexOf(" " + q) >= 0) return 2.5;
@@ -10272,6 +10384,7 @@
   function kindOf(s) { return catalogue[s.id] && catalogue[s.id][4] ? 1 : 0; }
   function verb(s, one, many) { return nameForm(polityName(s.id) || "", kindOf(s)) & MANY ? many : one; }
   function named(s, here, first) {
+    if (polityOwnL(s.id)) return [changeName(s, here)];
     var n = polityName(s.id) || "", t = n ? theName(n, kindOf(s), first) : "", cut = /^the /i.test(t) ? 4 : 0;
     return cut ? [t.slice(0, 4), changeName(s, here, t.slice(4))] : [changeName(s, here, t)];
   }
@@ -11024,9 +11137,11 @@
     layout();
     Promise.all([
       fetchJSON("data/eras.json"), fetchJSON("data/land.json"), fetchJSON("data/cities-dated.json").catch(function () { return null; }),
-      LANG === "en" ? null : fetchJSON("lang/places-" + LANG + ".json").catch(function () { return null; })
+      LANG === "en" ? null : fetchJSON("lang/places-" + LANG + ".json").catch(function () { return null; }),
+      ownOn ? ownFetch().catch(function () { return null; }) : null
     ]).then(function (r) {
       PL = r[3] || {};
+      if (ownOn && !r[4]) ownFailed();
       var idx = r[0];
       catalogue = idx.polities;
       srcKeys = idx.srcKeys || null; srcInfo = idx.sources || null;

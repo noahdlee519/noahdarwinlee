@@ -1,0 +1,11 @@
+# States whose own-language name IS the English name: brief
+
+CHRONIA (a historical atlas) has an option that shows every state under its name in its own language. A first pass has already named the states whose own name differs from the English one. Your table holds the states that pass LEFT OUT. Most were left out because no sure own-language name exists (ancient states, unwritten languages, doubt). But some were left out because the name on the map already IS the state's own name, and those need recording, so that a reader using the atlas in Japanese or German still sees "United Kingdom", "Texas", or "Malta" rather than a translation.
+
+Go through EVERY row and pick out the rows where the English name on the map is, letter for letter, the name the state had in its own principal language:
+- English-language states: England, Scotland (Kingdom of Scotland), the United Kingdom, the United States and its states, territories, and predecessor colonies and republics (Province of New York, Republic of Texas, Vermont Republic), British colonies, dominions, and protectorates under their English official names (Cape Colony, British Raj, Gold Coast, Dominion of Newfoundland), modern countries whose principal language is English (Australia, New Zealand, Jamaica, Nigeria, Ghana, Kenya, India is NOT one: Hindi is its principal language here).
+- States of other languages whose own-language name happens to be spelled exactly as the English name on the map (Malta, Monaco, Portugal, Andorra, Chile, Peru without accent is NOT the same as Perú, so it does not count; Song or Nanyue for Chinese states already written in pinyin; Goryeo, Joseon, Silla).
+
+Do NOT include: Anglo-Saxon kingdoms (Wessex, Mercia), ancient or little-attested states, peoples, regions and "minor states" groupings, anything where the own-language spelling differs at all (a diacritic counts), and anything you are not sure of.
+
+Write `/home/claude/work/own/done/<task>.json`: a JSON array of the keys (column 1, exactly) you picked. Check with a script that it parses and every key is in your input file. Run no git commands and write nothing else. Reply in two lines: how many you picked out of how many rows, and the file's path.
