@@ -12,7 +12,7 @@
     "istat": { "label": "ISTAT, the comuni of Italy (through openpolis’s geojson-italy)", "kind": "official", "url": "https://github.com/openpolis/geojson-italy", "licence": "CC BY 4.0" },
     "pleiades": { "label": "Pleiades", "kind": "dataset", "url": "https://pleiades.stoa.org", "licence": "CC BY 3.0" },
     "awmc": { "label": "Ancient World Mapping Center, regional names", "kind": "dataset", "url": "https://github.com/AWMC/geodata", "licence": "ODbL" },
-    "geoboundaries": { "label": "geoBoundaries, second-level districts (gbOpen)", "kind": "dataset", "url": "https://www.geoboundaries.org", "licence": "CC BY 3.0 IGO (Uzbekistan), ODbL 1.0 (Tajikistan), CC BY-SA 3.0 (Turkmenistan, Kyrgyzstan), CC BY 4.0 (Nigeria, from GRID3; Cameroon), public domain (Benin), ODbL 1.0 (Ethiopia), CC BY 3.0 IGO (Eritrea, Djibouti), CC BY 4.0 (Somalia)" },
+    "geoboundaries": { "label": "geoBoundaries, second-level districts (gbOpen)", "kind": "dataset", "url": "https://www.geoboundaries.org", "licence": "CC BY 3.0 IGO (Uzbekistan), ODbL 1.0 (Tajikistan), CC BY-SA 3.0 (Turkmenistan, Kyrgyzstan), CC BY 4.0 (Nigeria, from GRID3; Cameroon), public domain (Benin), ODbL 1.0 (Ethiopia), CC BY 3.0 IGO (Eritrea, Djibouti), CC BY 4.0 (Somalia), CC BY 3.0 IGO (Senegal, Sierra Leone), CC BY 4.0 (the Gambia, Ivory Coast, Ghana), ODbL 1.0 (Guinea-Bissau), CC BY-SA 2.0 (Togo)" },
     "editors": { "label": "Editors’ discretion", "kind": "editors" }
   },
   "borders": {
@@ -21,6 +21,7 @@
     "hb": { "text": "historical-basemaps, filling land Cliopatria leaves blank", "ids": ["hb"] },
     "member": { "text": "historical-basemaps, drawn by the editors inside a larger state from Cliopatria", "ids": ["hb", "cliopatria", "editors"] },
     "carry": { "text": "historical-basemaps: an extent from its nearest map, carried to these years by the editors", "ids": ["hb", "editors"] },
+    "nations": { "text": "Editors’ discretion: drawn by hand from the histories of each nation", "ids": ["editors"] },
     "extend": { "text": "The shape of the years before, from Cliopatria or historical-basemaps, carried on by the editors", "ids": ["cliopatria", "hb", "editors"] },
     "stage": { "text": "Cliopatria, redrawn year by year by the editors", "ids": ["cliopatria", "editors"] },
     "overlap": { "text": "Land that two shapes from the sources both cover, marked as disputed by the editors", "ids": ["editors"] },
@@ -29,6 +30,7 @@
     "caucasus": { "text": "Natural Earth units, assembled by the editors", "ids": ["ne", "editors"] },
     "centralasia": { "text": "Natural Earth units, with geoBoundaries’ districts for Uzbekistan, Tajikistan, Turkmenistan, and Kyrgyzstan, assembled by the editors", "ids": ["units", "geoboundaries", "editors"] },
     "westafrica": { "text": "Natural Earth units, with geoBoundaries’ districts for Nigeria, Benin, and northern Cameroon, assembled by the editors", "ids": ["units", "geoboundaries", "editors"] },
+    "guinea": { "text": "Natural Earth units, with geoBoundaries’ districts for Senegal, the Gambia, Guinea-Bissau, Sierra Leone, Ivory Coast, Ghana, and Togo, assembled by the editors", "ids": ["units", "geoboundaries", "editors"] },
     "horn": { "text": "geoBoundaries’ zones and districts for Ethiopia, Eritrea, Djibouti, and Somalia, assembled by the editors", "ids": ["geoboundaries", "editors"] },
     "napoleonic": { "text": "Natural Earth and national mapping agencies’ units, assembled by the editors", "ids": ["units", "editors"] },
     "colony": { "text": "Natural Earth units, assembled by the editors", "ids": ["ne", "editors"] },
