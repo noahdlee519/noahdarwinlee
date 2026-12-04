@@ -218,7 +218,10 @@ export function adoptLand({ list, land, clip, endDay, units = [], same = () => f
   for (const [k, lp] of landTiles) {
     const sp = spanTiles.has(k) ? [...spanTiles.get(k).values()] : [];
     let rest;
-    try { rest = sp.length ? clip.difference(lp, ...sp) : clip.union(lp); } catch (e) {
+    // Rounded to about 10 cm first (Noah, 3 December 2026): one tile of northern Benin's land, raw, sent polygon-clipping round
+    // forever in the build of 2 December 2026 (it neither ends nor throws); rounded, it takes 27 ms. The maps are drawn to about
+    // 200 m, so the rounding never shows.
+    try { rest = sp.length ? clip.difference(snapTo(lp, 1e6), ...sp.map((c) => snapTo(c, 1e6))) : clip.union(lp); } catch (e) {
       rest = lp;
       // One span at a time, and, if that fails, with the coordinates rounded to about 10 cm and then
       // 1 m, so that a failed clip doesn't leave the span's land counted as uncovered.

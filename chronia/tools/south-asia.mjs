@@ -276,7 +276,7 @@ export const REGIONS = [
   ["Sindh", SD("Hyderabad,Karachi,Thatta,Badin,Tando Allahyar,Tando Muhammad Khan,Matiari,Jamshoro,Dadu,Nawabshah,Sanghar,Mirpurkhas,Tharparkar,Umerkot,Sukkur,Shikarpur,Jacobabad,Kashmore,Ghotki,Qambar Shahdadkot,Jafarabad"), "MUG; 1739-05-16 SIN; 1783-01-01 TAL; 1843-02-17 RAJ; " + PAK47],
   ["Khairpur", SD("Khairpur,Naushehro Feroze"), "MUG; 1739-05-16 SIN; 1783-01-01 KHA; " + PAK47],
   ["Kalat", BL("Kalat,Khuzdar,Mastung,Awaran,Jhal Magsi,Kachhi,Nasirabad,Kech,Panjgur,Nushki,Chagai"), "KLT; 1947-08-15 KLI; 1948-03-28 PAKIS"],
-  ["Gwadar", BL("Gwadar"), "KLT; 1783-01-01 OMA; 1958-09-08 PAKIS"],
+  ["Gwadar", BL("Gwadar"), "KLT; 1792-01-01 OMA; 1958-09-08 PAKIS"],   // Kalat's, held for its khan by Sultan bin Ahmad from 1783, Muscat's from his accession in 1792
   ["Las Bela", BL("Lasbela"), "LAS; " + PAK47],
   ["Kharan", BL("Kharan"), "KLT; 1884-01-01 KHR; " + PAK47],
   ["Quetta", BL("Quetta"), "SAF; 1709-04-21 HOT; 1738-03-24 AFS; 1747-10-01 DUR; 1758-01-01 KLT; 1883-01-01 RAJ; " + PAK47],

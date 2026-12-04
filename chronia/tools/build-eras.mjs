@@ -16,6 +16,8 @@ import { makeSoften } from "./soften.mjs";
 import { TAGS, tagsJSON } from "./country-tags.mjs";
 import { buildCaucasus, CAUCASUS_FROM, CAUCASUS_TO } from "./caucasus.mjs";
 import { buildCentralAsia, CA_FROM, CA_TO, CA_OFF_KM2, CA_KEEP_KM2, CA_KEEP_THICK_KM } from "./central-asia.mjs";
+import { buildWestAfrica, WA_FROM, WA_TO, WA_OFF_KM2, WA_KEEP_KM2, WA_KEEP_THICK_KM } from "./west-africa.mjs";
+import { buildHorn, HORN_FROM, HORN_TO, HORN_OFF_KM2, HORN_KEEP_KM2, HORN_KEEP_THICK_KM } from "./horn.mjs";
 import { buildAustralia, COLONIES as AUS_COLONIES, AUSTRALIA_FROM, AUSTRALIA_TO, AUSTRALIA_BOX, AUSTRALIA_OLD } from "./australia.mjs";
 import { buildItaly, ITALY_FROM, ITALY_TO, LATIN_LEAGUE, LEAGUE_FROM, LEAGUE_TO } from "./italy-early.mjs";
 import { buildSouthAsia, SA_FROM, SA_TO, SA_OFF_KM2, MARATHA, MARATHA_FROM, MARATHA_TO } from "./south-asia.mjs";
@@ -277,7 +279,7 @@ const PRECISE_EARLY = new Set(["Roman Empire", "Western Roman Empire", "Eastern 
 // in FIRM; every other border before 1886 is dotted. From 1886 CShapes' borders are solid, except the ones in VAGUE,
 // which stayed unsettled, the claims, and the lines drawn by hand (precision 1). A span's precision on the map:
 // 1 approximate, 2 drawn from a source's general outline, 3 drawn exactly.
-const PRECISE_SRC = new Set(["napoleonic", "caucasus", "centralasia", "colony", "australia", "acq", "nrcan", "small", "dispute", "redraw"]);
+const PRECISE_SRC = new Set(["napoleonic", "caucasus", "centralasia", "westafrica", "horn", "colony", "australia", "acq", "nrcan", "small", "dispute", "redraw"]);
 const precisionOf = (s) => {
   if (APPROX.has(s.name) || s.first <= (APPROX_EARLY.get(s.name) ?? -Infinity)) return Math.min(1, s.b ?? 2);
   // The frontiers of antiquity held by garrisons and walls or fixed by treaty (PRECISE_EARLY): solid between two such states.
@@ -322,7 +324,7 @@ const FIRM = [
 const NEJD = ["Emirate of Nejd", "Emirate of Jabal Shammar", "Sultanate of Nejd", "Kingdom of Hejaz and Nejd", "Saudi Arabia"];
 const VAGUE = [
   [NEJD, ["North Yemen", "Yemen", "Aden Protectorate", "South Yemen"], "1886-01-01", "2000-06-11"], // Jeddah (12 June 2000)
-  [NEJD, ["Oman"], "1886-01-01", "1990-03-20"], // the agreement of 21 March 1990
+  [NEJD, ["Sultanate of Muscat and Oman", "Oman"], "1886-01-01", "1990-03-20"], // the agreement of 21 March 1990
   [NEJD, ["Trucial States", "United Arab Emirates"], "1886-01-01", "1974-08-20"], // Jeddah (21 August 1974)
   [NEJD, ["Qatar"], "1886-01-01", "1965-12-03"], // the agreement of 4 December 1965
   [["Ethiopian Empire", "Ethiopia"], ["Italian Somaliland", "Somalia"], "1886-01-01", CS_TO], // never settled
@@ -1446,6 +1448,8 @@ const REGIMES = {
 };
 const REGIME_WIKI = { "United Kingdom": "United Kingdom of Great Britain and Ireland", "Kingdom of Denmark": "Denmark", "Netherlands": "Netherlands" };
 const EUROPE = [-12, 35, 32, 72], AMERICAS = [-170, -60, -30, 75], NEW_ENGLAND = [-90, 24, -60, 50], INDIA = [60, 0, 100, 36], GUIANA = [-62, 0, -50, 10], CARIBBEAN = [-90, 9, -59, 24];
+// Zanzibar under Oman's rulers of the day: the Yarubids to 1743, Oman's imams to 1791, the Sultanate of Muscat and Oman to the split of 1856.
+const omani = (src, from, opts = {}) => [[src, "Zanzibar", from, 1743, { ...opts, ruler: "Yarubid dynasty" }], [src, "Zanzibar", 1744, 1791, { ...opts, ruler: "Oman" }], [src, "Zanzibar", 1792, 1855, { ...opts, ruler: "Sultanate of Muscat and Oman" }]];
 const NAME_FIX = [
   // Africa, 1500 to 1885 (the audit of 23 November 2026, "claude/chronia-africa-audit.md" in the project; LEDGER "1500–1885 | Africa").
   // The western Cape is a piece of the Dutch colonial umbrella carried to 1870 as "Dutch East Indies" beside the British colony (British
@@ -1901,12 +1905,12 @@ const NAME_FIX = [
   ["French Africa", "French Algeria", 1830, 1885, { box: [-2.5, 28, 9.5, 37.5] }],
   ["Senegal (FR)", "French Senegal", 1659, 1885, { ruler: "@france", wiki: "History of Senegal" }],
   ["Gold Coast (GB)", "British Gold Coast", 1400, 1885, { ruler: "@britain" }],
-  ["Sultinate of Zanzibar", "Zanzibar", 1400, 1855, { ruler: "Sultanate of Oman" }],
+  ...omani("Sultinate of Zanzibar", 1400),
   ["Sultinate of Zanzibar", "Sultanate of Zanzibar", 1856, 1885, { ruler: "" }],
-  ["Omani Slave Coast", "Zanzibar", 1400, 1855, { ruler: "Sultanate of Oman" }],
+  ...omani("Omani Slave Coast", 1400),
   ["Omani Slave Coast", "Sultanate of Zanzibar", 1856, 1885, { ruler: "" }],
   ["Zanzibar", "Swahili city-states", 1742, 1805, { ruler: "", wiki: "Swahili Coast" }],
-  ["Zanzibar", "Zanzibar", 1698, 1855, { ruler: "Sultanate of Oman", wiki: "Omani Empire" }],
+  ...omani("Zanzibar", 1698, { wiki: "Omani Empire" }),
   ["Zanzibar", "Sultanate of Zanzibar", 1856, 1885, { ruler: "" }],
   ["Tukular Caliphate", "Toucouleur Empire", 1400, 1885],
   ["Natalia Republic", "Colony of Natal", 1843, 1885, { ruler: "@britain" }],
@@ -2082,6 +2086,11 @@ const NAME_FIX = [
   ["British Colonial Empire", "", 1870, 1885, { drop: 1, box: [43, 11.5, 55, 20] }],
   ["Ottoman Empire", "", 1794, 1853, { drop: 1, box: [49, 23, 52, 25] }],
   ["Sultanate of Oman", "Yarubid dynasty", 1650, 1743, { wiki: "Yarubid dynasty" }],
+  // Oman under the Al Bu Said (Noah, 2 December 2026; LEDGER "1744–1970 | Oman and Gwadar"): Oman under its imams from 1744, and from
+  // Sultan bin Ahmad's accession in 1792, when Gwadar came with him, one Sultanate of Muscat and Oman with Gwadar (south-asia.mjs) to
+  // the name of 9 August 1970 (CS_NAMES), not a "Sultanate of Oman" beside a Gwadar of its own.
+  ["Sultanate of Oman", "Oman", 1744, 1791, { wiki: "Oman" }],
+  ["Sultanate of Oman", "Sultanate of Muscat and Oman", 1792, 1860, { wiki: "Muscat and Oman" }],
   ["Ghana Empire", "", 1, 792, { drop: 1 }],
   ["Kingdom of Kush", "", 347, 1199, { drop: 1 }],
   ["Aksum", "", 450, 949, { drop: 1 }],
@@ -3206,6 +3215,53 @@ const centralAsia = (list) => {
   console.log("centralasia: " + spans.length + " spans on " + C.zones + " zones in " + C.rows + " rows, " + cuts + " cuts, " + dropped + " spans dropped whole, " + shorn + " spans cleared of pieces on its land, " + quiet + " source spans left with no name beside the table's, " + hosted + " pieces of larger states unlabelled, " + Math.round((Date.now() - t0) / 1000) + " s");
   return list.concat(cutSpans);
 };
+// The Central Sudan and the Bight of Benin, 1445 to 1885, from its own table (tools/west-africa.mjs; Noah, 2 December 2026), as Central
+// Asia's is.
+const westAfrica = (list) => {
+  const zonesPath = resolve(here, "west-africa-zones.json");
+  if (!existsSync(zonesPath)) { console.log("westafrica: no tools/west-africa-zones.json, so West Africa keeps its source shapes"); return list; }
+  const t0 = Date.now();
+  const topo = JSON.parse(readFileSync(zonesPath, "utf8"));
+  const notes = [];
+  const C = buildWestAfrica({ topo, client, rewind, polysOf, log: (m) => notes.push(m) });
+  notes.forEach((m) => console.log("westafrica: " + m));
+  const { list: cut, mb, dropped, cuts, shorn } = maskOut(list, C.mask, WA_FROM, WA_TO, { offKm2: WA_OFF_KM2, keepKm2: WA_KEEP_KM2, keepThickKm: WA_KEEP_THICK_KM });
+  list = cut;
+  const spans = C.spans.map(({ host, from, to, ...s }) => withBox({ ...s, src: "westafrica", host }));
+  let hosted = 0;
+  for (const t of spans) {
+    if (!t.host || t.noLabel) continue;
+    const size = cellSum(t.cells);
+    if (list.some((s) => s.name === t.name && s.first <= t.last && t.first <= s.last && cellSum(s.cells || cellsOf(s.polys)) > size)) { t.noLabel = true; hosted++; }
+  }
+  spans.forEach((t) => { delete t.host; if (!t.dayFrom) delete t.dayFrom; if (!t.dayTo) delete t.dayTo; });
+  const { cutSpans, quiet } = tableJoin(list, spans, WA_FROM, WA_TO, mb);
+  console.log("westafrica: " + spans.length + " spans on " + C.zones + " zones in " + C.rows + " rows, " + cuts + " cuts, " + dropped + " spans dropped whole, " + shorn + " spans cleared of pieces on its land, " + quiet + " source spans left with no name beside the table's, " + hosted + " pieces of larger states unlabelled, " + Math.round((Date.now() - t0) / 1000) + " s");
+  return list.concat(cutSpans);
+};
+// The Horn of Africa, 1445 to 1885, from its own table (tools/horn.mjs; Noah, 2 December 2026).
+const horn = (list) => {
+  const zonesPath = resolve(here, "horn-zones.json");
+  if (!existsSync(zonesPath)) { console.log("horn: no tools/horn-zones.json, so the Horn keeps its source shapes"); return list; }
+  const t0 = Date.now();
+  const topo = JSON.parse(readFileSync(zonesPath, "utf8"));
+  const notes = [];
+  const C = buildHorn({ topo, client, rewind, polysOf, log: (m) => notes.push(m) });
+  notes.forEach((m) => console.log("horn: " + m));
+  const { list: cut, mb, dropped, cuts, shorn } = maskOut(list, C.mask, HORN_FROM, HORN_TO, { offKm2: HORN_OFF_KM2, keepKm2: HORN_KEEP_KM2, keepThickKm: HORN_KEEP_THICK_KM });
+  list = cut;
+  const spans = C.spans.map(({ host, from, to, ...s }) => withBox({ ...s, src: "horn", host }));
+  let hosted = 0;
+  for (const t of spans) {
+    if (!t.host || t.noLabel) continue;
+    const size = cellSum(t.cells);
+    if (list.some((s) => s.name === t.name && s.first <= t.last && t.first <= s.last && cellSum(s.cells || cellsOf(s.polys)) > size)) { t.noLabel = true; hosted++; }
+  }
+  spans.forEach((t) => { delete t.host; if (!t.dayFrom) delete t.dayFrom; if (!t.dayTo) delete t.dayTo; });
+  const { cutSpans, quiet } = tableJoin(list, spans, HORN_FROM, HORN_TO, mb);
+  console.log("horn: " + spans.length + " spans on " + C.zones + " zones in " + C.rows + " rows, " + cuts + " cuts, " + dropped + " spans dropped whole, " + shorn + " spans cleared of pieces on its land, " + quiet + " source spans left with no name beside the table's, " + hosted + " pieces of larger states unlabelled, " + Math.round((Date.now() - t0) / 1000) + " s");
+  return list.concat(cutSpans);
+};
 
 // Europe from 476 (`tools/medieval.mjs`; Anatolia's east, the Levant, and the Caucasus from 962): its spans replace every
 // other span on the land the table covers in those years, as the Napoleonic table's do. A table span that shares its name with a larger span the sources draw outside the frame in the
@@ -3966,7 +4022,7 @@ function peopleCarry(list, cfg) {
 }
 const nativeCarry = (list) => peopleCarry(list, { region: AMERICAS, inRegion: inAmericas, first: NATIVE_CARRY[0], maps: NATIVE_MAPS, blankets: BLANKETS, notYet: NOT_YET, label: "the Americas'" });
 const africaCarry = (list) => peopleCarry(list, { region: AFRICA_BOX, inRegion: inAfrica, first: AFRICA_FROM, maps: AFRICA_MAPS, blankets: /^$/, notYet: /^$/, label: "Africa's", recast: AFRICA_RECAST, skip: (name, box) => name === "Sotho" && box[3] > 0 });
-dated = fillSmallGaps(resolveOverlaps(australia(centralAsia(caucasus(napoleonic(medieval(africaCarry(nativeCarry(britishAmerica(canada(northAmerica(southAsia(colonies(redraw1886(italy(stages(dated))))))))))))))), "from " + DATED_FROM + " to " + DATED_TO));
+dated = fillSmallGaps(resolveOverlaps(australia(horn(westAfrica(centralAsia(caucasus(napoleonic(medieval(africaCarry(nativeCarry(britishAmerica(canada(northAmerica(southAsia(colonies(redraw1886(italy(stages(dated))))))))))))))))), "from " + DATED_FROM + " to " + DATED_TO));
 const NE_ADMIN = { "Aland": "Finland", "Bosnia and Herzegovina": "Bosnia-Herzegovina", "Democratic Republic of the Congo": "DR Congo", "Republic of the Congo": "Congo", "Guinea Bissau": "Guinea-Bissau", "Hong Kong S.A.R.": "Hong Kong", "Macau S.A.R": "Macau", "The Bahamas": "Bahamas", "United Republic of Tanzania": "Tanzania", "United States of America": "United States", "S. Sudan": "South Sudan", "Ivory Coast": "Côte d'Ivoire" };
 {
   const detailPath = provincesPath.replace(/provinces\.json$/, "provinces-detail.json");
@@ -4070,7 +4126,7 @@ function snapTo1886(list) {
   };
   const owners = [];
   for (const s of list) {
-    if (s.claims || s.people || s.small || s.last < SNAP_FROM || s.src === "napoleonic" || s.src === "caucasus" || s.src === "centralasia" || s.src === "australia") continue;
+    if (s.claims || s.people || s.small || s.last < SNAP_FROM || s.src === "napoleonic" || s.src === "caucasus" || s.src === "centralasia" || s.src === "westafrica" || s.src === "horn" || s.src === "australia") continue;
     const got = gainOf(s);
     let gain = got.gain;
     if (!gain.length) continue;
@@ -4103,7 +4159,7 @@ function snapTo1886(list) {
     for (const j of order) {
       const t = list[j];
       if (t.box[0] > g.box[2]) break;
-      if (mine.has(t) || t.src === "napoleonic" || t.src === "caucasus" || t.src === "centralasia" || t.src === "australia" || t.last < g.first || g.last < t.first || !boxHit(t.box, g.box)) continue;
+      if (mine.has(t) || t.src === "napoleonic" || t.src === "caucasus" || t.src === "centralasia" || t.src === "westafrica" || t.src === "horn" || t.src === "australia" || t.last < g.first || g.last < t.first || !boxHit(t.box, g.box)) continue;
       const near = g.gain.filter((q) => boxHit(boxOf([q]), t.box));
       if (!near.length) continue;
       const nb = boxOf(near), local = clipRect(snapOf(t), [nb[0] - 0.05, nb[1] - 0.05, nb[2] + 0.05, nb[3] + 0.05]);
@@ -4172,7 +4228,7 @@ const BACKDATE = [
   ["German New Guinea", 1885, "German Empire", 1], ["British Somaliland", 1885, "United Kingdom", 1], ["Bechuanaland", 1885, "United Kingdom", 2],
   ["British Bechuanaland", 1885, "United Kingdom", 1], ["Spanish West Africa", 1885, "Kingdom of Spain", 2], ["Eritrea", 1885, "Kingdom of Italy", 1],
   ["Oil Rivers Protectorate", 1885, "United Kingdom", 2], ["French Congo", 1885, "French Third Republic", 1], ["Gabon", 1885, "French Third Republic", 1], ["Tunisia", 1881, "French Third Republic", 2],
-  ["Cambodia", 1871, "French Third Republic", 1], ["Oman", 1861, "", 0, ["Sultanate of Oman"]],
+  ["Cambodia", 1871, "French Third Republic", 1], ["Sultanate of Muscat and Oman", 1861, "", 0, ["Sultanate of Oman"], undefined, ["Oman"]],
   ["Emirate of Nejd", 1871, "", 0, ["Emirate of Nejd"]], ["Emirate of Afghanistan", 1881, "", 0, ["Emirate of Afghanistan"]]
 ];
 const backdate = (list) => {
@@ -4181,9 +4237,10 @@ const backdate = (list) => {
   const m = JSON.parse(readFileSync(mPath, "utf8")), hi = JSON.parse(readFileSync(hPath, "utf8")).hi, names = JSON.parse(readFileSync(resolve(out, "eras.json"), "utf8")).polities.map((p) => (Array.isArray(p) ? p[0] : p.n));
   const geoms = client.feature(hi, hi.objects.p).features;
   let made = 0, cut = 0;
-  for (const [name, first, ruler, status, replaces = [], giveTo] of BACKDATE) {
+  // A seventh item names the state's other names on 1 January 1886 in the build before (Oman, until CS_NAMES named it Muscat and Oman).
+  for (const [name, first, ruler, status, replaces = [], giveTo, was = []] of BACKDATE) {
     const polys = [];
-    m.rows.forEach((r, i) => { if (names[r[0]] === name && r[2] <= 0 && (r[3] >= 0 || r[3] === -1) && geoms[i].geometry) polys.push(...rewind(polysOf(geoms[i].geometry))); });
+    m.rows.forEach((r, i) => { if ((names[r[0]] === name || was.includes(names[r[0]])) && r[2] <= 0 && (r[3] >= 0 || r[3] === -1) && geoms[i].geometry) polys.push(...rewind(polysOf(geoms[i].geometry))); });
     if (!polys.length) { console.log("backdate: no " + name + " on 1 January 1886"); continue; }
     const shape = rewind(clip.union(...polys.map((q) => [q]))), sm = { first, last: DATED_TO, polys: shape, box: boxOf(shape) };
     const given = [];
@@ -4925,7 +4982,7 @@ for (let n = 0; n < CHUNK_STARTS.length; n++) {
     const geo = spans.map((s, i) => {
       const g = client.feature(hi, hi.objects.p.geometries[i]).geometry;
       return { i, first: s.first, last: s.last, names: [s.name0 || s.name].concat(s.also || []), polys: !g ? [] : g.type === "Polygon" ? [g.coordinates] : g.coordinates,
-        fixFrom: s.dayFrom && s.dayFrom[0] === s.first ? s.dayFrom[1] : undefined, fixTo: s.dayTo && s.dayTo[0] === s.last ? s.dayTo[1] : undefined, quiet: s.src === "napoleonic" || s.src === "caucasus" || s.src === "centralasia" };
+        fixFrom: s.dayFrom && s.dayFrom[0] === s.first ? s.dayFrom[1] : undefined, fixTo: s.dayTo && s.dayTo[0] === s.last ? s.dayTo[1] : undefined, quiet: s.src === "napoleonic" || s.src === "caucasus" || s.src === "centralasia" || s.src === "westafrica" || s.src === "horn" };
     });
     const res = dateChanges(geo, JSON.parse(readFileSync(daysPath)).changes, clip, (m) => console.log(m));
     dayRows = geo.filter((s) => s.dayFrom !== undefined || s.dayTo !== undefined).map((s) => [s.i, s.dayFrom ?? null, s.dayTo ?? null]);
@@ -5004,6 +5061,7 @@ const datedChanges = [...new Set(dated.map((s) => s.first).concat(dated.filter((
 
 const CS_STATUS = { independent: 0, colony: 1, protectorate: 2, mandate: 3, occupied: 4, dependency: 5, disputed: 6 };
 const CS_NAMES = {
+  "Oman": [["1886-01-01", "Sultanate of Muscat and Oman"], ["1970-08-09", "Oman"]],   // Qaboos's proclamation of 9 August 1970
   "United States of America": [["1886-01-01", "United States"]],
   "Russia (Soviet Union)": [["1886-01-01", "Russian Empire"], ["1917-11-07", "Soviet Russia"], ["1922-12-30", "Soviet Union"], ["1991-12-26", "Russia"]],
   "Turkey (Ottoman Empire)": [["1886-01-01", "Ottoman Empire"], ["1923-10-29", "Turkey"]],
