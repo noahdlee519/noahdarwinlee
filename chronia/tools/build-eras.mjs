@@ -17,6 +17,7 @@ import { TAGS, tagsJSON } from "./country-tags.mjs";
 import { buildCaucasus, CAUCASUS_FROM, CAUCASUS_TO } from "./caucasus.mjs";
 import { buildCentralAsia, CA_FROM, CA_TO, CA_OFF_KM2, CA_KEEP_KM2, CA_KEEP_THICK_KM } from "./central-asia.mjs";
 import { buildWestAfrica, WA_FROM, WA_TO, WA_OFF_KM2, WA_KEEP_KM2, WA_KEEP_THICK_KM } from "./west-africa.mjs";
+import { buildGuinea, GU_FROM, GU_TO, GU_OFF_KM2, GU_KEEP_KM2, GU_KEEP_THICK_KM } from "./guinea.mjs";
 import { buildHorn, HORN_FROM, HORN_TO, HORN_OFF_KM2, HORN_KEEP_KM2, HORN_KEEP_THICK_KM } from "./horn.mjs";
 import { buildAustralia, COLONIES as AUS_COLONIES, AUSTRALIA_FROM, AUSTRALIA_TO, AUSTRALIA_BOX, AUSTRALIA_OLD } from "./australia.mjs";
 import { buildItaly, ITALY_FROM, ITALY_TO, LATIN_LEAGUE, LEAGUE_FROM, LEAGUE_TO } from "./italy-early.mjs";
@@ -279,7 +280,7 @@ const PRECISE_EARLY = new Set(["Roman Empire", "Western Roman Empire", "Eastern 
 // in FIRM; every other border before 1886 is dotted. From 1886 CShapes' borders are solid, except the ones in VAGUE,
 // which stayed unsettled, the claims, and the lines drawn by hand (precision 1). A span's precision on the map:
 // 1 approximate, 2 drawn from a source's general outline, 3 drawn exactly.
-const PRECISE_SRC = new Set(["napoleonic", "caucasus", "centralasia", "westafrica", "horn", "colony", "australia", "acq", "nrcan", "small", "dispute", "redraw"]);
+const PRECISE_SRC = new Set(["napoleonic", "caucasus", "centralasia", "westafrica", "guinea", "horn", "colony", "australia", "acq", "nrcan", "small", "dispute", "redraw"]);
 const precisionOf = (s) => {
   if (APPROX.has(s.name) || s.first <= (APPROX_EARLY.get(s.name) ?? -Infinity)) return Math.min(1, s.b ?? 2);
   // The frontiers of antiquity held by garrisons and walls or fixed by treaty (PRECISE_EARLY): solid between two such states.
@@ -3239,6 +3240,31 @@ const westAfrica = (list) => {
   console.log("westafrica: " + spans.length + " spans on " + C.zones + " zones in " + C.rows + " rows, " + cuts + " cuts, " + dropped + " spans dropped whole, " + shorn + " spans cleared of pieces on its land, " + quiet + " source spans left with no name beside the table's, " + hosted + " pieces of larger states unlabelled, " + Math.round((Date.now() - t0) / 1000) + " s");
   return list.concat(cutSpans);
 };
+// Senegambia, the Upper Guinea coast, the Niger bend, the Volta basin, and the Gold and Slave Coasts, 1445 to 1885, from their own table
+// (tools/guinea.mjs; Noah, 4 December 2026), as the Central Sudan's is. It runs after westAfrica, so the Songhai Empire's piece in
+// Niger is still left unlabelled beside the source's larger Songhai in Mali, which this step then replaces with its own.
+const guinea = (list) => {
+  const zonesPath = resolve(here, "guinea-zones.json");
+  if (!existsSync(zonesPath)) { console.log("guinea: no tools/guinea-zones.json, so Senegambia, the Niger bend, and the Guinea coast keep their source shapes"); return list; }
+  const t0 = Date.now();
+  const topo = JSON.parse(readFileSync(zonesPath, "utf8"));
+  const notes = [];
+  const C = buildGuinea({ topo, client, rewind, polysOf, log: (m) => notes.push(m) });
+  notes.forEach((m) => console.log("guinea: " + m));
+  const { list: cut, mb, dropped, cuts, shorn } = maskOut(list, C.mask, GU_FROM, GU_TO, { offKm2: GU_OFF_KM2, keepKm2: GU_KEEP_KM2, keepThickKm: GU_KEEP_THICK_KM });
+  list = cut;
+  const spans = C.spans.map(({ host, from, to, ...s }) => withBox({ ...s, src: "guinea", host }));
+  let hosted = 0;
+  for (const t of spans) {
+    if (!t.host || t.noLabel) continue;
+    const size = cellSum(t.cells);
+    if (list.some((s) => s.name === t.name && s.first <= t.last && t.first <= s.last && cellSum(s.cells || cellsOf(s.polys)) > size)) { t.noLabel = true; hosted++; }
+  }
+  spans.forEach((t) => { delete t.host; if (!t.dayFrom) delete t.dayFrom; if (!t.dayTo) delete t.dayTo; });
+  const { cutSpans, quiet } = tableJoin(list, spans, GU_FROM, GU_TO, mb);
+  console.log("guinea: " + spans.length + " spans on " + C.zones + " zones in " + C.rows + " rows, " + cuts + " cuts, " + dropped + " spans dropped whole, " + shorn + " spans cleared of pieces on its land, " + quiet + " source spans left with no name beside the table's, " + hosted + " pieces of larger states unlabelled, " + Math.round((Date.now() - t0) / 1000) + " s");
+  return list.concat(cutSpans);
+};
 // The Horn of Africa, 1445 to 1885, from its own table (tools/horn.mjs; Noah, 2 December 2026).
 const horn = (list) => {
   const zonesPath = resolve(here, "horn-zones.json");
@@ -4022,7 +4048,7 @@ function peopleCarry(list, cfg) {
 }
 const nativeCarry = (list) => peopleCarry(list, { region: AMERICAS, inRegion: inAmericas, first: NATIVE_CARRY[0], maps: NATIVE_MAPS, blankets: BLANKETS, notYet: NOT_YET, label: "the Americas'" });
 const africaCarry = (list) => peopleCarry(list, { region: AFRICA_BOX, inRegion: inAfrica, first: AFRICA_FROM, maps: AFRICA_MAPS, blankets: /^$/, notYet: /^$/, label: "Africa's", recast: AFRICA_RECAST, skip: (name, box) => name === "Sotho" && box[3] > 0 });
-dated = fillSmallGaps(resolveOverlaps(australia(horn(westAfrica(centralAsia(caucasus(napoleonic(medieval(africaCarry(nativeCarry(britishAmerica(canada(northAmerica(southAsia(colonies(redraw1886(italy(stages(dated))))))))))))))))), "from " + DATED_FROM + " to " + DATED_TO));
+dated = fillSmallGaps(resolveOverlaps(australia(horn(guinea(westAfrica(centralAsia(caucasus(napoleonic(medieval(africaCarry(nativeCarry(britishAmerica(canada(northAmerica(southAsia(colonies(redraw1886(italy(stages(dated)))))))))))))))))), "from " + DATED_FROM + " to " + DATED_TO));
 const NE_ADMIN = { "Aland": "Finland", "Bosnia and Herzegovina": "Bosnia-Herzegovina", "Democratic Republic of the Congo": "DR Congo", "Republic of the Congo": "Congo", "Guinea Bissau": "Guinea-Bissau", "Hong Kong S.A.R.": "Hong Kong", "Macau S.A.R": "Macau", "The Bahamas": "Bahamas", "United Republic of Tanzania": "Tanzania", "United States of America": "United States", "S. Sudan": "South Sudan", "Ivory Coast": "Côte d'Ivoire" };
 {
   const detailPath = provincesPath.replace(/provinces\.json$/, "provinces-detail.json");
@@ -4126,7 +4152,7 @@ function snapTo1886(list) {
   };
   const owners = [];
   for (const s of list) {
-    if (s.claims || s.people || s.small || s.last < SNAP_FROM || s.src === "napoleonic" || s.src === "caucasus" || s.src === "centralasia" || s.src === "westafrica" || s.src === "horn" || s.src === "australia") continue;
+    if (s.claims || s.people || s.small || s.last < SNAP_FROM || s.src === "napoleonic" || s.src === "caucasus" || s.src === "centralasia" || s.src === "westafrica" || s.src === "guinea" || s.src === "horn" || s.src === "australia") continue;
     const got = gainOf(s);
     let gain = got.gain;
     if (!gain.length) continue;
@@ -4159,7 +4185,7 @@ function snapTo1886(list) {
     for (const j of order) {
       const t = list[j];
       if (t.box[0] > g.box[2]) break;
-      if (mine.has(t) || t.src === "napoleonic" || t.src === "caucasus" || t.src === "centralasia" || t.src === "westafrica" || t.src === "horn" || t.src === "australia" || t.last < g.first || g.last < t.first || !boxHit(t.box, g.box)) continue;
+      if (mine.has(t) || t.src === "napoleonic" || t.src === "caucasus" || t.src === "centralasia" || t.src === "westafrica" || t.src === "guinea" || t.src === "horn" || t.src === "australia" || t.last < g.first || g.last < t.first || !boxHit(t.box, g.box)) continue;
       const near = g.gain.filter((q) => boxHit(boxOf([q]), t.box));
       if (!near.length) continue;
       const nb = boxOf(near), local = clipRect(snapOf(t), [nb[0] - 0.05, nb[1] - 0.05, nb[2] + 0.05, nb[3] + 0.05]);
@@ -4982,7 +5008,7 @@ for (let n = 0; n < CHUNK_STARTS.length; n++) {
     const geo = spans.map((s, i) => {
       const g = client.feature(hi, hi.objects.p.geometries[i]).geometry;
       return { i, first: s.first, last: s.last, names: [s.name0 || s.name].concat(s.also || []), polys: !g ? [] : g.type === "Polygon" ? [g.coordinates] : g.coordinates,
-        fixFrom: s.dayFrom && s.dayFrom[0] === s.first ? s.dayFrom[1] : undefined, fixTo: s.dayTo && s.dayTo[0] === s.last ? s.dayTo[1] : undefined, quiet: s.src === "napoleonic" || s.src === "caucasus" || s.src === "centralasia" || s.src === "westafrica" || s.src === "horn" };
+        fixFrom: s.dayFrom && s.dayFrom[0] === s.first ? s.dayFrom[1] : undefined, fixTo: s.dayTo && s.dayTo[0] === s.last ? s.dayTo[1] : undefined, quiet: s.src === "napoleonic" || s.src === "caucasus" || s.src === "centralasia" || s.src === "westafrica" || s.src === "guinea" || s.src === "horn" };
     });
     const res = dateChanges(geo, JSON.parse(readFileSync(daysPath)).changes, clip, (m) => console.log(m));
     dayRows = geo.filter((s) => s.dayFrom !== undefined || s.dayTo !== undefined).map((s) => [s.i, s.dayFrom ?? null, s.dayTo ?? null]);
