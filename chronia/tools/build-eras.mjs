@@ -7,6 +7,7 @@ import { adoptLand, adoptIslands } from "./adopt-land.mjs";
 import { dateChanges, DAYS_FROM } from "./dated-days.mjs";
 import { applyWW2 } from "./ww2-borders.mjs";
 import { buildColonies, NATIVE_KEEP, BRITISH_AMERICA, COLONIES_TO } from "./na-colonies.mjs";
+import * as NA_TABLE from "./na-nations.mjs";
 import { buildNapoleonic, NAPOLEONIC_FROM, NAPOLEONIC_TO } from "./napoleonic.mjs";
 import { europeFromCShapes, CSE_HOLDER } from "./cshapes-europe.mjs";
 import { healNodes } from "./heal-nodes.mjs";
@@ -45,13 +46,38 @@ const checkSrc = (list, where) => {
   const bad = list.filter((s) => !(s.cs ? "cs" : s.bsrc || s.src) || !SOURCES.borders[s.cs ? "cs" : s.bsrc || s.src]);
   if (bad.length) throw new Error("sources: " + bad.length + " spans " + where + " with no src, or one not in tools/sources.json: " + [...new Set(bad.map((s) => s.name + " [" + (s.src || "none") + "]"))].slice(0, 40).join("; "));
 };
+// A fast build of North America alone (CHRONIA_NA="1445-1830" and CHRONIA_OUT=<a folder of its own>), to see the colonies and the Native
+// nations in minutes rather than the five hours of a full build: only the sources' shapes whose box meets NA_BOX (North America and
+// Greenland), only the maps and Cliopatria's rows from 1400 (NA_DATED_FROM, the last map before the years watched), none of the tables
+// of other regions, and nothing from 1886; it writes the dated files, a short eras.json (the files and the polities' names), and
+// land.json to its own folder (never to data/), and stops. tools/na-frame.mjs measures what it writes. Unset, as in a full build,
+// nothing below reads NA_ONLY but to test it, so the full build's output is the same.
+const NA_ONLY = (() => {
+  const v = process.env.CHRONIA_NA;
+  if (!v) return null;
+  const m = /^(\d{4})-(\d{4})$/.exec(v);
+  if (!m) throw new Error("CHRONIA_NA must be two years, such as 1445-1830");
+  if (!process.env.CHRONIA_OUT) throw new Error("CHRONIA_NA needs CHRONIA_OUT, a folder of its own to write to");
+  const dir = resolve(process.env.CHRONIA_OUT);
+  if (dir === resolve(here, "../data")) throw new Error("CHRONIA_NA writes to a folder of its own, not to data/");
+  return { from: +m[1], to: +m[2], out: dir };
+})();
+const NA_BOX = [-180, 14, -10, 85], NA_DATED_FROM = 1400;
+const naKeep = (g) => {
+  if (!NA_ONLY || !g) return true;
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  const walk = (c) => { if (typeof c[0] === "number") { if (c[0] < x0) x0 = c[0]; if (c[0] > x1) x1 = c[0]; if (c[1] < y0) y0 = c[1]; if (c[1] > y1) y1 = c[1]; } else c.forEach(walk); };
+  walk(g.coordinates);
+  return x1 >= NA_BOX[0] && x0 <= NA_BOX[2] && y1 >= NA_BOX[1] && y0 <= NA_BOX[3];
+};
+const naStep = (f) => (NA_ONLY ? (list) => list : f);
 const modules = resolve(process.argv[2] || "node_modules");
 const source = resolve(process.argv[3] || "historical-basemaps/geojson");
 const provincesPath = resolve(process.argv[4] || resolve(here, "../../uchronia/data/provinces.json"));
 const cshapesPath = resolve(process.argv[5] || "cshapes_2_gw.topojson");
 const clioPath = resolve(process.argv[6] || "cliopatria.geojson");
 const nePath = resolve(process.argv[7] || "ne_10m_admin_1_states_provinces.geojson");
-const out = resolve(here, "../data");
+const out = NA_ONLY ? NA_ONLY.out : resolve(here, "../data");
 const require = createRequire(resolve(modules, "x.js"));
 const server = require("topojson-server");
 const client = require("topojson-client");
@@ -61,7 +87,7 @@ const clip = require("polygon-clipping");
 const turfBuf = (() => { const m = require("@turf/buffer"); return m.default || m.buffer || m; })();
 
 const FIRST = -3400;
-const DATED_FROM = -3400, DATED_TO = 1885, CHUNK = 100;
+const DATED_FROM = NA_ONLY ? NA_DATED_FROM : -3400, DATED_TO = 1885, CHUNK = 100;
 // The dated files are a century each to 1500, where the map changes little, and shorter after it, where the spans crowd (half a
 // century to 1800, thirty years after), so a date's first map downloads less (CHUNK_FROM). Each file's detailed lines are in a
 // file beside it ("1800-hi.json"), which the page fetches after its first map, drawn from the simplified lines.
@@ -382,7 +408,7 @@ const yearOf = (file) => {
   const m = /^world_(bc)?(\d+)\.geojson$/.exec(file);
   return m ? (m[1] ? -+m[2] : +m[2]) : null;
 };
-const files = readdirSync(source).map((f) => ({ f, y: yearOf(f) })).filter((x) => x.y !== null && x.y >= FIRST && x.y < +CS_FROM.slice(0, 4)).sort((a, b) => a.y - b.y);
+const files = readdirSync(source).map((f) => ({ f, y: yearOf(f) })).filter((x) => x.y !== null && x.y >= (NA_ONLY ? DATED_FROM : FIRST) && x.y < +CS_FROM.slice(0, 4)).sort((a, b) => a.y - b.y);
 if (!files.length) throw new Error("no world_*.geojson files in " + source);
 
 const lineageOf = new Map();
@@ -529,7 +555,7 @@ const readHb = (f, y) => {
   const unnamed = [];
   for (const feat of geo.features) {
     const p = feat.properties || {};
-    if (!feat.geometry) continue;
+    if (!feat.geometry || !naKeep(feat.geometry)) continue;
     let name = (p.NAME || "").trim();
     if (!name) { unnamed.push(feat.geometry); continue; }
     name = renamed(name, y);
@@ -1246,7 +1272,7 @@ const clioWiki = (name, raw) => {
   return raw && !/^[a-z]+\.wikipedia/.test(raw) ? raw : name;
 };
 
-const clioRaw = existsSync(clioPath) ? JSON.parse(readFileSync(clioPath, "utf8")).features.filter((f) => f.geometry && f.properties.ToYear >= DATED_FROM) : null;
+const clioRaw = existsSync(clioPath) ? JSON.parse(readFileSync(clioPath, "utf8")).features.filter((f) => f.geometry && f.properties.ToYear >= DATED_FROM && naKeep(f.geometry)) : null;
 if (!clioRaw) throw new Error("Cliopatria not found: " + clioPath);
 const CLIO_REDATE = [
   ["Roman Empire", 117, 126, [[117, 117]]], ["Roman Empire", 127, 153, [[118, 153]]], ["Parthian Empire", 117, 126, [[117, 117]]], ["Parthian Empire", 127, 153, [[118, 153]]], ["Kingdom of Osroene", 127, 160, [[118, 160]]],
@@ -2745,6 +2771,7 @@ const cellAt = (p) => Math.max(0, Math.min(RG / 2 - 1, Math.floor((90 - p[1]) * 
     // the same units share one shape.
     const soften = makeSoften({ clip, turfBuf, landFeats: neAll }), softened = new Map();
     for (const [name, first, last, wiki, specs, o = {}] of EARLY) {
+      if (last < DATED_FROM) continue;
       const key = JSON.stringify(specs);
       if (!softened.has(key)) softened.set(key, rewind(soften(earlyShape(specs), key)));
       const polys = softened.get(key);
@@ -2758,6 +2785,7 @@ const cellAt = (p) => Math.max(0, Math.min(RG / 2 - 1, Math.floor((90 - p[1]) * 
     }
     const bcSnaps = hbSnaps.map((s, k) => ({ s, k })).filter(({ s }) => s.y <= 500);
     for (const [name, first, last] of PEOPLE_CARRY) {
+      if (last < DATED_FROM) continue;
       const gap = (y) => (y < first ? first - y : y > last ? y - last : 0);
       const src = hbSnaps.filter((t) => t.feats.some((f) => f.properties.name === name)).sort((a, b) => gap(a.y) - gap(b.y))[0];
       if (!src) { console.log("carry: no " + name + " on any map"); continue; }
@@ -2774,6 +2802,7 @@ const cellAt = (p) => Math.max(0, Math.min(RG / 2 - 1, Math.floor((90 - p[1]) * 
       }
     }
     for (const [name, first, last, ruler, as] of EXTEND) {
+      if (last < DATED_FROM) continue;
       const bases = clioOnly.concat(fills, extra).filter((c) => (c.name === name || c.extendOf === name) && c.last === first - 1);
       if (!bases.length) console.log("extend: no " + name + " in " + (first - 1));
       for (const base of bases) { extra.push(withBox({ ...base, name: as || base.name, extendOf: name, wiki: as ? as : base.wiki, first, last, ruler, status: ruler ? 5 : 0, people: 0, src: "extend" })); made.extend++; }
@@ -4020,9 +4049,107 @@ function peopleCarry(list, cfg) {
   console.log(label + " peoples carried forward: " + carried.length + " spans, " + out + " left out as displaced, " + wetCount + " pieces left out as water so far; " + blankets.length + " spans of the blankets to " + left.length + " beside them");
   return rest.concat(left, carried);
 }
-const nativeCarry = (list) => peopleCarry(list, { region: AMERICAS, inRegion: inAmericas, first: NATIVE_CARRY[0], maps: NATIVE_MAPS, blankets: BLANKETS, notYet: NOT_YET, label: "the Americas'" });
+// The Native nations of North America north of Mexico from 1445 (tools/na-nations.mjs). Every people of the sources whose land lies in the
+// region is taken out from 1445 (the maps of 1492 to 1800 drew them under different names and shapes, so they changed at every join), and
+// the table's nations and the base's are drawn instead, each under one name: the table's in its order, each giving way to the colonies and
+// states and to the nations before it; then the base's, each one shape from 1445 to 1885, giving way to the same and to the table's in
+// their years. A nation gives way to a nation's whole shape, not to what the colonies leave of it, so the land a colony takes from a
+// nation is never handed to its neighbour. The sources' Iroquois (historical-basemaps' maps of 1530 to 1715, a state) join Cliopatria's
+// Haudenosaunee, one confederacy under one name, and their Comanche give way to the table's. A nation drawn as part of another (the
+// Tuscarora in New York, the Haudenosaunee's sixth nation from 1722) takes its land out of that one. Greenland is the Inuit's to 1720 and
+// Danish Greenland's, the whole island, from 1721 (Hans Egede's mission at Godthåb), under Denmark-Norway and from 1814 Denmark; every other
+// span loses the island from 1445.
+const NATION_STATES = /^(Iroquois|Haudenosaunee|Comanche)$/;
+const naNations = (list) => {
+  const t0 = Date.now();
+  const snapOf = (y) => (nativeSnaps.find((s) => s.y === y) || { feats: [] }).feats;
+  const hb = (y, name) => { const f = snapOf(y).find((x) => x.properties.name === name); return f ? rewind(polysOf(f.geometry)) : null; };
+  const clioShape = (name, y) => { const ss = list.filter((s) => s.name === name && !s.people && s.src === "clio" && s.first <= y && y <= s.last); return ss.length ? rewind(ss.length === 1 ? ss[0].polys : unionSafe(ss[0].polys, ss.slice(1).map((s) => s.polys))) : null; };
+  const grl = smallPolys[SMALL.findIndex((s) => s.name === "Greenland")], grlBox = boxOf(grl);
+  const missing = [];
+  const env = { clip, rewind, hb, clio: clioShape, ne: (a3) => (a3 === "GRL" ? grl : null), missing: (p) => missing.push(JSON.stringify(p)) };
+  const table = NA_TABLE.tableSpans(env);
+  const middleOf = (polys) => { let best = null, a = -1; for (const p of polys) { const k = polyKm2(p); if (k > a) { a = k; best = p; } } if (!best) return null; const b = boxOf([best]); return [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2]; };
+  const { base, unnamed } = NA_TABLE.baseNations({ clip, rewind, km2: km2Of, feats: (y) => snapOf(y).filter((f) => f.properties.name).map((f) => {
+    const polys = rewind(polysOf(f.geometry)), b = boxOf(polys);
+    return { name: f.properties.name, polys, people: polys.length > 0 && isPeople(f.properties.name, f.properties.ruler, y, [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2]) };
+  }) });
+  // The sources' peoples (and their Iroquois and Comanche) in the region, from 1445; what they held before stays.
+  const inNA = (s) => { const c = middleOf(s.polys); return !!c && NA_TABLE.inRegion(c); };
+  const replaced = (s) => s.last >= NA_TABLE.NATIONS_FROM && (s.people || (NATION_STATES.test(s.name) && s.src !== "clio")) && inNA(s);
+  const iroquois = [];
+  let removed = 0;
+  list = list.flatMap((s) => {
+    if (!replaced(s)) return [s];
+    removed++;
+    if (!s.people && /^(Iroquois|Haudenosaunee)$/.test(s.name)) iroquois.push(s);
+    return s.first < NA_TABLE.NATIONS_FROM ? [{ ...s, last: NA_TABLE.NATIONS_FROM - 1 }] : [];
+  });
+  const edits = [];
+  // The sources' Iroquois join Cliopatria's Haudenosaunee in the years both are drawn.
+  const hau = list.filter((s) => s.name === "Haudenosaunee" && !s.people);
+  for (const s of iroquois) for (const h of hau) if (h.first <= s.last && s.first <= h.last) edits.push({ base: h, first: Math.max(h.first, s.first, NA_TABLE.NATIONS_FROM), last: Math.min(h.last, s.last), polys: s.polys, add: true });
+  // Greenland: every span but the nations' loses it from 1445; the sources' Danish Greenland is drawn again below, whole.
+  list = list.filter((s) => !(s.name === "Danish Greenland" && boxHit(s.box || (s.box = boxOf(s.polys)), grlBox)));
+  for (const s of list) if (s.last >= NA_TABLE.NATIONS_FROM && boxHit(s.box || (s.box = boxOf(s.polys)), grlBox) && !s.claims) edits.push({ base: s, first: Math.max(s.first, NA_TABLE.NATIONS_FROM), last: s.last, polys: grl, add: false });
+  // The peoples of the sources whose land lies mostly in Mexico lose what they have north of today's border, which the nations hold.
+  const B = NA_TABLE.MEXICO_BORDER, north = rewind([[[[-180, 85], [-10, 85], [-10, B[B.length - 1][1]], ...B.slice().reverse(), [-180, B[0][1]], [-180, 85]]]]);
+  let crossing = 0;
+  for (const s of list) if (s.people && s.last >= NA_TABLE.NATIONS_FROM && (s.box || (s.box = boxOf(s.polys)))[3] > 25.9 && boxHit(s.box, [-118, 25.9, -97, 33]) && !inNA(s)) { crossing++; edits.push({ base: s, first: Math.max(s.first, NA_TABLE.NATIONS_FROM), last: s.last, polys: north, add: false }); }
+  // A nation drawn as part of another takes its land out of that one.
+  for (const n of table) if (n.part) for (const h of list) if (h.name === n.part && !h.people && h.first <= n.last && n.first <= h.last) edits.push({ base: h, first: Math.max(h.first, n.first), last: Math.min(h.last, n.last), polys: n.polys, add: false });
+  list = reshape(list, edits, false).map((s) => (s.box ? s : withBox(s)));
+  const greenland = [[1721, 1813, "Denmark-Norway"], [1814, DATED_TO, "Kingdom of Denmark"]].map(([first, last, ruler]) => withBox({ name: "Danish Greenland", ruler, part: "", people: 0, b: 3, status: 1, first, last, polys: grl, wiki: "Colonial Greenland", src: "small", small: true }));
+  list = list.concat(greenland);
+  // The colonies and states the nations give way to.
+  let n = 0;
+  const shapeNo = new Map(), noOf = (polys) => { if (!shapeNo.has(polys)) shapeNo.set(polys, n++); return shapeNo.get(polys); };
+  const wrap = (f) => ({ uid: noOf(f.polys), name: f.name, first: f.first, last: f.last, polys: f.polys, box: f.box || boxOf(f.polys), cells: f.cells && f.cells.size !== undefined ? f.cells : cellsOf(f.polys) });
+  const NA_REGION_BOX = [NA_TABLE.REGION_BOX[0], NA_TABLE.REGION_BOX[1] - 2, NA_TABLE.REGION_BOX[2], NA_TABLE.REGION_BOX[3]];
+  const states = list.filter((s) => !s.people && s.last >= NA_TABLE.NATIONS_FROM && s.polys.length && boxHit(s.box, NA_REGION_BOX)).map(wrap);
+  const before = [], out = [];
+  let pieces = 0;
+  const place = (nat, first, last, src) => {
+    const polys = nat.polys, whole = km2Of(polys), width = widthOf(polys), box = boxOf(polys), cells = cellsOf(polys);
+    const wide = cells.size && cells.size <= SMALL_CELLS ? dilate(cells) : cells;
+    const near = (c) => c.last >= first && c.first <= last && boxHit(c.box, box) && (!wide.size || !c.cells.size || meets(wide, c.cells));
+    const cands = states.filter((c) => near(c) && c.name !== nat.name && c.name !== nat.part).concat(before.filter(near));
+    for (const r of cutOver(polys, box, first, last, cands)) {
+      // What a colony leaves of a nation is kept down to the builder's slivers (SLIVER_KM2 and SLIVER_WIDTH_KM), not the fill's larger
+      // pieces (keepRemnant): a small nation the colonies have half taken keeps the rest of its land.
+      const kept = r.polys.filter((q) => !wetPiece(q) && (polyKm2(q) >= 0.6 * whole || (polyKm2(q) >= Math.min(SLIVER_KM2, 0.3 * whole) && (2 * polyKm2(q)) / ringKm(q[0]) >= Math.min(SLIVER_WIDTH_KM, 0.6 * width))));
+      if (!kept.length) continue;
+      pieces++;
+      out.push(withBox({ name: nat.name, ruler: "", part: nat.part || "", people: nat.state ? 0 : 1, b: 1, status: 0, wiki: nat.wiki || wikiFor(nat.name, 1600), src, nameSrc: "editors", first: r.first, last: r.last, polys: kept }));
+    }
+    before.push(wrap({ name: nat.name, first, last, polys }));
+  };
+  for (const t of table) place(t, t.first, t.last, t.hand ? NA_HAND_SRC : "carry");
+  for (const b of base) place(b, NA_TABLE.NATIONS_FROM, DATED_TO, "carry");
+  // A nation drawn as a state joins the source's state of its name in the years both are drawn (the Haudenosaunee's land in New York
+  // from 1763, which Cliopatria leaves out), so it is one state with one label.
+  const joins = [];
+  const own = out.filter((x) => {
+    if (x.people) return true;
+    const hosts = list.filter((h) => h.name === x.name && !h.people && h.first <= x.last && x.first <= h.last);
+    if (!hosts.length) return true;
+    for (const h of hosts) joins.push({ base: h, first: Math.max(h.first, x.first), last: Math.min(h.last, x.last), polys: x.polys, add: true });
+    const covered = (y) => hosts.some((h) => h.first <= y && y <= h.last);
+    for (let y = x.first; y <= x.last; y++) if (!covered(y)) return true;
+    return false;
+  });
+  if (joins.length) list = reshape(list, joins, false).map((s) => (s.box ? s : withBox(s)));
+  console.log("nations: " + removed + " spans of the sources' peoples in North America taken out from " + NA_TABLE.NATIONS_FROM + ", " + iroquois.length + " of their Iroquois joined to the Haudenosaunee, " + crossing + " of Mexico's peoples cut at the border, " + joins.length + " pieces of the table joined to the states of their name; " + table.length + " spans of the table and " + base.length + " nations of the base drawn, in " + pieces + " spans" + (missing.length ? "; source shapes not found: " + missing.join(", ") : "") + (unnamed.length ? "; with no one name, left out: " + unnamed.join(", ") : "") + ", " + Math.round((Date.now() - t0) / 1000) + " s");
+  return list.concat(own);
+};
+// Lines drawn by hand are the editors' (sources.json's "nations", if it has it).
+const NA_HAND_SRC = SOURCES.borders.nations ? "nations" : "carry";
+// The peoples of the sources are not carried into North America north of Mexico, which the nations' table draws (naNations).
+const nativeCarry = (list) => peopleCarry(list, { region: AMERICAS, inRegion: inAmericas, first: NATIVE_CARRY[0], maps: NATIVE_MAPS, blankets: BLANKETS, notYet: NOT_YET, label: "the Americas'", skip: (name, box) => NA_TABLE.inRegion([(box[0] + box[2]) / 2, (box[1] + box[3]) / 2]) });
 const africaCarry = (list) => peopleCarry(list, { region: AFRICA_BOX, inRegion: inAfrica, first: AFRICA_FROM, maps: AFRICA_MAPS, blankets: /^$/, notYet: /^$/, label: "Africa's", recast: AFRICA_RECAST, skip: (name, box) => name === "Sotho" && box[3] > 0 });
-dated = fillSmallGaps(resolveOverlaps(australia(horn(westAfrica(centralAsia(caucasus(napoleonic(medieval(africaCarry(nativeCarry(britishAmerica(canada(northAmerica(southAsia(colonies(redraw1886(italy(stages(dated))))))))))))))))), "from " + DATED_FROM + " to " + DATED_TO));
+// In a fast build of North America (NA_ONLY) the tables of other regions are left out (naStep), and so is the carrying of the Americas'
+// peoples, which reaches North America no more (it gives way to the nations) and took most of a fast build's time in Mexico.
+dated = fillSmallGaps(resolveOverlaps(naStep(australia)(naStep(horn)(naStep(westAfrica)(naStep(centralAsia)(naStep(caucasus)(naStep(napoleonic)(naStep(medieval)(naStep(africaCarry)(naStep(nativeCarry)(naNations(britishAmerica(canada(northAmerica(naStep(southAsia)(colonies(naStep(redraw1886)(naStep(italy)(naStep(stages)(dated)))))))))))))))))), "from " + DATED_FROM + " to " + DATED_TO));
 const NE_ADMIN = { "Aland": "Finland", "Bosnia and Herzegovina": "Bosnia-Herzegovina", "Democratic Republic of the Congo": "DR Congo", "Republic of the Congo": "Congo", "Guinea Bissau": "Guinea-Bissau", "Hong Kong S.A.R.": "Hong Kong", "Macau S.A.R": "Macau", "The Bahamas": "Bahamas", "United Republic of Tanzania": "Tanzania", "United States of America": "United States", "S. Sudan": "South Sudan", "Ivory Coast": "Côte d'Ivoire" };
 {
   const detailPath = provincesPath.replace(/provinces\.json$/, "provinces-detail.json");
@@ -4837,7 +4964,7 @@ const africa1885 = (list) => {
 // Eupen and Malmedy: the German Empire's land of 1885, in the table, inside CShapes' Belgium of 1886 (see the seam below). Taken
 // before any step moves land there.
 let EUPEN = null;
-{
+if (!NA_ONLY) {
   const topo = JSON.parse(readFileSync(cshapesPath, "utf8")), obj = Object.values(topo.objects)[0];
   const g0 = obj.geometries.find((x) => String(x.properties.gwcode) === "211" && x.properties.start === "1886-01-01");
   if (!g0) throw new Error("Eupen: no CShapes shape of Belgium of 1886");
@@ -4856,7 +4983,7 @@ let EUPEN = null;
 // to 1918) in Serbia. MEMEL is historical-basemaps' German Empire of 1900 north of the Neman, inside CShapes' Russia of 1886;
 // NORTH_BANK is CShapes' Serbia of 1886 north of Natural Earth's lines of the Sava and the Danube.
 let MEMEL = null, NORTH_BANK = null;
-{
+if (!NA_ONLY) {
   const topo = JSON.parse(readFileSync(cshapesPath, "utf8")), obj = Object.values(topo.objects)[0];
   const at1886 = (gw) => { const g = obj.geometries.find((x) => String(x.properties.gwcode) === gw && x.properties.start === "1886-01-01"); if (!g) throw new Error("CShapes: no shape of " + gw + " of 1886"); return rewind(polysOf(client.feature(topo, g).geometry)); };
   const boxPoly = (b) => [[[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]], [b[0], b[1]]]];
@@ -4881,7 +5008,7 @@ let MEMEL = null, NORTH_BANK = null;
 // The borders between Europe's states from 1816 to 1885, where CShapes-Europe and the map disagree (tools/cshapes-europe.mjs).
 // The dataset is read from cshapes-europe/CShapes-Europe.geojson in the working folder. A span whose land it changed keeps its
 // own source for its name and dates, and is credited to the dataset for its borders (bsrc "cse").
-{
+if (!NA_ONLY) {
   const csePath = resolve("cshapes-europe/CShapes-Europe.geojson");
   if (!existsSync(csePath)) console.log("cshapes-europe: no " + csePath + ", so Europe from 1816 to 1885 keeps its own borders");
   else dated = europeFromCShapes(dated, JSON.parse(readFileSync(csePath, "utf8")).features, { clip, tryClip, rewind, polyKm2, boxOf, boxHit, withBox, log: console.log })
@@ -4894,7 +5021,7 @@ let MEMEL = null, NORTH_BANK = null;
 // Eupen and Malmedy, Germany's until the Treaty of Versailles came into force on 10 January 1920; the table has them German, so
 // the land Belgium's shape takes from the German Empire's spans of 1885 (EUPEN) is left out of it here, and given back to
 // Germany from 1886 (CS_MOVE).
-{
+if (!NA_ONLY) {
   const topo = JSON.parse(readFileSync(cshapesPath, "utf8")), obj = Object.values(topo.objects)[0];
   const first = (gw) => { const g = obj.geometries.find((x) => String(x.properties.gwcode) === gw && x.properties.start === "1886-01-01"); if (!g) throw new Error("seam of 1886: no CShapes shape of " + gw); return rewind(polysOf(client.feature(topo, g).geometry)); };
   const be = first("211");
@@ -5057,6 +5184,14 @@ for (let n = 0; n < CHUNK_STARTS.length; n++) {
   for (const ch of datedChunks) delete ch.spans;
 }
 console.log("dated files written, " + Math.round(process.memoryUsage().rss / 1e6) + " MB in use, " + Math.round(process.uptime()) + " s");
+// A fast build of North America stops here, with what tools/na-frame.mjs reads: the dated files, their list and the polities' names
+// (as the full eras.json gives them), and the land the page tests a point against.
+if (NA_ONLY) {
+  writeFileSync(resolve(out, "eras.json"), JSON.stringify({ first: DATED_FROM, na: [NA_ONLY.from, NA_ONLY.to], dated: { from: DATED_FROM, to: DATED_TO, chunks: datedChunks.map((c) => [c.from, c.file]) }, polities: catalogue.map((e) => [e.n]) }));
+  copyFileSync(resolve(here, "../data/land.json"), resolve(out, "land.json"));
+  console.log("North America alone: written to " + out + ", " + Math.round(process.uptime()) + " s");
+  process.exit(0);
+}
 const datedChanges = [...new Set(dated.map((s) => s.first).concat(dated.filter((s) => s.last < DATED_TO).map((s) => s.last + 1)))].filter((y) => y >= DATED_FROM && y <= DATED_TO).sort((a, b) => a - b);
 
 const CS_STATUS = { independent: 0, colony: 1, protectorate: 2, mandate: 3, occupied: 4, dependency: 5, disputed: 6 };

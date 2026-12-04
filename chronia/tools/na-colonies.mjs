@@ -1,9 +1,11 @@
 // North America's colonies from 1564 to 1821, for the dated maps: British America colony by colony (one colour, the colonies inside it parted by
 // fine broken lines), New Netherland and New Sweden until they were taken, New France, Acadia, and Louisiana, and the Spanish borderlands (Florida,
-// New Mexico, Texas, and California). The extents follow the atlas convention Noah chose on 29 October 2026 (MAPMAKING.md): the British colonies run
-// from the coast to the Appalachian divide (the line of the Proclamation of 1763); New France and Louisiana cover the lands they settled and
-// garrisoned along the St. Lawrence, the Great Lakes, and the Mississippi; the Spanish provinces start at their founding; and the Native nations
-// keep the rest. Every year is the state of things on 1 July, as elsewhere in the builder. Lines drawn by hand (precision 1) are dotted on the map.
+// New Mexico, Texas, and California). The extents follow the atlas convention Noah chose on 29 October 2026, as amended on 4 December 2026
+// (MAPMAKING.md): a British colony holds the land its settlers had reached, county by county, inside its bounds of the time, which run at most to
+// the Appalachian divide (the line of the Proclamation of 1763); New France and Louisiana cover the lands they settled and garrisoned along the
+// St. Lawrence, the Great Lakes, and the Mississippi; the Spanish provinces start at their founding; and the Native nations keep the rest. Every
+// year is the state of things on 1 July, as elsewhere in the builder. Lines drawn by hand or on counties (precision 1) are dotted on the map.
+import { readFileSync } from "node:fs";
 
 export const COLONIES_FROM = 1564, COLONIES_TO = 1821, CANADA_MASK_TO = 1783;
 // Native nations the sources draw as states, which keep their land outside the colonies.
@@ -59,6 +61,24 @@ const PLAISANCE = [[-55.95, 46.55], [-55.95, 47.75], [-53.9, 47.75], [-53.82, 47
 const ENGLAND = [[1648, "Kingdom of England"], [1659, "Commonwealth of England"], [1706, "Kingdom of England"], [1800, "Kingdom of Great Britain"]];
 const FRANCE = [[1791, "Kingdom of France"], [1795, "French First Republic"], [1799, "French Directory"], [1804, "French Consulate"]];
 const CROWNS = { eng: ENGLAND, fra: FRANCE, spa: [[1885, "Kingdom of Spain"]], nl: [[1794, "Dutch Republic"]], swe: [[1720, "Swedish Empire"]] };
+
+// The settled land: each of today's counties with the year lasting colonial settlement reached it (`na-settled.json`, with Natural Earth's
+// outlines in `na-settled-shapes.json`; both written by `na-settled.mjs`). A county not listed was not settled by 1783.
+const SETTLED = JSON.parse(readFileSync(new URL("./na-settled.json", import.meta.url), "utf8")).years;
+const SETTLED_SHAPES = JSON.parse(readFileSync(new URL("./na-settled-shapes.json", import.meta.url), "utf8"));
+// The year each state's English colony was founded, by the state's FIPS code: within thirty years of it (`FIRST_DECADES`) a county joins its
+// colony in its own year, since the first plantations are the story; after that it joins at the next year ending in 0 or 5, so a county settled
+// in 1736 joins in 1740, which keeps a colony to about one shape in five years and keeps a county off the map until its settlers surely stood there
+// (the counties' rule: in doubt, the later). New York, New Jersey, and Delaware count from the English conquest of 1664, so the Dutch and Swedish
+// years before it are exact too; Vermont, West Virginia, Kentucky, and Tennessee, settled from older colonies, have no first decades of their own.
+const FOUNDED = { "51": 1607, "25": 1630, "33": 1623, "23": 1630, "09": 1636, "44": 1636, "24": 1634, "36": 1664, "34": 1664, "10": 1664,
+  "37": 1663, "45": 1670, "42": 1681, "13": 1733 };
+const FIRST_DECADES = 30;
+const joinYear = (fips, y) => { const f = FOUNDED[fips.slice(2, 4)]; return f && y < f + FIRST_DECADES ? y : Math.ceil(y / 5) * 5; };
+// Pieces of a colony's land under 25 km², and holes under that, are the slivers left where a county is cut by a hand-drawn line or where the
+// counties' outlines miss the states' by a few metres; the smallest real islands of settlement (Nantucket, the independent cities) are larger,
+// or touch a county settled as early.
+const SPECK_KM2 = 25;
 
 export function buildColonies(env) {
   const { neAll, clip, tryClip, rewind, polysOf, subtract, km2Of, turfBuf, rivers } = env;
@@ -203,7 +223,8 @@ export function buildColonies(env) {
   add("West Florida", "West Florida", "eng", true, 1, [[1763, 1763, S.westFlorida(31.0)], [1764, 1779, S.westFlorida(32.47)], [1780, 1780, S.floridaWest]]);
   // The Northwest, south of the Great Lakes, was the Province of Quebec's under the Quebec Act; it joins the province's land drawn in `canada`.
   // The Dutch and the Swedes.
-  add("New Netherland", "New Netherland", "nl", false, 1, [[1614, 1637, U(S.hudson, NJ)], [1638, 1654, U(S.hudson, D(NJ, S.newSwedenNJ))], [1655, 1664, U(S.hudson, NJ, S.newSweden)], [1674, 1674, U(S.newYork, NJ, DE, S.newSwedenPA)]]);
+  // New Sweden surrendered to Stuyvesant on 15 September 1655, so it is New Netherland's from 1656.
+  add("New Netherland", "New Netherland", "nl", false, 1, [[1614, 1637, U(S.hudson, NJ)], [1638, 1655, U(S.hudson, D(NJ, S.newSwedenNJ))], [1656, 1664, U(S.hudson, NJ, S.newSweden)], [1674, 1674, U(S.newYork, NJ, DE, S.newSwedenPA)]]);
   add("New Sweden", "New Sweden", "swe", false, 1, [[1638, 1655, S.newSweden]]);
   // France.
   add("Acadia", "Acadia", "fra", false, 1, [[1605, 1654, S.acadia], [1671, 1710, S.acadia]]);
@@ -225,15 +246,59 @@ export function buildColonies(env) {
   // Land two crowns claimed: Acadia's mainland and Maine east of the Penobscot between the Treaty of Utrecht and the fall of Quebec, and the Ohio
   // Country from the forts of 1753 and 1754 to Fort Duquesne's fall in November 1758.
   add("Disputed land", "", null, false, 1, [[1711, 1759, U(NB, S.maineEast)], [1754, 1758, S.ohioCountry]], { status: 6, claims: ["Kingdom of France", "Kingdom of Great Britain"] });
-  // The United States from 1777 (independence was declared on 4 July 1776) to the Treaty of Paris, in the thirteen colonies' land, and the Vermont
-  // Republic from January 1777, which the builder's `northAmerica` carries on from 1784 to 1790.
-  const thirteen = U(...T.filter((t) => t.thirteen).map((t) => { const s = t.stages.find((g) => g[0] <= 1776 && 1776 <= g[1]); return s ? s[2] : []; }));
-  add("United States", "United States", null, false, 1, [[1777, 1783, D(thirteen, VT)]], { status: 0 });
-  add("Vermont Republic", "Vermont Republic", null, false, 2, [[1777, 1783, VT]], { status: 0 });
+  // The bounds the table gives each colony, before settlement fills them: the outer limit of its land in those years.
+  const bounds = T.flatMap((t) => t.stages.map(([first, last, polys]) => ({ name: t.name, first, last, polys })));
+
+  // The settled land inside the bounds. Each stage of a colony that grows is cut into the years its land changes: its bounds and the counties
+  // settled by then (`grow`), so the land of a colony's first years is whole counties on the coast (James City alone, 367 km², is Virginia's in
+  // 1607), never a strip. A colony with no settled county yet takes the county of its first post (`seed`) until settlers come.
+  const boxOf = (polys) => { const b = [Infinity, Infinity, -Infinity, -Infinity]; for (const poly of polys) for (const p of poly[0]) { b[0] = Math.min(b[0], p[0]); b[1] = Math.min(b[1], p[1]); b[2] = Math.max(b[2], p[0]); b[3] = Math.max(b[3], p[1]); } return b; };
+  const hits = (a, b) => a[0] <= b[2] && b[0] <= a[2] && a[1] <= b[3] && b[1] <= a[3];
+  const counties = Object.entries(SETTLED).map(([fips, v]) => { const polys = rewind(SETTLED_SHAPES[fips]); return { fips, join: joinYear(fips, Array.isArray(v) ? v[0] : v), polys, box: boxOf(polys) }; });
+  const clean = (polys) => polys.map((poly) => [poly[0], ...poly.slice(1).filter((r) => km2Of([[r]]) >= SPECK_KM2)]).filter((poly) => km2Of([poly]) >= SPECK_KM2);
+  const grow = (bound, first, last, seed) => {
+    const bb = boxOf(bound), mine = counties.filter((c) => hits(c.box, bb));
+    const years = [first, ...new Set(mine.map((c) => c.join).filter((y) => y > first && y <= last).sort((a, b) => a - b))];
+    const out = [];
+    let taken = new Set(), settled = [], prev = -1;
+    for (const y of years) {
+      const add = mine.filter((c) => c.join <= y && !taken.has(c.fips));
+      if (!add.length && out.length) continue;
+      add.forEach((c) => taken.add(c.fips));
+      settled = U(settled, ...add.map((c) => c.polys));
+      let land = clean(I(bound, settled));
+      if (!land.length && seed && !taken.has(seed)) { const c = counties.find((x) => x.fips === seed); taken.add(seed); settled = U(settled, c.polys); land = clean(I(bound, settled)); }
+      if (!land.length) throw new Error("colonies: no settled land in " + first + "–" + last + " by " + y);
+      const km2 = km2Of(land);
+      if (out.length && Math.abs(km2 - prev) < 1) continue;
+      if (out.length) out[out.length - 1][1] = y - 1;
+      out.push([y, last, land, km2 < 0.99 * km2Of(bound) ? 1 : null]);
+      prev = km2;
+    }
+    return out;
+  };
+  // The British colonies of the Atlantic coast, and the Dutch and Swedish colonies whose settlers' land passed to them.
+  const GROWS = new Set(["Virginia", "Plymouth Colony", "Massachusetts Bay Colony", "Province of Massachusetts Bay", "Province of Maine", "Province of New Hampshire",
+    "Dominion of New England", "Colony of Rhode Island and Providence Plantations", "Saybrook Colony", "New Haven Colony", "Connecticut Colony", "Province of Maryland",
+    "Province of New York", "Province of New Jersey", "East Jersey", "West Jersey", "Province of Pennsylvania", "Delaware Colony", "Province of Carolina",
+    "Province of North Carolina", "Province of South Carolina", "Province of Georgia", "New Netherland", "New Sweden"]);
+  // New Netherland's first years were Fort Nassau (1614) and Fort Orange (1624) at Albany, before any farm.
+  const SEED = { "New Netherland": "US36001" };
+  for (const t of T) if (GROWS.has(t.name)) t.stages = t.stages.flatMap(([first, last, polys]) => grow(polys, first, last, SEED[t.name]));
+
+  // The United States from 1777 (independence was declared on 4 July 1776) to the Treaty of Paris, and the Vermont Republic from January 1777,
+  // which the builder's `northAmerica` carries on from 1784 to 1790, on the land their settlers held: the thirteen colonies' bounds of 1776 and,
+  // since the Proclamation's line ended with the Crown's rule, the settlements beyond the divide that the states governed as counties (Kentucky
+  // County of Virginia from 1776, Washington County and District of North Carolina from 1777, the Holston, the Greenbrier, and the Monongahela).
+  const thirteen = U(...bounds.filter((b) => T.find((t) => t.name === b.name && t.thirteen) && b.first <= 1776 && 1776 <= b.last).map((b) => b.polys));
+  const states = D(U(thirteen, D(U(VA, WV, NC), thirteen), st("KY"), st("TN")), VT);
+  add("United States", "United States", null, false, 1, grow(states, 1777, 1783), { status: 0 });
+  add("Vermont Republic", "Vermont Republic", null, false, 2, grow(VT, 1777, 1783), { status: 0 });
+  bounds.push({ name: "United States", first: 1777, last: 1783, polys: states }, { name: "Vermont Republic", first: 1777, last: 1783, polys: VT });
 
   // Each stage as a span, split where the crown's name changes.
   const spans = [];
-  for (const t of T) for (const [first, last, polys] of t.stages) {
+  for (const t of T) for (const [first, last, polys, prec] of t.stages) {
     if (!polys.length) throw new Error("colonies: " + t.name + " " + first + "–" + last + " has no land");
     const crown = t.crown ? CROWNS[t.crown] : [[9999, ""]];
     let a = first;
@@ -241,7 +306,7 @@ export function buildColonies(env) {
       const [end, ruler] = crown[k];
       if (end < a) continue;
       const b = Math.min(last, end);
-      spans.push({ name: t.name, wiki: t.wiki, ruler, part: t.ba ? BRITISH_AMERICA : "", status: t.status ?? 1, b: t.b, first: a, last: b, polys, ...(t.claims ? { claims: t.claims.slice(), noLabel: true } : {}) });
+      spans.push({ name: t.name, wiki: t.wiki, ruler, part: t.ba ? BRITISH_AMERICA : "", status: t.status ?? 1, b: prec || t.b, first: a, last: b, polys, ...(t.claims ? { claims: t.claims.slice(), noLabel: true } : {}) });
       a = b + 1;
     }
   }
@@ -254,5 +319,5 @@ export function buildColonies(env) {
   const tiles = (polys, b) => { const out = []; for (let x = b[0]; x < b[2]; x += 3) for (let y = b[1]; y < b[3]; y += 3) { const t = I(polys, box(x, y, x + 3, y + 3)); if (t.length) out.push(t); } return out; };
   const masks = [{ first: COLONIES_FROM, last: COLONIES_TO, polys: usLand, tiles: tiles(usLand, [-125, 24, -66, 50]) }, { first: 1600, last: CANADA_MASK_TO, polys: canLand, tiles: tiles(canLand, [-96, 41, -52, 63]) }];
   const sized = Object.fromEntries(Object.entries(S).filter(([, v]) => Array.isArray(v)).map(([k, v]) => [k, Math.round(km2Of(v) / 1000)]));
-  return { spans, frontier, masks, northwest: S.northwest, sized };
+  return { spans, frontier, masks, northwest: S.northwest, sized, bounds };
 }
