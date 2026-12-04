@@ -30,7 +30,7 @@ export const CITY_SINCE = {
   "Krasnodar": 1793, "Stavropol": 1777, "Orenburg": 1743, "Chelyabinsk": 1736, "Barnaul": 1730, "Kharkiv": 1654, "Zaporizhia": 1770,
   "Donetsk": 1869, "Luhansk": 1795, "Kropyvnytskyi": 1754, "Mariupol": 1778, "Tbilisi": 479, "Yerevan": -782,
   "Almaty": 1854, "Bishkek": 1825, "Astana": 1830, "Ashgabat": 1881, "Dushanbe": 1900,
-  "New York": 1624, "Boston": 1630, "Philadelphia": 1682, "Baltimore": 1729, "Charleston": 1670, "Chicago": 1833, "Detroit": 1701, "Pittsburgh": 1758, "Cleveland": 1796, "Cincinnati": 1788, "St. Louis": 1764, "New Orleans": 1718,
+  "New York": 1624, "Boston": 1630, "Philadelphia": 1682, "Baltimore": 1729, "Charleston": 1670, "Chicago": 1833, "Detroit": 1701, "Pittsburgh": 1754, "Cleveland": 1796, "Cincinnati": 1788, "St. Louis": 1764, "New Orleans": 1718,
   "San Francisco": 1776, "Los Angeles": 1781, "San Diego": 1769, "Seattle": 1851, "Portland": 1845, "Denver": 1858, "Houston": 1836,
   "Dallas": 1841, "San Antonio": 1718, "Atlanta": 1837, "Minneapolis": 1867, "Milwaukee": 1846, "Buffalo": 1801, "Toronto": 1793,
   "Montreal": 1642, "Québec": 1608, "Ottawa": 1826, "Winnipeg": 1738, "Halifax": 1749, "Calgary": 1875, "Edmonton": 1795,
@@ -62,7 +62,16 @@ export const CITY_SINCE = {
   "Varanasi": -1000, "Aomori": 1624, "Luoyang": -1036, "Bo": -1600, "Anyang": 493, "Kaifeng": -364, "Teotihuacan": -100, "Tikal": -600,
   "Caracol": -600, "Tiahuanaco": -600, "Tollan": 650, "London": 47, "Lyon": -43, "Murzuk": 1310, "Ghat": 1000, "Manastır": 1000,
   "Cádiz": -1100, "Damascus": -1500, "Carthage": -814, "Merv": -500, "Xi'an": -202, "Ujjain": -700, "Ephesus": -1000, "Seleucia|40": -305,
-  "Medina": -600, "Thebes|30": -2150, "Luxor": 200, "Troy": -1700, "Nineveh": -2500, "Aswan": -1600, "Duhuang": -111
+  "Medina": -600, "Thebes|30": -2150, "Luxor": 200, "Troy": -1700, "Nineveh": -2500, "Aswan": -1600, "Duhuang": -111,
+  // Colonial North America (4 December 2026): the towns of today that the sources show only from the first census (1790), or from a later
+  // figure, at their foundings. A key with a longitude hint is the town of that place (Salem and Newport are names of many towns).
+  "Plymouth|-70": "1620-12-21", "Salem|-70": 1626, "Gloucester|-70": 1623, "Portsmouth|-70": 1623, "Dover|-70": 1623, "Cambridge|-70": 1630, "Dorchester|-70": 1630,
+  "Roxbury|-70": 1630, "Wilmington|-80": 1638, "Providence|-70": 1636, "Hartford|-70": 1636, "Newport|-70": 1639, "New Haven|-70": 1638, "New London|-70": 1646, "Newburyport": 1635,
+  "Worcester|-70": 1713, "Portland|-70": 1632, "Albany|-70": 1624, "Brooklyn|-70": 1646, "Elizabeth|-70": 1664, "Newark|-70": 1666, "Trenton|-70": 1679,
+  "Schenectady": 1661, "Lancaster|-80": 1730, "York|-80": 1741, "Reading|-80": 1748, "Frederick|-80": 1745, "Annapolis|-80": 1649,
+  "Alexandria|-80": 1749, "Norfolk|-80": 1682, "Richmond|-80": 1737, "New Bern|-80": 1710, "Augusta|-80": 1736, "Savannah": 1733, "Lexington-Fayette|-80": 1775,
+  "Knoxville|-80": 1786, "Nashville|-90": 1779, "Louisville|-90": 1778, "Mobile|-90": 1711, "Natchez|-90": 1716, "Baton Rouge|-90": 1721,
+  "Trois-Rivières": 1634, "St. John's|-50": 1610, "St. John|-70": 1631, "Juárez|-110": 1659, "Albuquerque|-110": 1706, "Tucson|-110": 1775, "San Jose|-120": 1777
 };
 
 export const CITY_UNTIL = {
@@ -71,7 +80,11 @@ export const CITY_UNTIL = {
   "Memphis|30": 900, "Karakorum": 1388, "Sarai": 1502, "Mayapan": 1450, "Gauda": 1576, "Hormuz": 1622, "Fatehpur Sikri": 1610, "Chanchan": 1470, "Tollan": 1150,
   "Mohenjodaro": -1900, "Ayutthaya": 1767, "Xianyang": -206, "Palmyra": 1400, "Petra": 700, "Bagan": 1369, "Zimbabwe": 1450,
   "Mapungubwe": 1290, "Kilwa": 1600, "Niani": 1600, "Koumbi Saleh": 1240, "Jaffa": 1950.4547,
-  "Namazga-Tepe": -1000, "Akkad": -2000, "Assur": -614, "Carchemish": -605, "Yin": -1046, "Bo": -1300
+  "Namazga-Tepe": -1000, "Akkad": -2000, "Assur": -614, "Carchemish": -605, "Yin": -1046, "Bo": -1300,
+  // Towns of colonial North America that are still there (no last year). A town that CITY_ADD gives and no census or other source follows
+  // is taken for one that ended a century after its last figure, so these say that they did not.
+  "Acoma": null, "Onondaga": null, "Annapolis Royal": null, "Placentia|-50": null, "Tadoussac": null, "Ferryland": null, "Lunenburg": null,
+  "Moose Factory": null, "Mackinac Island": null, "Charlottetown": null
 };
 
 export const CITY_ADD = [
@@ -235,7 +248,76 @@ export const CITY_ADD = [
   // settlement to the 18th century BC and gives 5,000 people in 1867, 47,799 in 1922, 51,866 in 1931, 94,310 in 1945, and 40,000 before it joined
   // Tel Aviv; its timeline gives 14,000 in 1887 and 50,000 in 1913. Travellers found it in ruins from 1432 to the 1590s, and it was resettled in the
   // early 19th century. Figures before 1867 are rough.
-  ["Jaffa", 34.752, 32.05, -1800, null, [[-1800, 1], [-500, 3], [1, 5], [636, 4], [1268, 3], [1432, 0.1], [1598, 0.1], [1800, 2], [1867, 5], [1887, 14], [1913, 50], [1922, 47.8], [1931, 51.9], [1945, 94.3], [1949, 40]]]
+  ["Jaffa", 34.752, 32.05, -1800, null, [[-1800, 1], [-500, 3], [1, 5], [636, 4], [1268, 3], [1432, 0.1], [1598, 0.1], [1800, 2], [1867, 5], [1887, 14], [1913, 50], [1922, 47.8], [1931, 51.9], [1945, 94.3], [1949, 40]]],
+  // Colonial North America (4 December 2026), 1500 to 1800: the towns the sources lack. Figures are in thousands, rough, from the standard histories
+  // (colonial censuses where they exist, the garrison and the households where they do not); the builder rounds to a hundred, so a place of fifty people
+  // is drawn at 100. A town of today runs on to its census of 2020 (rounded), and a town of the United States takes the censuses of 1790 to 2010 over
+  // these figures where it has them. A town that ended has its last year here: the year it was abandoned, razed, or left (the notes give each reason).
+  // The first English settlements and the Spanish and French first towns.
+  ["Jamestown", -76.78, 37.21, 1607, 1750, [[1607, 0.1], [1624, 0.4], [1650, 0.3], [1676, 0.2], [1699, 0.1], [1750, 0.1]]],
+  ["Williamsburg", -76.7, 37.27, 1632, null, [[1632, 0.1], [1699, 0.5], [1750, 1.8], [1775, 2], [1780, 1.2], [2020, 15.4]]],
+  ["St. Mary's City", -76.43, 38.19, 1634, 1720, [[1634, 0.1], [1650, 0.3], [1676, 0.4], [1695, 0.3], [1710, 0.1]]],
+  ["Henricus", -77.37, 37.4, 1611, 1622, [[1611, 0.1], [1622, 0.1]]],
+  ["Roanoke", -75.71, 35.94, 1585, 1590, [[1585, 0.1], [1587, 0.1]]],
+  ["Santa Elena", -80.68, 32.31, 1566, 1587, [[1566, 0.2], [1576, 0.3], [1580, 0.4], [1587, 0.2]]],
+  ["Fort Caroline", -81.49, 30.38, 1564, 1565, [[1564, 0.2], [1565, 0.2]]],
+  ["St. Augustine", -81.31, 29.89, 1565, null, [[1565, 0.6], [1586, 0.2], [1600, 0.5], [1700, 1], [1763, 2.5], [1764, 0.4], [1783, 0.5], [2020, 14.3]]],
+  ["Pensacola", -87.22, 30.41, 1698, null, [[1698, 0.2], [1750, 0.3], [1763, 0.5], [1781, 0.6], [2020, 54.3]]],
+  ["Biloxi", -88.89, 30.4, 1699, null, [[1699, 0.1], [1720, 0.3], [1722, 0.2], [1763, 0.1], [2020, 49.4]]],
+  ["Old Mobile", -88.03, 31, 1702, 1711, [[1702, 0.2], [1709, 0.3], [1711, 0.3]]],
+  ["San Luis de Apalachee", -84.33, 30.44, 1656, 1704, [[1656, 0.5], [1675, 1.4], [1704, 1]]],
+  ["Tadoussac", -69.72, 48.15, 1600, null, [[1600, 0.1], [1700, 0.1], [2020, 0.8]]],
+  ["Port-Royal", -65.61, 44.71, 1605, 1613, [[1605, 0.1], [1613, 0.1]]],
+  ["Annapolis Royal", -65.52, 44.74, 1632, null, [[1632, 0.1], [1671, 0.4], [1710, 0.5], [1750, 0.6], [2020, 0.5]]],
+  ["Placentia", -53.97, 47.24, 1662, null, [[1662, 0.1], [1700, 0.5], [1713, 0.6], [2020, 3.4]]],
+  ["Ferryland", -52.88, 47.02, 1621, null, [[1621, 0.1], [1700, 0.1], [2020, 0.5]]],
+  ["Louisbourg", -59.99, 45.92, 1713, 1760, [[1713, 0.2], [1720, 1], [1734, 2.5], [1752, 4], [1758, 4], [1760, 0.1]]],
+  ["Lunenburg", -64.31, 44.38, 1753, null, [[1753, 1.4], [1790, 1.5], [2020, 2.3]]],
+  ["Charlottetown", -63.13, 46.24, 1768, null, [[1768, 0.1], [1790, 0.4], [2020, 38.8]]],
+  ["Fort Frontenac", -76.49, 44.23, 1673, 1784, [[1673, 0.1], [1750, 0.2], [1783, 0.3]]],
+  ["Moose Factory", -80.6, 51.26, 1673, null, [[1673, 0.1], [1800, 0.1], [2020, 1.4]]],
+  ["York Factory", -92.43, 57, 1684, 1957, [[1684, 0.1], [1800, 0.1], [1957, 0.1]]],
+  // The Dutch, Swedish, and English towns of the Middle Atlantic and New England that the census towns do not already give.
+  ["New Castle", -75.56, 39.66, 1651, null, [[1651, 0.1], [1664, 0.3], [1750, 0.7], [1775, 1], [2020, 5.5]]],
+  ["Kingston", -73.99, 41.93, 1652, null, [[1652, 0.1], [1700, 0.5], [1775, 1.5], [2020, 24.1]]],
+  ["Burlington", -74.86, 40.08, 1677, null, [[1677, 0.1], [1700, 0.4], [1775, 1.2], [2020, 9.7]]],
+  ["Perth Amboy", -74.27, 40.51, 1683, null, [[1683, 0.1], [1700, 0.4], [1775, 1.5], [2020, 55.4]]],
+  ["Springfield", -72.59, 42.1, 1636, null, [[1636, 0.1], [1700, 0.5], [1775, 1.5], [2020, 155.9]]],
+  ["Marblehead", -70.86, 42.5, 1629, null, [[1629, 0.1], [1700, 0.7], [1750, 3], [1775, 5], [2020, 20.4]]],
+  ["Hampton", -76.35, 37.03, 1610, null, [[1610, 0.1], [1700, 0.3], [1775, 0.8], [2020, 137.1]]],
+  ["Edenton", -76.61, 36.06, 1712, null, [[1712, 0.1], [1750, 0.6], [1775, 1.6], [2020, 4.4]]],
+  ["Frederica", -81.38, 31.22, 1736, 1758, [[1736, 0.2], [1742, 1], [1749, 0.5], [1758, 0.1]]],
+  // The Gulf, the Mississippi, and the Illinois country.
+  ["Natchitoches", -93.09, 31.76, 1714, null, [[1714, 0.1], [1750, 0.4], [1790, 0.6], [2020, 18]]],
+  ["Los Adaes", -93.32, 31.69, 1721, 1773, [[1721, 0.1], [1730, 0.3], [1773, 0.5]]],
+  ["Nacogdoches", -94.66, 31.6, 1779, null, [[1779, 0.2], [1800, 0.5], [2020, 32.2]]],
+  ["Kaskaskia", -89.92, 37.99, 1703, 1881, [[1703, 0.2], [1752, 1], [1790, 0.5], [1800, 0.5], [1880, 0.1]]],
+  ["Ste. Genevieve", -90.04, 37.98, 1735, null, [[1735, 0.1], [1770, 0.6], [1800, 1], [2020, 4.9]]],
+  ["Vincennes", -87.53, 38.68, 1732, null, [[1732, 0.1], [1750, 0.3], [1779, 0.6], [1800, 0.7], [2020, 16.8]]],
+  // The Great Lakes.
+  ["Michilimackinac", -84.73, 45.78, 1715, 1781, [[1715, 0.3], [1760, 0.5], [1780, 0.5]]],
+  ["St. Ignace", -84.73, 45.87, 1671, null, [[1671, 0.2], [1700, 0.5], [1800, 0.2], [2020, 2.2]]],
+  ["Mackinac Island", -84.62, 45.85, 1781, null, [[1781, 0.4], [1800, 0.5], [2020, 0.6]]],
+  ["Green Bay", -88.01, 44.52, 1717, null, [[1717, 0.1], [1763, 0.2], [1790, 0.3], [2020, 107.4]]],
+  ["Sault Ste. Marie", -84.35, 46.5, 1668, null, [[1668, 0.1], [1750, 0.2], [1800, 0.3], [2020, 13.3]]],
+  // New Mexico and the Spanish borderlands.
+  ["San Gabriel de Yunge", -106.07, 36.07, 1598, 1610, [[1598, 0.5], [1601, 0.3], [1610, 0.2]]],
+  ["Santa Fe", -105.94, 35.69, 1610, null, [[1610, 0.2], [1630, 0.4], [1679, 1], [1680, 0.8], [1681, 0.1], [1692, 0.1], [1693, 0.9], [1750, 1.4], [1776, 2.3], [2020, 87.5]]],
+  ["Monterey", -121.89, 36.6, 1770, null, [[1770, 0.1], [1790, 0.3], [1800, 0.5], [2020, 30.2]]],
+  ["Santa Barbara", -119.7, 34.42, 1782, null, [[1782, 0.1], [1800, 0.5], [2020, 88.6]]],
+  ["San Luis Obispo", -120.66, 35.28, 1772, null, [[1772, 0.1], [1800, 0.3], [2020, 47.6]]],
+  ["San Juan Capistrano", -117.66, 33.5, 1776, null, [[1776, 0.1], [1800, 0.5], [2020, 35.2]]],
+  // The Native towns that the Europeans recorded, from 1500 (the first year of this table) to their ends.
+  ["Hochelaga", -73.58, 45.51, 1500, 1580, [[1500, 1.5], [1535, 1.5], [1580, 0.3]]],
+  ["Stadacona", -71.21, 46.81, 1500, 1580, [[1500, 0.5], [1535, 0.5], [1580, 0.2]]],
+  ["Werowocomoco", -76.65, 37.3, 1500, 1609, [[1500, 0.2], [1607, 0.3], [1609, 0.2]]],
+  ["Onondaga", -76.12, 42.97, 1500, null, [[1500, 0.5], [1600, 0.8], [1700, 1], [1779, 0.6], [2020, 0.5]]],
+  ["Chota", -84.13, 35.58, 1700, 1788, [[1700, 0.5], [1750, 1], [1780, 0.5], [1788, 0.2]]],
+  ["Coosa", -84.8, 34.8, 1500, 1600, [[1500, 2], [1540, 2], [1567, 1], [1600, 0.3]]],
+  ["Acoma", -107.58, 34.89, 1500, null, [[1500, 1.5], [1599, 0.7], [1680, 1.2], [1800, 0.8], [2020, 0.3]]],
+  ["Taos", -105.54, 36.44, 1500, null, [[1500, 2], [1680, 1.5], [1750, 0.6], [1800, 0.5], [2020, 1.5]]],
+  ["Pecos", -105.69, 35.55, 1500, 1838, [[1500, 2], [1620, 2], [1680, 1], [1750, 0.6], [1790, 0.2], [1838, 0.1]]],
+  ["Hawikuh", -108.97, 34.98, 1500, 1680, [[1500, 1.5], [1540, 1.5], [1630, 0.9], [1672, 0.9], [1680, 0.1]]]
 ];
 
 export const REBA_FIX = {
@@ -386,7 +468,83 @@ export const CITY_POP = {
   "Płock": { pts: [[950, 0.5], [1100, 2]] }, "Kalisz": { pts: [[900, 0.5], [1100, 2]] }, "Opole": { pts: [[900, 0.5], [1100, 1]] }, "Nitra": { pts: [[828, 1], [880, 2], [1000, 1.5]] },
   "Smolensk": { pts: [[863, 1], [1000, 3]] }, "Pskov": { pts: [[903, 1], [1000, 2]] }, "Chernihiv": { pts: [[907, 2], [1000, 5]] }, "Oviedo": { pts: [[761, 0.5], [812, 1], [900, 2], [1000, 2]] },
   "León|-10": { pts: [[856, 1], [914, 2], [1000, 3]] }, "Monza": { pts: [[600, 1], [1000, 2]] }, "Murcia": { pts: [[825, 2], [1000, 10]] }, "Badajoz": { pts: [[875, 2], [1000, 5]] },
-  "Mahdia": { pts: [[916, 5], [1000, 10]] }
+  "Mahdia": { pts: [[916, 5], [1000, 10]] },
+  // Colonial North America (4 December 2026): the towns of today that the sources show only from the first census, with the figures that
+  // the colonial censuses, tax lists, and household counts give (thousands; rough before 1700). Each begins in its founding year, in the
+  // size of a settlement (the builder rounds to a hundred); the census of 1790 follows each from there. Quebec's and Montreal's sources
+  // give 7,000 and 2,000 for 1720 and 1642, the first too high (Quebec held 2,000 in 1698) and the second the size of Montreal a century on.
+  "Plymouth|-70": { pts: [[1621, 0.1], [1630, 0.3], [1650, 0.5], [1700, 1], [1750, 1.7], [1775, 2.4]] },
+  "Salem|-70": { pts: [[1626, 0.1], [1650, 0.7], [1700, 2.5], [1750, 4.3], [1775, 5.3]] },
+  "Gloucester|-70": { pts: [[1623, 0.1], [1650, 0.3], [1700, 0.9], [1750, 2.5], [1776, 3.8]] },
+  "Portsmouth|-70": { pts: [[1623, 0.1], [1650, 0.3], [1700, 1.2], [1750, 3.5], [1775, 4.5]] },
+  "Dover|-70": { pts: [[1623, 0.1], [1700, 0.5], [1775, 1.5]] },
+  "Cambridge|-70": { pts: [[1630, 0.1], [1700, 0.9], [1775, 1.6]] },
+  "Dorchester|-70": { pts: [[1630, 0.2], [1700, 1], [1775, 1.5]] },
+  "Roxbury|-70": { pts: [[1630, 0.1], [1700, 1], [1775, 2]] },
+  "Providence|-70": { pts: [[1636, 0.1], [1650, 0.3], [1700, 1], [1730, 3], [1748, 3.5], [1774, 4.3]] },
+  "Hartford|-70": { pts: [[1636, 0.1], [1700, 0.7], [1750, 2], [1775, 2.8]] },
+  "Newport|-70": { pts: [[1639, 0.1], [1660, 0.5], [1680, 1], [1708, 2.2], [1730, 4.6], [1750, 6.7], [1774, 9.2]] },
+  "New Haven|-70": { pts: [[1638, 0.1], [1700, 0.7], [1750, 2.5], [1775, 3.3]] },
+  "New London|-70": { pts: [[1646, 0.1], [1700, 0.8], [1750, 2], [1775, 2.8]] },
+  "Newburyport": { pts: [[1635, 0.1], [1700, 1], [1764, 2.5], [1775, 3.4]] },
+  "Worcester|-70": { pts: [[1713, 0.2], [1750, 1], [1775, 1.9]] },
+  "Portland|-70": { pts: [[1632, 0.1], [1690, 0.3], [1700, 0.5], [1750, 2], [1774, 2.5]] },
+  // Wilmington, Delaware, is Fort Christina of New Sweden (1638), which the Dutch took in 1655, and the village that went on there; the town laid
+  // out in 1731 as Willington. (Wilmington of North Carolina, which shares its hint, is not given a date here.)
+  "Wilmington|-80": { pts: [[1638, 0.1], [1655, 0.2], [1700, 0.2], [1731, 0.2], [1750, 0.6], [1775, 1.2]] },
+  "Albany|-70": { pts: [[1624, 0.1], [1652, 0.3], [1664, 0.5], [1700, 1], [1750, 3], [1776, 3.5]] },
+  "Brooklyn|-70": { pts: [[1646, 0.1], [1700, 0.5]] },
+  "Elizabeth|-70": { pts: [[1664, 0.1], [1700, 0.4], [1775, 1]] },
+  "Newark|-70": { pts: [[1666, 0.1], [1700, 0.4], [1775, 1]] },
+  "Trenton|-70": { pts: [[1679, 0.1], [1750, 0.5], [1775, 1]] },
+  "Schenectady": { pts: [[1661, 0.1], [1700, 0.4], [1750, 1.7], [1775, 2.4]] },
+  "Lancaster|-80": { pts: [[1730, 0.3], [1750, 2], [1776, 3.5]] },
+  "York|-80": { pts: [[1741, 0.2], [1776, 1.8]] },
+  "Reading|-80": { pts: [[1748, 0.2], [1776, 2]] },
+  "Frederick|-80": { pts: [[1745, 0.1], [1775, 1.6]] },
+  "Annapolis|-80": { pts: [[1649, 0.1], [1694, 0.3], [1750, 1], [1775, 1.5]] },
+  "Alexandria|-80": { pts: [[1749, 0.1], [1775, 2]] },
+  // Norfolk was burned in January 1776 and had lost most of its people by the first census.
+  "Norfolk|-80": { pts: [[1682, 0.1], [1700, 0.5], [1750, 2.5], [1775, 6], [1776, 1]] },
+  "Richmond|-80": { pts: [[1737, 0.1], [1750, 0.3], [1780, 1.8]] },
+  "New Bern|-80": { pts: [[1710, 0.2], [1750, 0.6], [1775, 1.4]] },
+  "Augusta|-80": { pts: [[1736, 0.1], [1750, 0.2], [1775, 0.7]] },
+  "Savannah": { pts: [[1733, 0.1], [1750, 0.7], [1775, 2]] },
+  "Lexington-Fayette|-80": { pts: [[1775, 0.1], [1790, 0.8]] },
+  "Knoxville|-80": { pts: [[1786, 0.1], [1790, 0.2]] },
+  "Nashville|-90": { pts: [[1779, 0.1], [1790, 0.3]] },
+  "Louisville|-90": { pts: [[1778, 0.1], [1790, 0.2]] },
+  "Mobile|-90": { pts: [[1711, 0.2], [1750, 0.4], [1780, 0.5]] },
+  "Natchez|-90": { pts: [[1716, 0.1], [1729, 0.3], [1763, 0.3], [1790, 0.6]] },
+  "Baton Rouge|-90": { pts: [[1721, 0.1], [1779, 0.2], [1800, 0.5]] },
+  "Trois-Rivières": { drop: [1700, 1800], pts: [[1634, 0.1], [1666, 0.5], [1700, 0.7], [1739, 0.8], [1790, 1]] },
+  "St. John's|-50": { pts: [[1610, 0.2], [1675, 0.5], [1750, 1.5], [1790, 3]] },
+  "St. John|-70": { pts: [[1631, 0.1], [1700, 0.1], [1760, 0.2], [1783, 3]] },
+  "Juárez|-110": { pts: [[1659, 0.3], [1680, 1], [1750, 2], [1800, 4]] },
+  "Albuquerque|-110": { pts: [[1706, 0.2], [1750, 0.8], [1790, 1.3]] },
+  "Tucson|-110": { pts: [[1775, 0.1], [1790, 0.4]] },
+  "San Jose|-120": { pts: [[1777, 0.1], [1800, 0.4]] },
+  // The large towns' first decades, where the sources' first figure is a century late or a copy of a later one.
+  "New York": { pts: [[1624, 0.1], [1640, 0.4], [1655, 1], [1664, 1.5], [1698, 4.9]] },
+  "Boston": { pts: [[1630, 0.3], [1650, 2], [1690, 7]] },
+  "Philadelphia": { pts: [[1682, 0.1], [1685, 2.5]] },
+  "Baltimore": { pts: [[1729, 0.1], [1752, 0.3]] },
+  "Charleston": { drop: [1600, 1780], pts: [[1670, 0.1], [1680, 0.5], [1700, 2], [1720, 3.5], [1740, 6.8], [1760, 8], [1775, 12]] },
+  "Québec": { drop: [1600, 1750], pts: [[1608, 0.1], [1629, 0.1], [1640, 0.3], [1666, 0.6], [1700, 1.8], [1716, 2.5], [1739, 4.6], [1759, 8]] },
+  "Montreal": { drop: [1600, 1800], pts: [[1642, 0.1], [1666, 0.6], [1700, 1.7], [1739, 4], [1760, 5.5], [1790, 7], [1800, 9]] },
+  "Detroit": { pts: [[1701, 0.1], [1750, 0.8], [1778, 1.4]] },
+  "Pittsburgh": { pts: [[1754, 0.1], [1760, 0.2], [1790, 0.4]] },
+  "New Orleans": { pts: [[1718, 0.1], [1722, 0.5], [1727, 0.9], [1763, 3], [1788, 5.3]] },
+  "San Antonio": { pts: [[1718, 0.1], [1731, 0.3], [1780, 1.9]] },
+  "Los Angeles": { pts: [[1781, 0.1], [1800, 0.3]] },
+  "San Diego": { pts: [[1769, 0.1], [1800, 0.3]] },
+  "San Francisco": { drop: [1770, 1840], pts: [[1776, 0.1], [1800, 0.3], [1846, 0.2], [1847, 0.5]] },
+  "St. Louis": { pts: [[1764, 0.1], [1780, 0.5], [1799, 0.9]] },
+  // Fur-trade posts whose sources' first figures (2,000 for each, a quarter of a later one) are those of towns: Fort Rouge (Winnipeg) was a
+  // palisade of a few traders, Fort Edmonton the same, and York (Toronto) a few hundred people in its first years, 9,254 in 1834.
+  "Winnipeg": { pts: [[1738, 0.1], [1800, 0.1]] },
+  "Edmonton": { pts: [[1795, 0.1], [1881, 0.3]] },
+  "Toronto": { pts: [[1793, 0.3], [1812, 0.7], [1834, 9.3]] }
 };
 
 export const PLACE_DROP = new Set(["Calusa", "Levisa", "Cumbe Mayo", "Ōyu site", "Jätinkirkko"]);
@@ -655,7 +813,7 @@ export const CITY_NAMES = {
   "Tombouctou": [[-9999, "Timbuktu"]],
   "Mexico City": [[1325, "Tenochtitlan"], [1521, "Mexico City"]],
   "New York": [[1624, "New Amsterdam"], ["1664-09-08", "New York"]],
-  "Albany": [[1614, "Fort Orange"], ["1664-09-24", "Albany"]],
+  "Albany": [[1624, "Fort Orange"], [1652, "Beverwijck"], ["1664-09-24", "Albany"]],
   "Toronto": [[1793, "York"], ["1834-03-06", "Toronto"]],
   "Ottawa": [[1826, "Bytown"], ["1855-01-01", "Ottawa"]],
   "Kitchener": [[1833, "Berlin"], ["1916-09-01", "Kitchener"]],
@@ -884,5 +1042,18 @@ export const CITY_NAMES = {
   "Taormina": [[500, "Tauromenium"], [902, "Tabarmin"], [1078, "Taormina"]],
   "Mazara": [[827, "Mazar"], [1072, "Mazara"]],
   "Castrogiovanni": [[500, "Henna"], [859, "Qasr Yanna"], [1087, "Castrogiovanni"], ["1927-01-01", "Enna"]],
-  "Marsala": [[-9999, "Lilybaeum"], [830, "Marsala"]]
+  "Marsala": [[-9999, "Lilybaeum"], [830, "Marsala"]],
+  // Colonial North America (4 December 2026): the names a town had before the English or the Americans took it, or before it was renamed.
+  // The dates are the days of the renaming where the histories give one, and the year otherwise.
+  "Charleston": [[1670, "Charles Town"], ["1783-08-13", "Charleston"]],
+  "Detroit": [[1701, "Fort Pontchartrain du Détroit"], ["1760-11-29", "Detroit"]],
+  "Williamsburg": [[1632, "Middle Plantation"], [1699, "Williamsburg"]],
+  "Cambridge|-70": [[1630, "Newtowne"], [1638, "Cambridge"]],
+  "Kingston|-70": [[1652, "Esopus"], [1661, "Wiltwyck"], [1669, "Kingston"]],
+  "New Castle|-80": [[1651, "Fort Casimir"], [1656, "Nieuw Amstel"], [1664, "New Castle"]],
+  "Annapolis Royal": [[1632, "Port-Royal"], ["1710-10-16", "Annapolis Royal"]],
+  "Placentia": [[1662, "Plaisance"], [1713, "Placentia"]],
+  "Portland|-70": [[1632, "Casco"], [1658, "Falmouth"], ["1786-07-04", "Portland"]],
+  "Juárez|-110": [[1659, "El Paso del Norte"], [1888, "Juárez"]],
+  "Wilmington|-80": [[1638, "Fort Christina"], [1731, "Willington"], [1739, "Wilmington"]]
 };

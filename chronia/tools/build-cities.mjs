@@ -398,7 +398,9 @@ for (const t of SAMPLES) {
 }
 
 const ids = new Map(), used = new Set();
-for (const e of live) {
+// A city of CITY_ADD takes its id after the cities of the sources, so that adding Springfield in Massachusetts does not move the id of the
+// Springfields of the census (the ids stay the same across builds while the sources do).
+for (const e of [...live.filter((x) => !x.add), ...live.filter((x) => x.add)]) {
   let id = slug(e.display) || "city";
   if (used.has(id)) id += "-" + slug(e.country || "") ;
   let n = 2, base = id;
