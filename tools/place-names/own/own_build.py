@@ -19,6 +19,9 @@ SAME="="   # the English name on the map is the own name
 FIX={
  # ancient Greek and Punic towns the map shows only to AD 500: not modern Italian
  "city|Croton":None,"city|Metapontum":None,"city|Lilybaeum":None,
+ # the data build of 4 December 2026 made Oman one state from 1744 (Oman, then the Sultanate of Muscat and Oman) and left
+ # Illinois a people only
+ "pol|Sultanate of Oman":None,"pol|Illinois":None,"pol|Sultanate of Muscat and Oman":"Saltanat Masqat wa Uman",
  "city|Persepolis":"Parsa","pol|Vichy France":"État français","pol|Saudi Arabia":"As-Saudiyya",
  # today's countries: short names for short names, and the ones the first pass left out
  "pol|North Korea":"Joseon","pol|Bulgaria":"Balgariya","pol|Maldives":"Dhivehi Raajje","pol|Mauritius":SAME,"pol|Ireland":SAME,"pol|Isle of Man":SAME,
@@ -52,7 +55,7 @@ for k,v in FIX.items():
     if v is None: m.pop(k,None); same.discard(k)
     elif v==SAME: m.pop(k,None); same.add(k)
     elif k in m: m[k]["own"]=v
-    else: m[k]={"own":v,"en":en,"lang":"ar" if k in ("pol|Mauritania","pol|Sudan") else "","cc":""}
+    else: m[k]={"own":v,"en":en,"lang":"ar" if k in ("pol|Mauritania","pol|Sudan","pol|Sultanate of Muscat and Oman") else "","cc":""}
 # A name with the first year it applies. A place's present language may have come long after the map first shows the
 # place: Arabic names from the conquests on (the Maghreb a lifetime later), and two cities by the year they changed hands.
 MAGHREB={"LY","TN","DZ","MA","MR","EH"}
