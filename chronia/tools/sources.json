@@ -30,6 +30,7 @@
     "centralasia": { "text": "Natural Earth units, with geoBoundaries’ districts for Uzbekistan, Tajikistan, Turkmenistan, and Kyrgyzstan, assembled by the editors", "ids": ["units", "geoboundaries", "editors"] },
     "westafrica": { "text": "Natural Earth units, with geoBoundaries’ districts for Nigeria, Benin, and northern Cameroon, assembled by the editors", "ids": ["units", "geoboundaries", "editors"] },
     "guinea": { "text": "Natural Earth units, with geoBoundaries’ districts for Senegal, the Gambia, Guinea-Bissau, Sierra Leone, Ivory Coast, Ghana, and Togo, assembled by the editors", "ids": ["units", "geoboundaries", "editors"] },
+    "eastcentral": { "text": "Natural Earth units, assembled by the editors", "ids": ["units", "editors"] },
     "horn": { "text": "geoBoundaries’ zones and districts for Ethiopia, Eritrea, Djibouti, and Somalia, assembled by the editors", "ids": ["geoboundaries", "editors"] },
     "napoleonic": { "text": "Natural Earth and national mapping agencies’ units, assembled by the editors", "ids": ["units", "editors"] },
     "colony": { "text": "Natural Earth units, assembled by the editors", "ids": ["ne", "editors"] },
