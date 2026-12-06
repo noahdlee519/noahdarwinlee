@@ -4342,8 +4342,9 @@
   // town's dot in the cities' ink.
   var MARK_BIG = 1.3;
   // A capital's mark is a five-pointed star in a ring on a pale disc (Noah, 6 December 2026: "change the icon for a capital city
-  // from a circle with a ring around it to a star with a ring around it"). The star, point up, reaches 2.6 of the ring's 3.2
-  // (2.2 at first; Noah, the same day: "can the star sit a bit bigger inside the ring"), its inner corners at 0.4 of its points.
+  // from a circle with a ring around it to a star with a ring around it"). The star, point up, reaches just past the ring's
+  // inner edge, so that its points barely touch the ring (2.2 of the ring's 3.2 at first, then 2.6; Noah, the same day: "can the
+  // star sit a bit bigger inside the ring", "i want it to touch the ring barely"), its inner corners at 0.4 of its points.
   function starPath(x, y, R) {
     ctx.beginPath();
     for (var i = 0; i < 10; i++) {
@@ -4359,7 +4360,7 @@
       var R = (kind === 0 ? 4.3 : kind === 1 ? 3.4 : 3) * k;
       ctx.beginPath(); ctx.arc(x, y, R + 2.2, 0, TAU); ctx.fill();
       ctx.beginPath(); ctx.arc(x, y, R, 0, TAU); ctx.strokeStyle = pal.select; ctx.lineWidth = 1.6; ctx.stroke();
-      if (kind === 0) starPath(x, y, R * 0.78); else { ctx.beginPath(); ctx.arc(x, y, R * 0.45, 0, TAU); }
+      if (kind === 0) starPath(x, y, R - 0.7); else { ctx.beginPath(); ctx.arc(x, y, R * 0.45, 0, TAU); }
       ctx.fillStyle = pal.select; ctx.fill();
       return;
     }
@@ -4367,7 +4368,7 @@
     if (kind === 0) {
       ctx.beginPath(); ctx.arc(x, y, 4.3 * k, 0, TAU); ctx.fill();
       ctx.beginPath(); ctx.arc(x, y, 3.2 * k, 0, TAU); ctx.strokeStyle = pal.city; ctx.lineWidth = 0.85 * MARK_BIG; ctx.stroke();
-      starPath(x, y, 2.6 * k); ctx.fillStyle = pal.city; ctx.fill();
+      starPath(x, y, 3.2 * k - 0.4); ctx.fillStyle = pal.city; ctx.fill();
       return;
     }
     var r = kind === 1 ? 1.85 * k : 1.4 * k;
