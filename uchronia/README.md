@@ -291,7 +291,9 @@ it there). Built on the bones of `/greatercircle/`.
   populations), so the continent is not left bare beside the others.
 - **Cities.** The marks and names are CHRONIA's (from 4 November 2026; before,
   a capital was a star in a circle, a city a square, and a town a white
-  circle): a capital is a ring round a dot on a pale disc, a city a dot, and a
+  circle): a capital is a ring round a five-pointed star on a pale disc (a dot
+  until 6 December 2026, when CHRONIA's and UCHRONIA's both took the star), a
+  city a dot, and a
   town and a small town a smaller dot, each with a narrow pale halo, in every
   style, 15% larger when the view is close. Capitals, cities, and towns are
   drawn 30% larger than CHRONIA's (`MARK_BIG`); small towns, and the small towns

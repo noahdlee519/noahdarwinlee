@@ -2988,6 +2988,17 @@
     ctx.fillStyle = pal["city-halo"]; ctx.beginPath(); ctx.arc(x, y, r + 1, 0, TAU); ctx.fill();
     ctx.fillStyle = pal.city; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
   }
+  // A capital's mark is a five-pointed star in a ring on a pale disc, as CHRONIA's (Noah, 6 December 2026: "yes, update uchronia
+  // too"); the star, point up, reaches 2.6 of the ring's 3.2 (2.2 at first; Noah, 6 December 2026: "can the star sit a bit bigger
+  // inside the ring"), its inner corners at 0.4 of its points.
+  function starPath(x, y, R) {
+    ctx.beginPath();
+    for (var i = 0; i < 10; i++) {
+      var a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? R * 0.4 : R;
+      if (i) ctx.lineTo(x + r * Math.cos(a), y + r * Math.sin(a)); else ctx.moveTo(x + r * Math.cos(a), y + r * Math.sin(a));
+    }
+    ctx.closePath();
+  }
   function drawCityMark(c, x, y, dot) {
     var k = markScale(dot);
     if (isSmall(c)) { drawDot(x, y, 1.4 * k); return; }
@@ -2995,7 +3006,7 @@
     if (c.cap) {
       ctx.fillStyle = pal["city-halo"]; ctx.beginPath(); ctx.arc(x, y, 4.3 * k, 0, TAU); ctx.fill();
       ctx.strokeStyle = pal.city; ctx.lineWidth = 0.85 * MARK_BIG; ctx.beginPath(); ctx.arc(x, y, 3.2 * k, 0, TAU); ctx.stroke();
-      ctx.fillStyle = pal.city; ctx.beginPath(); ctx.arc(x, y, 1.35 * k, 0, TAU); ctx.fill();
+      ctx.fillStyle = pal.city; starPath(x, y, 2.6 * k); ctx.fill();
     } else drawDot(x, y, (isTown(c) ? 1.4 : 1.85) * k);
   }
   // A city is picked by its mark or, as in CHRONIA, by its name; the nearest mark wins.
