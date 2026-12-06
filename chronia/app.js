@@ -4354,11 +4354,15 @@
     ctx.beginPath(); ctx.arc(x, y, r + 1, 0, TAU); ctx.fill();
     ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fillStyle = pal.city; ctx.fill();
   }
+  // The capitals' and the large cities' names are in capitals, a little smaller and more widely spaced, and the towns' names as
+  // they are written (Noah, 6 December 2026: "make the text labels for city names all capitalized for large cities. Keep small
+  // cities capitalizations the same"). Only the drawn text changes: a label's name (placedLabels, the cards, search) keeps its case.
   var CITY_STYLE = [
-    { size: 12.4, font: "400 ", ls: 0.2, ink: "city", halo: 2.4 },
-    { size: 11.2, font: "400 ", ls: 0.1, ink: "city", halo: 2.2 },
+    { size: 11.4, font: "400 ", ls: 0.9, ink: "city", halo: 2.4, caps: true },
+    { size: 10.3, font: "400 ", ls: 0.7, ink: "city", halo: 2.2, caps: true },
     { size: 10.8, font: "400 ", ls: 0, ink: "town", halo: 2 }
   ];
+  function cityCaps(name) { try { return name.toLocaleUpperCase(LANG); } catch (e) { return name.toUpperCase(); } }
   function placeOne(placed, p, name, k, kind, held, ref, sel) {
     if (!sel && !(kind === 0 ? layers.capitals : layers.cities)) return false;
     var st = CITY_STYLE[kind], size = st.size * (k > 1 ? 1.05 : 1) * (sel ? 1.4 : 1);
@@ -4367,7 +4371,7 @@
     if (mark && !sel && (!insideView(mark) || collides(placed, mark))) return false;
     ctx.font = (sel ? "600 " : st.font) + size.toFixed(2) + "px " + SERIF;
     ctx.letterSpacing = st.ls + "px";
-    var w = ctx.measureText(name).width;
+    var txt = st.caps ? cityCaps(name) : name, w = ctx.measureText(txt).width;
     var spots = [[p[0] + gap, p[1]], [p[0] - gap - w, p[1]], [p[0] - w / 2, p[1] - rm - 2.5 - h / 2], [p[0] - w / 2, p[1] + rm + 2.5 + h / 2]];
     var n = spots.length, tries = sel ? 2 * n + 1 : n;
     for (var s = 0; s < tries; s++) {
@@ -4378,11 +4382,11 @@
       drawMark(p, k, kind, sel);
       ctx.textAlign = "left";
       ctx.lineWidth = st.halo + (sel ? 1.2 : 0); ctx.strokeStyle = pal["city-halo"]; ctx.fillStyle = sel ? pal.select : pal[st.ink];
-      inkText(name, tx, ty);
+      inkText(txt, tx, ty);
       var lab = { name: name, x: p[0], y: p[1], size: size, kind: ["capital", "city", "town"][kind], box: box, ref: ref || null }, city = ref && ref.city;
       if (city) { lab.id = city.id; lab.qid = city.qid; lab.lon = city.lon; lab.lat = city.lat; }
       placedLabels.push(lab);
-      if (placeRec && placeLL) placeRec.push({ ll: placeLL, name: name, k: k, kind: kind, sel: !!sel, ref: ref || null, rm: mark ? rm : 0, dx: tx - p[0], dy: ty - p[1], w: w, h: h, size: size,
+      if (placeRec && placeLL) placeRec.push({ ll: placeLL, name: name, txt: txt, k: k, kind: kind, sel: !!sel, ref: ref || null, rm: mark ? rm : 0, dx: tx - p[0], dy: ty - p[1], w: w, h: h, size: size,
         font: ctx.font, ls: st.ls, lw: ctx.lineWidth, hc: ctx.strokeStyle, fc: ctx.fillStyle });
       return true;
     }
@@ -4423,9 +4427,9 @@
       if (r.rm) placed.push({ x: p[0] - r.rm, y: p[1] - r.rm, w: 2 * r.rm, h: 2 * r.rm });
       placed.push(box);
       drawMark(p, r.k, r.kind, r.sel);
-      if (!inkLine(r.name, tx, ty, r.font, r.ls, "left", "middle", r.hc, r.lw, r.fc, true)) {
+      if (!inkLine(r.txt, tx, ty, r.font, r.ls, "left", "middle", r.hc, r.lw, r.fc, true)) {
         ctx.font = r.font; ctx.letterSpacing = r.ls + "px"; ctx.lineWidth = r.lw; ctx.strokeStyle = r.hc; ctx.fillStyle = r.fc;
-        ctx.strokeText(r.name, tx, ty); ctx.fillText(r.name, tx, ty);
+        ctx.strokeText(r.txt, tx, ty); ctx.fillText(r.txt, tx, ty);
       }
       var lab = { name: r.name, x: p[0], y: p[1], size: r.size, kind: ["capital", "city", "town"][r.kind], box: box, ref: r.ref }, city = r.ref && r.ref.city;
       if (city) { lab.id = city.id; lab.qid = city.qid; lab.lon = city.lon; lab.lat = city.lat; }
