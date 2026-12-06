@@ -21,7 +21,9 @@ FIX={
  "city|Croton":None,"city|Metapontum":None,"city|Lilybaeum":None,
  # the data build of 4 December 2026 made Oman one state from 1744 (Oman, then the Sultanate of Muscat and Oman) and left
  # Illinois a people only
- "pol|Sultanate of Oman":None,"pol|Illinois":None,"pol|Sultanate of Muscat and Oman":"Saltanat Masqat wa Uman",
+ "pol|Sultanate of Oman":None,"pol|Illinois":None,
+ # the African data builds of 5 and 6 December 2026 no longer have these two under these names
+ "pol|Portuguese East Africa":None,"pol|Freetown Colony":None,"pol|Sultanate of Muscat and Oman":"Saltanat Masqat wa Uman",
  "city|Persepolis":"Parsa","pol|Vichy France":"État français","pol|Saudi Arabia":"As-Saudiyya",
  # today's countries: short names for short names, and the ones the first pass left out
  "pol|North Korea":"Joseon","pol|Bulgaria":"Balgariya","pol|Maldives":"Dhivehi Raajje","pol|Mauritius":SAME,"pol|Ireland":SAME,"pol|Isle of Man":SAME,
