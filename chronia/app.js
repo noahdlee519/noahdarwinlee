@@ -4256,6 +4256,14 @@
     return list;
   }
   function cityHidden(c, t) { return !!(c && edits.cityN && editAt("city-hide", c.id, t)); }
+  // A city's tier at t (cityRanked's), or 0 for one not ranked then; kept by city for the ranking cityRanked last made.
+  var cityTierBy = { list: null, map: null };
+  function cityTierAt(c, t) {
+    if (!c || !cities) return 0;
+    var list = cityRanked(t);
+    if (cityTierBy.list !== list) { cityTierBy.list = list; cityTierBy.map = new Map(list.map(function (x) { return [x.c, x.tier]; })); }
+    return cityTierBy.map.get(c) || 0;
+  }
   // A city's name at t: a city-name edit's, or its own of the time.
   function cityShownNameL(c, t) { var n = cityShownName(c, t); return placeNameL(n, n === c.name ? c.qid : null); }
   function cityShownName(c, t) {
@@ -4333,6 +4341,18 @@
   // The marks are UCHRONIA's (22 November 2026, at Noah's asking): capitals, cities, and towns 30% larger than before, and a
   // town's dot in the cities' ink.
   var MARK_BIG = 1.3;
+  // A capital's mark is a five-pointed star in a ring on a pale disc (Noah, 6 December 2026: "change the icon for a capital city
+  // from a circle with a ring around it to a star with a ring around it"). The star, point up, reaches just past the ring's
+  // inner edge, so that its points barely touch the ring (2.2 of the ring's 3.2 at first, then 2.6; Noah, the same day: "can the
+  // star sit a bit bigger inside the ring", "i want it to touch the ring barely"), its inner corners at 0.4 of its points.
+  function starPath(x, y, R) {
+    ctx.beginPath();
+    for (var i = 0; i < 10; i++) {
+      var a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? R * 0.4 : R;
+      if (i) ctx.lineTo(x + r * Math.cos(a), y + r * Math.sin(a)); else ctx.moveTo(x + r * Math.cos(a), y + r * Math.sin(a));
+    }
+    ctx.closePath();
+  }
   function drawMark(p, k, kind, sel) {
     var x = p[0], y = p[1];
     ctx.fillStyle = pal["city-halo"];
@@ -4340,34 +4360,43 @@
       var R = (kind === 0 ? 4.3 : kind === 1 ? 3.4 : 3) * k;
       ctx.beginPath(); ctx.arc(x, y, R + 2.2, 0, TAU); ctx.fill();
       ctx.beginPath(); ctx.arc(x, y, R, 0, TAU); ctx.strokeStyle = pal.select; ctx.lineWidth = 1.6; ctx.stroke();
-      ctx.beginPath(); ctx.arc(x, y, R * 0.45, 0, TAU); ctx.fillStyle = pal.select; ctx.fill();
+      if (kind === 0) starPath(x, y, R - 0.7); else { ctx.beginPath(); ctx.arc(x, y, R * 0.45, 0, TAU); }
+      ctx.fillStyle = pal.select; ctx.fill();
       return;
     }
     k *= MARK_BIG;
     if (kind === 0) {
       ctx.beginPath(); ctx.arc(x, y, 4.3 * k, 0, TAU); ctx.fill();
       ctx.beginPath(); ctx.arc(x, y, 3.2 * k, 0, TAU); ctx.strokeStyle = pal.city; ctx.lineWidth = 0.85 * MARK_BIG; ctx.stroke();
-      ctx.beginPath(); ctx.arc(x, y, 1.35 * k, 0, TAU); ctx.fillStyle = pal.city; ctx.fill();
+      starPath(x, y, 3.2 * k - 0.4); ctx.fillStyle = pal.city; ctx.fill();
       return;
     }
     var r = kind === 1 ? 1.85 * k : 1.4 * k;
     ctx.beginPath(); ctx.arc(x, y, r + 1, 0, TAU); ctx.fill();
     ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fillStyle = pal.city; ctx.fill();
   }
+  // The large cities' names are in capitals, a little smaller and more widely spaced, and the towns' names as they are written
+  // (Noah, 6 December 2026: "make the text labels for city names all capitalized for large cities. Keep small cities
+  // capitalizations the same"). A capital's name is in capitals only when its city is a large one (tier 1) at the time; a smaller
+  // capital keeps its ringed mark and its name as written, in the towns' type (Noah, 6 December 2026: "capitals that are not big
+  // enough should not be all uppercase though"). Only the drawn text changes: a label's name (placedLabels, the cards, search)
+  // keeps its case.
   var CITY_STYLE = [
-    { size: 12.4, font: "400 ", ls: 0.2, ink: "city", halo: 2.4 },
-    { size: 11.2, font: "400 ", ls: 0.1, ink: "city", halo: 2.2 },
+    { size: 11.4, font: "400 ", ls: 0.9, ink: "city", halo: 2.4, caps: true },
+    { size: 10.3, font: "400 ", ls: 0.7, ink: "city", halo: 2.2, caps: true },
     { size: 10.8, font: "400 ", ls: 0, ink: "town", halo: 2 }
   ];
+  var CITY_SMALL_CAPITAL = { size: 11.6, font: "400 ", ls: 0.1, ink: "city", halo: 2.4 };
+  function cityCaps(name) { try { return name.toLocaleUpperCase(LANG); } catch (e) { return name.toUpperCase(); } }
   function placeOne(placed, p, name, k, kind, held, ref, sel) {
     if (!sel && !(kind === 0 ? layers.capitals : layers.cities)) return false;
-    var st = CITY_STYLE[kind], size = st.size * (k > 1 ? 1.05 : 1) * (sel ? 1.4 : 1);
+    var st = kind === 0 && !(ref && cityTierAt(ref.city, now) === 1) ? CITY_SMALL_CAPITAL : CITY_STYLE[kind], size = st.size * (k > 1 ? 1.05 : 1) * (sel ? 1.4 : 1);
     var rm = sel ? ((kind === 0 ? 4.3 : kind === 1 ? 3.4 : 3) + 2.2) * k : kind === 0 ? 4.3 * MARK_BIG * k : (kind === 1 ? 1.85 : 1.4) * MARK_BIG * k + 1, h = size * 0.86, gap = rm + 3;
     var mark = held ? null : { x: p[0] - rm, y: p[1] - rm, w: 2 * rm, h: 2 * rm };
     if (mark && !sel && (!insideView(mark) || collides(placed, mark))) return false;
     ctx.font = (sel ? "600 " : st.font) + size.toFixed(2) + "px " + SERIF;
     ctx.letterSpacing = st.ls + "px";
-    var w = ctx.measureText(name).width;
+    var txt = st.caps ? cityCaps(name) : name, w = ctx.measureText(txt).width;
     var spots = [[p[0] + gap, p[1]], [p[0] - gap - w, p[1]], [p[0] - w / 2, p[1] - rm - 2.5 - h / 2], [p[0] - w / 2, p[1] + rm + 2.5 + h / 2]];
     var n = spots.length, tries = sel ? 2 * n + 1 : n;
     for (var s = 0; s < tries; s++) {
@@ -4378,11 +4407,11 @@
       drawMark(p, k, kind, sel);
       ctx.textAlign = "left";
       ctx.lineWidth = st.halo + (sel ? 1.2 : 0); ctx.strokeStyle = pal["city-halo"]; ctx.fillStyle = sel ? pal.select : pal[st.ink];
-      inkText(name, tx, ty);
+      inkText(txt, tx, ty);
       var lab = { name: name, x: p[0], y: p[1], size: size, kind: ["capital", "city", "town"][kind], box: box, ref: ref || null }, city = ref && ref.city;
       if (city) { lab.id = city.id; lab.qid = city.qid; lab.lon = city.lon; lab.lat = city.lat; }
       placedLabels.push(lab);
-      if (placeRec && placeLL) placeRec.push({ ll: placeLL, name: name, k: k, kind: kind, sel: !!sel, ref: ref || null, rm: mark ? rm : 0, dx: tx - p[0], dy: ty - p[1], w: w, h: h, size: size,
+      if (placeRec && placeLL) placeRec.push({ ll: placeLL, name: name, txt: txt, k: k, kind: kind, sel: !!sel, ref: ref || null, rm: mark ? rm : 0, dx: tx - p[0], dy: ty - p[1], w: w, h: h, size: size,
         font: ctx.font, ls: st.ls, lw: ctx.lineWidth, hc: ctx.strokeStyle, fc: ctx.fillStyle });
       return true;
     }
@@ -4423,9 +4452,9 @@
       if (r.rm) placed.push({ x: p[0] - r.rm, y: p[1] - r.rm, w: 2 * r.rm, h: 2 * r.rm });
       placed.push(box);
       drawMark(p, r.k, r.kind, r.sel);
-      if (!inkLine(r.name, tx, ty, r.font, r.ls, "left", "middle", r.hc, r.lw, r.fc, true)) {
+      if (!inkLine(r.txt, tx, ty, r.font, r.ls, "left", "middle", r.hc, r.lw, r.fc, true)) {
         ctx.font = r.font; ctx.letterSpacing = r.ls + "px"; ctx.lineWidth = r.lw; ctx.strokeStyle = r.hc; ctx.fillStyle = r.fc;
-        ctx.strokeText(r.name, tx, ty); ctx.fillText(r.name, tx, ty);
+        ctx.strokeText(r.txt, tx, ty); ctx.fillText(r.txt, tx, ty);
       }
       var lab = { name: r.name, x: p[0], y: p[1], size: r.size, kind: ["capital", "city", "town"][r.kind], box: box, ref: r.ref }, city = r.ref && r.ref.city;
       if (city) { lab.id = city.id; lab.qid = city.qid; lab.lon = city.lon; lab.lat = city.lat; }

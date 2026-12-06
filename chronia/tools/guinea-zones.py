@@ -293,6 +293,20 @@ for c, spec in ZONES.items():
             sys.exit(c + "/" + z + " is empty")
         features.append({"type": "Feature", "properties": {"z": c + "/" + z}, "geometry": mapping(p)})
 
+# Two towns that today's units draw a little off (Noah, 5 December 2026, found in checking the build of 4 December): Saint-Louis's
+# island falls in Mauritania's Trarza, and Elmina's castle in Ghana's Shama district. Each box moves that corner of the one zone into
+# the other, so the colony's zone holds its town.
+MOVE = [("MRT/TRARZA", "SEN/STLOUIS", (-16.60, 15.98, -16.44, 16.08)), ("GHA/AHANTA", "GHA/ELMINA", (-1.40, 5.04, -1.33, 5.10))]
+from shapely.geometry import box as _box
+for src, dst, bb in MOVE:
+    fs = next(f for f in features if f["properties"]["z"] == src)
+    fd = next(f for f in features if f["properties"]["z"] == dst)
+    gs, b = shape(fs["geometry"]), _box(*bb)
+    piece = gs.intersection(b)
+    if piece.is_empty or piece.area < 1e-8:
+        sys.exit(src + ": nothing to move to " + dst)
+    fs["geometry"] = mapping(gs.difference(b).buffer(0))
+    fd["geometry"] = mapping(shape(fd["geometry"]).union(piece).buffer(0))
 geo = OUT + ".geojson"
 json.dump({"type": "FeatureCollection", "features": features}, open(geo, "w"))
 subprocess.run(["node", "-e", """
