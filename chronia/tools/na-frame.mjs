@@ -66,6 +66,31 @@ export function gridPoints(dataDir) {
   return pts;
 }
 
+// The polity (name and holder) at named points in given years, as the page's hit test picks it: { name: [key per year] }.
+export function pointsAt(dataDir, points, years) {
+  const eras = JSON.parse(readFileSync(resolve(dataDir, "eras.json"), "utf8"));
+  const names = eras.polities.map((p) => p[0]);
+  const out = {};
+  for (const n of Object.keys(points)) out[n] = years.map(() => null);
+  for (const [from, file] of eras.dated.chunks) {
+    const body = JSON.parse(readFileSync(resolve(dataDir, file), "utf8"));
+    const ys = years.map((y, k) => [y, k]).filter(([y]) => y >= from && y <= body.to);
+    if (!ys.length) continue;
+    body.rows.forEach((r, i) => {
+      if (!ys.some(([y]) => r[2] <= y && y <= r[3])) return;
+      const g = body.lo.objects.p.geometries[i] && client.feature(body.lo, body.lo.objects.p.geometries[i]).geometry;
+      if (!g) return;
+      const area = d3.geoArea(g), key = names[r[0]];
+      for (const [n, ll] of Object.entries(points)) {
+        if (!d3.geoContains(g, ll)) continue;
+        for (const [y, k] of ys) if (r[2] <= y && y <= r[3] && (!out[n][k] || area < out[n][k].area)) out[n][k] = { area, key };
+      }
+    });
+  }
+  for (const n of Object.keys(out)) out[n] = out[n].map((c) => (c ? c.key : ""));
+  return out;
+}
+
 // The key at every point in every year from first to last: for each year, an array of keys ("" where nothing holds the point).
 export function measure(dataDir, first = 1445, last = 1830) {
   const eras = JSON.parse(readFileSync(resolve(dataDir, "eras.json"), "utf8"));

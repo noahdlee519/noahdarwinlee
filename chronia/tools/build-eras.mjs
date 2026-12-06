@@ -4114,7 +4114,15 @@ const naNations = (list) => {
   const edits = [];
   // The sources' Iroquois join Cliopatria's Haudenosaunee in the years both are drawn.
   const hau = list.filter((s) => s.name === "Haudenosaunee" && !s.people);
-  for (const s of iroquois) for (const h of hau) if (h.first <= s.last && s.first <= h.last) edits.push({ base: h, first: Math.max(h.first, s.first, NA_TABLE.NATIONS_FROM), last: Math.min(h.last, s.last), polys: s.polys, add: true });
+  // What the table gives other nations in those years (the Neutral's Niagara, the Wendat's Huronia) is left out of the Iroquois' shape first.
+  for (const s of iroquois) {
+    const others = table.filter((t) => !t.state && t.first <= s.last && s.first <= t.last && boxHit(boxOf(t.polys), s.box || boxOf(s.polys))).map((t) => t.polys);
+    const polys = others.length ? rewind(tryClip(clip.difference, s.polys, ...others) || s.polys) : s.polys;
+    if (polys.length) for (const h of hau) if (h.first <= s.last && s.first <= h.last) edits.push({ base: h, first: Math.max(h.first, s.first, NA_TABLE.NATIONS_FROM), last: Math.min(h.last, s.last), polys, add: true });
+  }
+  // The conquest lands stop at the Allegheny Front and the Susquehanna (NA_TABLE.NOT_CONQUERED).
+  const notConquered = rewind([[NA_TABLE.closeRing(NA_TABLE.NOT_CONQUERED)]]);
+  for (const h of hau) if (h.first <= NA_TABLE.CONQUEST_TO && h.last >= NA_TABLE.CONQUEST_FROM) edits.push({ base: h, first: Math.max(h.first, NA_TABLE.CONQUEST_FROM), last: Math.min(h.last, NA_TABLE.CONQUEST_TO), polys: notConquered, add: false });
   // Greenland: every span but the nations' loses it from 1445; the sources' Danish Greenland is drawn again below, whole.
   list = list.filter((s) => !(s.name === "Danish Greenland" && boxHit(s.box || (s.box = boxOf(s.polys)), grlBox)));
   for (const s of list) if (s.last >= NA_TABLE.NATIONS_FROM && boxHit(s.box || (s.box = boxOf(s.polys)), grlBox) && !s.claims) edits.push({ base: s, first: Math.max(s.first, NA_TABLE.NATIONS_FROM), last: s.last, polys: grl, add: false });

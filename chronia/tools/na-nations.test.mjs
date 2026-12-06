@@ -210,3 +210,29 @@ test("the joins: no year from 1445 to 1830 changes more than 3% of the frame but
   const over = ch.filter((c) => c.share > LIMIT && !EVENTS[c.y]).map((c) => c.y + " " + (100 * c.share).toFixed(1) + "% " + c.pairs.slice(0, 3).map(([p, n]) => p + " " + n).join("; "));
   assert.deepEqual(over, []);
 });
+
+// Places the coordinator read on the page (4 December 2026), on the fast build's output: [point, years, the one name expected or "" for
+// unheld, or a test].
+const PLACES = {
+  geneva: [-77, 42.85], niagara: [-78.9, 43.0], kitchener: [-80.5, 43.5], delaware: [-75.1, 40.6], shenandoah: [-78.9, 38.3], nPenn: [-77.5, 41.5],
+  eTennessee: [-84.0, 35.8], nashville: [-86.8, 36.2], scioto: [-83.0, 39.6], illinois: [-89.5, 40.5], connecticut: [-72.5, 43.5]
+};
+test("places: the Haudenosaunee at home, the Neutral, the Shawnee, the Cherokee, and the Yuchi", (t) => {
+  if (!FRAME || !existsSync(resolve(FRAME, "eras.json"))) return t.skip("set NA_FRAME_DATA to a fast build's folder (or data/)");
+  return import("./na-frame.mjs").then(({ pointsAt }) => {
+    const years = [1500, 1610, 1650, 1652, 1700, 1715, 1750, 1775];
+    const at = pointsAt(resolve(FRAME), PLACES, years), y = (n, yr) => at[n][years.indexOf(yr)];
+    const bad = [];
+    const want = (ok, what) => { if (!ok) bad.push(what); };
+    for (const yr of years) want(y("geneva", yr) === "Haudenosaunee", "Seneca Lake in " + yr + ": " + y("geneva", yr));
+    for (const yr of [1500, 1610]) want(y("niagara", yr) === "Neutral" && y("kitchener", yr) === "Neutral", "the Neutral in " + yr + ": " + y("niagara", yr) + ", " + y("kitchener", yr));
+    want(y("kitchener", 1652) !== "Subarctic forest hunter-gatherers", "southern Ontario in 1652: " + y("kitchener", 1652));
+    for (const yr of [1500, 1610, 1650]) want(y("scioto", yr) === "Shawnee", "the Scioto in " + yr + ": " + y("scioto", yr));
+    for (const yr of years) want(y("eTennessee", yr) === "Cherokee", "East Tennessee in " + yr + ": " + y("eTennessee", yr));
+    for (const yr of [1715, 1750, 1775]) want(y("nashville", yr) !== "Yuchi" && y("nashville", yr) !== "Shawnee", "the Cumberland in " + yr + ": " + y("nashville", yr));
+    for (const n of ["delaware", "shenandoah", "nPenn"]) want(y(n, 1700) !== "Haudenosaunee", n + " in 1700 is the Haudenosaunee's");
+    want(y("illinois", 1750) === "Illinois", "central Illinois in 1750: " + y("illinois", 1750));
+    for (const yr of years) want(y("connecticut", yr) !== "Mohican", "the upper Connecticut in " + yr + " is the Mohican's");
+    assert.deepEqual(bad, []);
+  });
+});

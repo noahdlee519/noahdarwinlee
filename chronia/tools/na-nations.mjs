@@ -118,7 +118,7 @@ export const WIKI = {
   "Ioway": "Iowa people", "Jicarilla Apache": "Jicarilla Apache", "Kaw": "Kaw people", "Kickapoo": "Kickapoo people", "Kiowa": "Kiowa",
   "Lakota": "Lakota people", "Lenape": "Lenape", "Lipan Apache": "Lipan Apache", "Mescalero Apache": "Mescalero", "Meskwaki": "Meskwaki",
   "Miami": "Miami people", "Mingo": "Mingo", "Muscogee": "Muscogee", "Narragansett": "Narragansett people", "Natchez": "Natchez people",
-  "Navajo": "Navajo", "Neutral": "Neutral Confederacy", "Odawa": "Odawa", "Ojibwe": "Ojibwe", "Pequot": "Pequot", "Nottoway": "Nottoway people", "Mohegan": "Mohegan", "Pamunkey": "Pamunkey", "Petun": "Petun",
+  "Navajo": "Navajo", "Neutral": "Neutral Confederacy", "Odawa": "Odawa", "Ojibwe": "Ojibwe", "Pequot": "Pequot", "Yuchi": "Yuchi", "Nottoway": "Nottoway people", "Mohegan": "Mohegan", "Pamunkey": "Pamunkey", "Petun": "Petun",
   "Potawatomi": "Potawatomi", "Powhatan": "Powhatan", "Pueblos": "Puebloans", "St. Lawrence Iroquoians": "St. Lawrence Iroquoians",
   "Seminole": "Seminole", "Shawnee": "Shawnee", "Susquehannock": "Susquehannock", "Timucua": "Timucua", "Tuscarora": "Tuscarora people",
   "Wampanoag": "Wampanoag", "Wendat": "Wyandot people", "Wichita": "Wichita people", "Yamasee": "Yamasee", "Apalachee": "Apalachee",
@@ -141,8 +141,9 @@ const HURONIA = [[-80.1, 44.85], [-79.6, 44.95], [-79.0, 44.75], [-78.2, 44.7], 
   [-79.7, 43.95], [-80.0, 44.4]];
 // The Petun (Tionontati): the Blue Mountains, west of Huronia on Nottawasaga Bay.
 const PETUN = [[-80.75, 44.55], [-80.1, 44.85], [-80.0, 44.4], [-80.3, 44.15], [-80.8, 44.2]];
-// The Neutral (Attawandaron): from the Niagara to the Grand River and Lake St. Clair's east, north of Lake Erie.
-const NEUTRAL = [[-81.8, 42.6], [-80.9, 43.0], [-80.3, 43.5], [-79.8, 43.45], [-79.1, 43.25], [-79.05, 42.85], [-79.9, 42.85], [-80.7, 42.55]];
+// The Neutral (Attawandaron): from both banks of the Niagara past the Grand River to Lake St. Clair's east, north of Lake Erie.
+const NEUTRAL = [[-81.8, 42.6], [-81.0, 43.3], [-80.6, 43.75], [-80.2, 43.6], [-79.8, 43.45], [-79.1, 43.25], [-78.85, 43.2], [-78.85, 42.95], [-79.05, 42.85],
+  [-79.9, 42.85], [-80.7, 42.55]];
 // The Erie: the south shore of Lake Erie, from the Sandusky to the Niagara frontier (the map of 1600 draws them to the Ohio).
 const ERIE_CUT = [[-84, 40.6], [-84, 42.8], [-78.9, 42.8], [-78.9, 40.6]];
 // The rest of the map of 1600's Erie: west of 84° W the Miami's, and the upper Ohio valley (the Fort Ancient towns, and the Monongahela
@@ -172,14 +173,22 @@ const POTA_SJ = [[-87.9, 42.3], [-86.5, 42.9], [-85.3, 42.85], [-85.0, 41.6], [-
 const MIAMI_W = [[-86.6, 41.4], [-85.0, 41.6], [-84.0, 41.6], [-83.7, 41.2], [-84.1, 40.3], [-84.8, 39.1], [-85.9, 38.3], [-87.4, 37.95], [-87.5, 39.8],
   [-86.9, 40.6]];
 // The Kickapoo from about 1720: the Vermilion and the upper Sangamon.
-const KICKAPOO = [[-89.4, 40.9], [-88.2, 41.1], [-87.5, 40.6], [-87.5, 39.8], [-88.6, 39.6], [-89.5, 40.0]];
+const KICKAPOO = [[-89.2, 40.9], [-88.2, 41.1], [-87.5, 40.6], [-87.5, 39.8], [-88.6, 39.6], [-89.3, 40.0]];
 // The Illinois from about 1720: the Peoria on the Illinois River, and the Kaskaskia and the Cahokia on the American Bottom and the Kaskaskia.
-const ILLINOIS_S = [[-90.9, 40.8], [-89.6, 40.9], [-89.5, 40.0], [-88.6, 39.6], [-88.3, 38.6], [-88.2, 37.5], [-89.2, 37.0], [-89.6, 37.3], [-90.3, 38.0],
+const ILLINOIS_S = [[-90.9, 40.8], [-89.2, 40.9], [-89.3, 40.0], [-88.6, 39.6], [-88.3, 38.6], [-88.2, 37.5], [-89.2, 37.0], [-89.6, 37.3], [-90.3, 38.0],
   [-90.6, 39.3]];
 // The Meskwaki with the Sauk from 1735: the Rock River's mouth and the Iowa side of the Mississippi.
 const MESKWAKI_IA = [[-91.6, 42.7], [-90.0, 42.5], [-89.4, 41.9], [-89.9, 41.3], [-91.2, 41.2], [-91.7, 41.8]];
 // The Wendat (Wyandot) at Sandusky from about 1740.
 const SANDUSKY = [[-83.6, 41.65], [-82.7, 41.45], [-82.6, 41.0], [-83.2, 40.9], [-83.7, 41.2]];
+// The Shawnee's homeland, the middle Ohio valley of the Fort Ancient towns: southern and central Ohio, northern Kentucky, and West
+// Virginia's Ohio bank; and the Cumberland, which Shawnee held until the Chickasaw and the Cherokee drove them out about 1715.
+const SHAWNEE_OHIO = [[-84.8, 40.3], [-82.5, 40.4], [-81.0, 39.9], [-80.6, 39.4], [-81.6, 38.3], [-82.6, 38.0], [-84.3, 38.1], [-85.4, 38.6], [-84.9, 39.4]];
+const CUMBERLAND = [[-88.0, 36.6], [-86.0, 36.9], [-85.0, 36.6], [-85.2, 35.8], [-86.5, 35.6], [-87.8, 35.8]];
+// Southern Ontario south of the Shield, which the map of 1600's blanket of Subarctic hunter-gatherers should not reach.
+const S_ONTARIO = [[-82.8, 41.5], [-82.8, 45.3], [-79.6, 45.3], [-76.3, 44.8], [-74.3, 45.15], [-74.3, 43.0]];
+// Land taken out of a base nation: [one name, ring].
+export const BASE_CUT = [["Subarctic forest hunter-gatherers", S_ONTARIO]];
 // The Shawnee: on the Savannah River (the "Savannahs") from about 1680, on the lower Susquehanna (Pequea) from 1697, and on the Scioto
 // and the Ohio (Lower Shawnee Town, then the Chillicothe towns, and Eskippakithiki in Kentucky) from about 1730.
 const SAVANNAH_R = [[-82.2, 33.6], [-81.7, 33.7], [-81.5, 33.2], [-81.9, 33.1]];
@@ -294,10 +303,11 @@ export const NATIONS = [
   // Tuscarawas in the Ohio country from about 1751.
   { name: "Lenape", spans: [[1445, 1701, [m(1600, "Delaware")]], [1702, 1736, [m(1600, "Delaware"), m(1600, "Susquehanna", { without: [r(PEQUEA)] })]],
     [1737, 1762, [m(1600, "Susquehanna", { without: [r(PEQUEA)] })]], [1751, 1885, [r(MUSKINGUM)]]] },
-  // The Shawnee: in the Ohio valley (the map of 1600's shape) until the Haudenosaunee drove them out in the 1660s; scattered, on the
+  // The Shawnee: in the middle Ohio valley until the Haudenosaunee drove them out in the 1660s, and on the Cumberland to about 1715;
+  // scattered, on the
   // Savannah River (about 1680 to 1707) and on the lower Susquehanna at Pequea (1697 to the late 1720s) among other places; back on the
   // upper Ohio and the Scioto by the 1730s.
-  { name: "Shawnee", spans: [[1445, 1669, [m(1600, "Shawnee"), m(1600, "Erie", { without: [r(ERIE_CUT), r(ERIE_WEST)] })]], [1680, 1706, [r(SAVANNAH_R)]], [1697, 1729, [r(PEQUEA, { without: [m(1600, "Delaware")] })]],
+  { name: "Shawnee", spans: [[1445, 1669, [r(SHAWNEE_OHIO, { without: [m(1600, "Miami")] })]], [1445, 1714, [r(CUMBERLAND)]], [1680, 1706, [r(SAVANNAH_R)]], [1697, 1729, [r(PEQUEA, { without: [m(1600, "Delaware")] })]],
     [1730, 1885, [r(SCIOTO)]]] },
   { name: "Mingo", spans: [[1745, 1885, [r(MINGO, { without: [m(1600, "Susquehanna")] })]]] },
 
@@ -341,6 +351,8 @@ export const NATIONS = [
   // 1717). The Cherokee in the southern Appalachians throughout. The Muscogee (Creek) confederacy, and its claim east to the Savannah
   // after the Yamasee War. The Yamasee in South Carolina from about 1685 to the war of 1715, after which they fled to Florida.
   { name: "Cherokee", spans: [[1445, 1885, [r(CHEROKEE)]]] },
+  // The Yuchi of the Tennessee valley, broken by the Cherokee at Chestowee (1714), after which they lived among the Creek.
+  { name: "Yuchi", spans: [[1445, 1714, [m(1600, "Yuchi", { without: [r(CHEROKEE), r(CUMBERLAND)] })]]] },
   { name: "Nottoway", spans: [[1445, 1885, [r(NOTTOWAY)]]] },
   { name: "Catawba", spans: [[1445, 1713, [r(PIEDMONT), m(1600, "Catawba")].map((p) => ({ ...p, without: [r(TUSC_NC), r(NOTTOWAY), r(POWHATAN), r(CHEROKEE)] }))],
     [1714, 1885, [r(PIEDMONT), m(1600, "Catawba")].map((p) => ({ ...p, without: [r(NOTTOWAY), r(POWHATAN), r(CHEROKEE)] }))]] },
@@ -380,6 +392,10 @@ export const NATIONS = [
   { name: "Lakota", spans: [[1445, 1699, [r(LAKOTA_E, { without: [m(1600, "Santee")] })]], [1700, 1774, [r(LAKOTA_MID, { without: [m(1600, "Santee")] })]],
     [1775, 1885, [m(1600, "Teton")]]] }
 ];
+// The Haudenosaunee's conquests of 1653 to 1701 (Cliopatria's shape) stop at the Allegheny Front and the Susquehanna: the land east of
+// this line, south of New York (the Delaware valley, the Susquehannock's country, the Shenandoah), is taken out of their state.
+export const CONQUEST_FROM = 1653, CONQUEST_TO = 1701;
+export const NOT_CONQUERED = [[-79.6, 42.0], [-79.0, 41.5], [-78.4, 40.6], [-78.9, 39.7], [-79.5, 38.6], [-80.4, 37.4], [-80.4, 36.0], [-74, 36], [-74, 42.0]];
 export const TABLE_NAMES = new Set(NATIONS.map((n) => n.name));
 
 // Every source shape the table and the base read: [map, name].
@@ -451,6 +467,7 @@ export function baseNations(env) {
       let rest = f.polys;
       const blockers = placed.concat(map === 1492 ? add : []);
       if (blockers.length) { try { rest = env.rewind(env.clip.difference(rest, ...blockers)); } catch (e) { continue; } }
+      for (const [n, ring] of BASE_CUT) if (n === one && rest.length) { try { rest = env.rewind(env.clip.difference(rest, [[closeRing(ring)]])); } catch (e) { /* keep */ } }
       if (map === 1492) rest = rest.filter((p) => env.km2([p]) >= FALLBACK_KM2);
       if (!rest.length) continue;
       add.push(rest);
