@@ -4256,6 +4256,14 @@
     return list;
   }
   function cityHidden(c, t) { return !!(c && edits.cityN && editAt("city-hide", c.id, t)); }
+  // A city's tier at t (cityRanked's), or 0 for one not ranked then; kept by city for the ranking cityRanked last made.
+  var cityTierBy = { list: null, map: null };
+  function cityTierAt(c, t) {
+    if (!c || !cities) return 0;
+    var list = cityRanked(t);
+    if (cityTierBy.list !== list) { cityTierBy.list = list; cityTierBy.map = new Map(list.map(function (x) { return [x.c, x.tier]; })); }
+    return cityTierBy.map.get(c) || 0;
+  }
   // A city's name at t: a city-name edit's, or its own of the time.
   function cityShownNameL(c, t) { var n = cityShownName(c, t); return placeNameL(n, n === c.name ? c.qid : null); }
   function cityShownName(c, t) {
@@ -4354,18 +4362,22 @@
     ctx.beginPath(); ctx.arc(x, y, r + 1, 0, TAU); ctx.fill();
     ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fillStyle = pal.city; ctx.fill();
   }
-  // The capitals' and the large cities' names are in capitals, a little smaller and more widely spaced, and the towns' names as
-  // they are written (Noah, 6 December 2026: "make the text labels for city names all capitalized for large cities. Keep small
-  // cities capitalizations the same"). Only the drawn text changes: a label's name (placedLabels, the cards, search) keeps its case.
+  // The large cities' names are in capitals, a little smaller and more widely spaced, and the towns' names as they are written
+  // (Noah, 6 December 2026: "make the text labels for city names all capitalized for large cities. Keep small cities
+  // capitalizations the same"). A capital's name is in capitals only when its city is a large one (tier 1) at the time; a smaller
+  // capital keeps its ringed mark and its name as written, in the towns' type (Noah, 6 December 2026: "capitals that are not big
+  // enough should not be all uppercase though"). Only the drawn text changes: a label's name (placedLabels, the cards, search)
+  // keeps its case.
   var CITY_STYLE = [
     { size: 11.4, font: "400 ", ls: 0.9, ink: "city", halo: 2.4, caps: true },
     { size: 10.3, font: "400 ", ls: 0.7, ink: "city", halo: 2.2, caps: true },
     { size: 10.8, font: "400 ", ls: 0, ink: "town", halo: 2 }
   ];
+  var CITY_SMALL_CAPITAL = { size: 11.6, font: "400 ", ls: 0.1, ink: "city", halo: 2.4 };
   function cityCaps(name) { try { return name.toLocaleUpperCase(LANG); } catch (e) { return name.toUpperCase(); } }
   function placeOne(placed, p, name, k, kind, held, ref, sel) {
     if (!sel && !(kind === 0 ? layers.capitals : layers.cities)) return false;
-    var st = CITY_STYLE[kind], size = st.size * (k > 1 ? 1.05 : 1) * (sel ? 1.4 : 1);
+    var st = kind === 0 && !(ref && cityTierAt(ref.city, now) === 1) ? CITY_SMALL_CAPITAL : CITY_STYLE[kind], size = st.size * (k > 1 ? 1.05 : 1) * (sel ? 1.4 : 1);
     var rm = sel ? ((kind === 0 ? 4.3 : kind === 1 ? 3.4 : 3) + 2.2) * k : kind === 0 ? 4.3 * MARK_BIG * k : (kind === 1 ? 1.85 : 1.4) * MARK_BIG * k + 1, h = size * 0.86, gap = rm + 3;
     var mark = held ? null : { x: p[0] - rm, y: p[1] - rm, w: 2 * rm, h: 2 * rm };
     if (mark && !sel && (!insideView(mark) || collides(placed, mark))) return false;
