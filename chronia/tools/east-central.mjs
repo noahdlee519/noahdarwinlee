@@ -272,9 +272,9 @@ for (const [k, name, wiki] of [
   ["LUVALE", "Luvale", "Luvale people"], ["MBUNDA", "Mbunda", "Mbunda people"], ["BISA", "Bisa", "Bisa people"], ["BEMBA_P", "Bemba", "Bemba people"],
   ["LUNGU", "Lungu", "Lungu people"], ["NAMWANGA", "Namwanga", "Namwanga people"], ["TUMBUKA", "Tumbuka", "Tumbuka people"], ["CHEWA", "Chewa", "Chewa people"],
   ["KUNDA", "Kunda", "Kunda people"], ["NSENGA", "Nsenga", "Nsenga people"], ["LAMBA", "Lamba", "Lamba people"], ["LALA", "Lala", "Lala people"],
-  ["LENJE", "Lenje", "Lenje people"], ["SOLI", "Soli", "Soli people"], ["ILA", "Ila", "Ila people"], ["TONGA_Z", "Tonga", "Tonga people (Zambia and Zimbabwe)"],
+  ["LENJE", "Lenje", "Lenje people"], ["SOLI", "Soli", "Soli people"], ["ILA", "Ila", "Ila people"], ["TONGA_Z", "Zambezi Tonga", "Tonga people (Zambia and Zimbabwe)"],
   ["LUYI", "Luyana", "Lozi people"], ["NKOYA", "Nkoya", "Nkoya people"], ["KAONDE", "Kaonde", "Kaonde people"], ["NGONDE_P", "Ngonde", "Ngonde people"],
-  ["TONGA_M", "Tonga", "Tonga people (Malawi)"], ["MANGANJA", "Mang'anja", "Nyanja people"],
+  ["TONGA_M", "Nyasa Tonga", "Tonga people (Malawi)"], ["MANGANJA", "Mang'anja", "Nyanja people"],
 ]) own(k, [[START, people(name, wiki)]]);
 
 const LAND = [];
