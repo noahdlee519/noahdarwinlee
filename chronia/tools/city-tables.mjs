@@ -34,10 +34,10 @@ export const CITY_SINCE = {
   "San Francisco": 1776, "Los Angeles": 1781, "San Diego": 1769, "Seattle": 1851, "Portland": 1845, "Denver": 1858, "Houston": 1836,
   "Dallas": 1841, "San Antonio": 1718, "Atlanta": 1837, "Minneapolis": 1867, "Milwaukee": 1846, "Buffalo": 1801, "Toronto": 1793,
   "Montreal": 1642, "Québec": 1608, "Ottawa": 1826, "Winnipeg": 1738, "Halifax": 1749, "Calgary": 1875, "Edmonton": 1795,
-  "Havana": 1519, "Santo Domingo": 1496, "San Juan": 1521, "Port-au-Prince": 1749, "Kingston": 1692, "Panama City": 1519,
+  "Havana": 1519, "Santo Domingo": 1496, "San Juan": 1521, "Port-au-Prince": 1749, "Kingston": 1692, "Panama City": 1673,
   "Guatemala City": 1776, "Bogotá": 1538, "Caracas": 1567, "Lima": 1535, "Santiago": 1541, "Buenos Aires": 1580,
   "Montevideo": 1724, "Asunción": 1537, "Rio de Janeiro": 1565, "São Paulo": 1554, "Salvador": 1549, "Recife": 1537, "Belém": 1616,
-  "Potosí": 1545, "La Paz": 1548, "Sucre": 1538, "Guadalajara": 1542, "Puebla": 1531, "Veracruz": 1519, "Cartagena": 1533,
+  "Potosí": 1545, "La Paz": 1548, "Sucre": 1538, "Guadalajara": 1542, "Puebla": 1531, "Veracruz": 1519,
   "Cape Town": 1652, "Durban": 1835, "Pretoria": 1855, "Bloemfontein": 1846, "Port Elizabeth": 1820, "Dar es Salaam": 1862,
   "Addis Ababa": 1886, "Khartoum": 1821, "Omdurman": 1884, "Freetown": 1792, "Monrovia": 1822, "Dakar": 1857, "Libreville": 1849,
   "Kinshasa": 1881, "Lubumbashi": 1910, "Harare": "1890-09-12", "Bulawayo": 1893, "Luanda": 1576, "Abidjan": 1898,
@@ -71,7 +71,17 @@ export const CITY_SINCE = {
   "Schenectady": 1661, "Lancaster|-80": 1730, "York|-80": 1741, "Reading|-80": 1748, "Frederick|-80": 1745, "Annapolis|-80": 1649,
   "Alexandria|-80": 1749, "Norfolk|-80": 1682, "Richmond|-80": 1737, "New Bern|-80": 1710, "Augusta|-80": 1736, "Savannah": 1733, "Lexington-Fayette|-80": 1775,
   "Knoxville|-80": 1786, "Nashville|-90": 1779, "Louisville|-90": 1778, "Mobile|-90": 1711, "Natchez|-90": 1716, "Baton Rouge|-90": 1721,
-  "Trois-Rivières": 1634, "St. John's|-50": 1610, "St. John|-70": 1631, "Juárez|-110": 1659, "Albuquerque|-110": 1706, "Tucson|-110": 1775, "San Jose|-120": 1777
+  "Trois-Rivières": 1634, "St. John's|-50": 1610, "St. John|-70": 1631, "Juárez|-110": 1659, "Albuquerque|-110": 1706, "Tucson|-110": 1775, "San Jose|-120": 1777,
+  // The colonial Caribbean (6 December 2026): the founding years of the towns of today that the sources show only from a census of 1850 or later.
+  // A key with a longitude hint is the town of that place (Hamilton, Matanzas, and Cartagena are names of towns elsewhere; "Cartagena" with no hint
+  // is the Spanish one, which this table has dated 1533 since before). Panama City is the new city of 1673: old Panama, founded in 1519 and sacked
+  // by Morgan in 1671, is Panamá la Vieja in CITY_ADD.
+  "Santiago de los Caballeros": 1495, "Concepción de La Vega": 1495, "Puerto Plata|-70": 1502, "Azua": 1504, "Baní|-70": 1764,
+  "Bayamo": 1513, "Sancti Spíritus": 1514, "Camagüey": 1514, "Santiago de Cuba": 1515, "Matanzas|-80": 1693, "Santa Clara|-80": 1689,
+  "Cienfuegos": 1819, "Pinar del Río": 1774, "Guantánamo": 1819, "Campeche": 1540,
+  "Ponce": 1692, "Mayagüez": 1760, "Port of Spain": 1757, "Nassau": 1670, "Hamilton|-60": 1790, "Bridgetown|-60": 1628, "Basseterre": 1627,
+  "Cap-Haïtien": 1670, "Tigwav": 1670, "Les Cayes": 1726, "Port-de-Paix": 1665, "Paramaribo": 1650,
+  "St. John's|-60": 1632, "Cartagena|-80": 1533, "Georgetown|-60": 1782, "Santa Marta|-70": 1525, "Coro|-70": 1527, "Maracaibo": 1529, "Cumaná": 1521, "Ciudad Bolívar": 1764
 };
 
 export const CITY_UNTIL = {
@@ -84,7 +94,16 @@ export const CITY_UNTIL = {
   // Towns of colonial North America that are still there (no last year). A town that CITY_ADD gives and no census or other source follows
   // is taken for one that ended a century after its last figure, so these say that they did not.
   "Acoma": null, "Onondaga": null, "Annapolis Royal": null, "Placentia|-50": null, "Tadoussac": null, "Ferryland": null, "Lunenburg": null,
-  "Moose Factory": null, "Mackinac Island": null, "Charlottetown": null
+  "Moose Factory": null, "Mackinac Island": null, "Charlottetown": null,
+  // Towns of the colonial Caribbean that are still there (the same reason).
+  "San Germán": null, "Spanish Town": null, "Baracoa": null, "Trinidad|-80": null, "St. George|-60": null, "Old Road Town": null, "Saint-Pierre": null,
+  "Fort-de-France": null, "Basse-Terre": null, "Pointe-à-Pitre": null, "St. Joseph|-60": null, "Willemstad": null, "Oranjestad": null,
+  "Philipsburg": null, "Charlotte Amalie": null, "Christiansted": null, "Frederiksted": null, "Gustavia": null, "Portobelo": null,
+  "Trujillo|-90": null, "Cayenne": null,
+  // Antigua's St. John's is on the map twice: as "St. John's" (GeoNames, with a size of 1,500,000 for 2020 that is a tier's, not the town's) and as
+  // "Saint John’s" (Natural Earth, from 1958). The first is dated and given its own sizes in CITY_SINCE and CITY_POP; the second is ended in the year it
+  // began, which the builder drops.
+  "Saint John’s": 1958
 };
 
 export const CITY_ADD = [
@@ -317,7 +336,44 @@ export const CITY_ADD = [
   ["Acoma", -107.58, 34.89, 1500, null, [[1500, 1.5], [1599, 0.7], [1680, 1.2], [1800, 0.8], [2020, 0.3]]],
   ["Taos", -105.54, 36.44, 1500, null, [[1500, 2], [1680, 1.5], [1750, 0.6], [1800, 0.5], [2020, 1.5]]],
   ["Pecos", -105.69, 35.55, 1500, 1838, [[1500, 2], [1620, 2], [1680, 1], [1750, 0.6], [1790, 0.2], [1838, 0.1]]],
-  ["Hawikuh", -108.97, 34.98, 1500, 1680, [[1500, 1.5], [1540, 1.5], [1630, 0.9], [1672, 0.9], [1680, 0.1]]]
+  ["Hawikuh", -108.97, 34.98, 1500, 1680, [[1500, 1.5], [1540, 1.5], [1630, 0.9], [1672, 0.9], [1680, 0.1]]],
+  // The colonial Caribbean (6 December 2026), 1494 to 1815: the towns the sources lack. Figures are in thousands, rough, from the standard
+  // histories (the Spanish vecindades and the colonial censuses where they exist, the garrison and the households where they do not; the
+  // builder rounds to a hundred). A town of today runs on to its size of 2020 (rounded); a town that ended has its last year here. Coordinates
+  // are the town's, or the site's where it was left (the notes name those that are only good to a few kilometres).
+  // The Spanish first towns of Hispaniola, Puerto Rico, and Jamaica that were left or moved.
+  ["La Isabela", -71.02, 19.88, 1494, 1498, [[1494, 1.2], [1496, 0.5], [1498, 0.2]]],
+  ["Caparra", -66.12, 18.41, 1508, 1521, [[1508, 0.2], [1521, 0.1]]],
+  ["Sevilla la Nueva", -77.1, 18.43, 1509, 1534, [[1509, 0.3], [1520, 0.4], [1534, 0.1]]],
+  ["San Germán", -67.04, 18.08, 1511, null, [[1511, 0.1], [1600, 0.3], [1700, 0.4], [1790, 1], [2020, 14]]],
+  ["Spanish Town", -76.96, 17.99, 1534, null, [[1534, 0.2], [1600, 0.5], [1655, 0.5], [1700, 2], [1750, 4], [1790, 5], [2020, 150]]],
+  // Cuba's villas, Trinidad (1514) and Baracoa (1511); Bayamo, Sancti Spíritus, Puerto Príncipe, and Santiago de Cuba are in CITY_SINCE.
+  ["Baracoa", -74.51, 20.35, 1511, null, [[1511, 0.3], [1520, 0.5], [1600, 0.3], [1700, 0.3], [1790, 1.5], [2020, 35]]],
+  ["Trinidad", -79.98, 21.8, 1514, null, [[1514, 0.2], [1600, 0.4], [1700, 0.7], [1790, 3], [1827, 12], [2020, 45]]],
+  // The English, French, Dutch, Danish, and Swedish towns of the Lesser Antilles, Jamaica, Trinidad, and Bermuda.
+  ["Port Royal", -76.84, 17.94, 1655, 1692, [[1655, 0.3], [1662, 1.5], [1680, 3], [1692, 6.5]]],
+  ["St. George", -64.68, 32.38, 1612, null, [[1612, 0.2], [1650, 0.6], [1700, 1], [1750, 1.5], [1790, 2], [2020, 1.8]]],
+  ["Old Road Town", -62.8, 17.39, 1624, null, [[1624, 0.5], [1650, 0.3], [1700, 0.2], [2020, 0.8]]],
+  ["Saint-Pierre", -61.18, 14.74, 1635, null, [[1635, 0.1], [1660, 1], [1700, 4], [1750, 9], [1790, 14], [1850, 20], [1900, 26], [1902, 28], [1903, 2], [1950, 1.5], [2020, 4]]],
+  ["Fort-de-France", -61.07, 14.6, 1672, null, [[1672, 0.2], [1700, 1], [1750, 3], [1790, 6], [2020, 80]]],
+  ["Basse-Terre", -61.73, 16, 1643, null, [[1643, 0.1], [1700, 1], [1750, 2], [1790, 3.5], [2020, 10]]],
+  ["Pointe-à-Pitre", -61.53, 16.24, 1764, null, [[1764, 0.2], [1790, 5], [2020, 15]]],
+  ["St. Joseph", -61.41, 10.65, 1592, null, [[1592, 0.2], [1700, 0.3], [1783, 0.5], [2020, 4]]],
+  ["Willemstad", -68.93, 12.11, 1634, null, [[1634, 0.2], [1650, 1], [1700, 3], [1750, 6], [1790, 9], [2020, 150]]],
+  ["Oranjestad", -62.98, 17.48, 1636, null, [[1636, 0.1], [1700, 0.8], [1750, 3], [1781, 8], [1790, 3], [2020, 1.5]]],
+  ["Philipsburg", -63.05, 18.02, 1763, null, [[1763, 0.1], [1790, 0.5], [2020, 1.4]]],
+  ["Charlotte Amalie", -64.93, 18.34, 1666, null, [[1666, 0.1], [1700, 0.6], [1750, 2], [1790, 4], [2020, 14]]],
+  ["Christiansted", -64.7, 17.75, 1734, null, [[1734, 0.1], [1750, 0.8], [1790, 2.5], [2020, 2.5]]],
+  ["Frederiksted", -64.88, 17.71, 1751, null, [[1751, 0.1], [1790, 1.2], [2020, 0.8]]],
+  ["Gustavia", -62.85, 17.9, 1785, null, [[1785, 0.3], [1800, 2.5], [2020, 2.4]]],
+  // The Spanish Main's ports and Central America's Caribbean coast, and the Guianas.
+  ["Santa María la Antigua del Darién", -77.08, 8.05, 1510, 1524, [[1510, 0.3], [1513, 0.8], [1519, 0.5], [1524, 0.1]]],
+  ["Nombre de Dios", -79.47, 9.58, 1510, 1597, [[1510, 0.1], [1530, 0.5], [1573, 1], [1596, 0.5], [1597, 0.1]]],
+  ["Portobelo", -79.65, 9.55, 1597, null, [[1597, 0.3], [1650, 1], [1700, 1], [1739, 1], [1750, 0.5], [1790, 0.5], [2020, 3]]],
+  ["Panamá la Vieja", -79.49, 8.99, 1519, 1671, [[1519, 0.2], [1550, 2], [1600, 5], [1640, 8], [1670, 7]]],
+  ["Santo Tomé de Guayana", -62.61, 8.36, 1595, 1764, [[1595, 0.2], [1650, 0.3], [1700, 0.3], [1762, 0.5], [1764, 0.3]]],
+  ["Trujillo", -85.95, 15.92, 1525, null, [[1525, 0.3], [1600, 0.3], [1700, 0.2], [1790, 0.5], [2020, 10]]],
+  ["Cayenne", -52.33, 4.94, 1643, null, [[1643, 0.1], [1700, 0.5], [1750, 1], [1790, 2.5], [2020, 63]]]
 ];
 
 export const REBA_FIX = {
@@ -544,7 +600,56 @@ export const CITY_POP = {
   // palisade of a few traders, Fort Edmonton the same, and York (Toronto) a few hundred people in its first years, 9,254 in 1834.
   "Winnipeg": { pts: [[1738, 0.1], [1800, 0.1]] },
   "Edmonton": { pts: [[1795, 0.1], [1881, 0.3]] },
-  "Toronto": { pts: [[1793, 0.3], [1812, 0.7], [1834, 9.3]] }
+  "Toronto": { pts: [[1793, 0.3], [1812, 0.7], [1834, 9.3]] },
+  // The colonial Caribbean (6 December 2026): the towns the sources show late or at a copied size, with figures in thousands, rough, from the
+  // vecindades and the colonial censuses (the sources' first figure for most is of 1800 or 1850, or only of today). Each begins in its founding
+  // year in the size of a settlement; the builder estimates 1900 and 1950 from the size of today.
+  "Santo Domingo": { pts: [[1496, 0.3], [1502, 2], [1530, 6], [1580, 4], [1650, 2], [1700, 3], [1750, 6], [1790, 6.5]] },
+  "Havana": { pts: [[1519, 0.3], [1555, 0.7], [1600, 4], [1650, 10]] },
+  "San Juan": { pts: [[1521, 0.2], [1550, 0.5], [1600, 1.5], [1700, 2], [1765, 4], [1790, 7]] },
+  "Kingston|-80": { pts: [[1692, 1], [1700, 2], [1720, 3.5], [1750, 6]] },
+  "Port-au-Prince": { pts: [[1749, 0.3], [1770, 5], [1790, 8]] },
+  "Cap-Haïtien": { drop: [1680, 1790], pts: [[1670, 0.1], [1700, 2], [1750, 8], [1790, 15]] },
+  "Santiago de los Caballeros": { pts: [[1495, 0.1], [1520, 1], [1562, 0.8], [1700, 1.5], [1750, 2.5], [1790, 5]] },
+  "Concepción de La Vega": { pts: [[1495, 0.2], [1520, 1], [1562, 0.5], [1700, 0.5], [1790, 1.5]] },
+  "Puerto Plata|-70": { pts: [[1502, 0.3], [1550, 0.8], [1605, 0.5], [1606, 0.1], [1736, 0.2], [1750, 0.5], [1790, 1]] },
+  "Azua": { pts: [[1504, 0.2], [1530, 0.6], [1700, 0.3], [1790, 0.8]] },
+  "Baní|-70": { pts: [[1764, 0.2], [1790, 1]] },
+  "Bayamo": { pts: [[1513, 0.3], [1600, 1.5], [1700, 2], [1750, 3], [1790, 5]] },
+  "Sancti Spíritus": { pts: [[1514, 0.2], [1600, 0.8], [1700, 1.5], [1790, 4]] },
+  "Camagüey": { pts: [[1514, 0.2], [1600, 1], [1700, 2], [1750, 3.5], [1790, 7]] },
+  "Santiago de Cuba": { pts: [[1515, 0.3], [1550, 0.5], [1600, 1], [1700, 2], [1750, 5], [1790, 8], [1800, 13]] },
+  "Matanzas|-80": { pts: [[1693, 0.2], [1750, 0.8], [1790, 2.5], [1800, 5]] },
+  "Santa Clara|-80": { pts: [[1689, 0.1], [1750, 1], [1790, 3]] },
+  "Cienfuegos": { pts: [[1819, 0.3], [1840, 3]] },
+  "Pinar del Río": { pts: [[1774, 0.1], [1800, 1.5]] },
+  "Guantánamo": { pts: [[1819, 0.2], [1840, 2]] },
+  "Campeche": { pts: [[1540, 0.2], [1600, 0.8], [1700, 2], [1790, 5]] },
+  "Ponce": { pts: [[1692, 0.1], [1750, 0.5], [1790, 1], [1800, 1.5]] },
+  "Mayagüez": { pts: [[1760, 0.3], [1780, 1.2], [1800, 3]] },
+  "St. John's|-60": { pts: [[1632, 0.1], [1700, 1], [1750, 2.5], [1790, 3.5], [2020, 22]] },
+  "Port of Spain": { pts: [[1757, 0.3], [1783, 0.6], [1797, 3], [1800, 3.5]] },
+  // Nassau was Charles Town from 1670, was burned by the Spanish in 1684, and was the pirates' port from 1706 to 1718.
+  "Nassau": { pts: [[1670, 0.1], [1684, 0.3], [1695, 0.2], [1718, 1], [1750, 1], [1790, 2.5]] },
+  "Hamilton|-60": { pts: [[1790, 0.1], [1815, 1]] },
+  "Bridgetown|-60": { pts: [[1628, 0.1], [1640, 0.8], [1660, 2.5], [1680, 5], [1700, 10], [1750, 14], [1790, 16]] },
+  "Basseterre": { pts: [[1627, 0.1], [1700, 1], [1750, 3], [1790, 5]] },
+  "Tigwav": { pts: [[1670, 0.1], [1700, 0.8], [1750, 1.5], [1790, 2.5]] },
+  "Les Cayes": { pts: [[1726, 0.2], [1750, 2], [1790, 5]] },
+  "Port-de-Paix": { pts: [[1665, 0.1], [1700, 0.8], [1750, 2], [1790, 3]] },
+  "Paramaribo": { pts: [[1650, 0.1], [1700, 1], [1750, 4], [1790, 8]] },
+  "Cartagena|-80": { pts: [[1533, 0.3], [1560, 1.5], [1600, 3], [1700, 5], [1750, 8], [1790, 11]] },
+  // Stabroek, laid out by the French in 1782 as Longchamps and named Stabroek by the Dutch in 1784, was a village of about 780 people in
+  // 1789 and about 8,500 in 1807; the source's 17,000 in 1800 is a later figure carried back.
+  "Georgetown|-60": { pts: [[1782, 0.3], [1790, 0.8], [1800, 4], [1812, 9], [1850, 25]] },
+  "Santa Marta|-70": { pts: [[1525, 0.2], [1600, 0.5], [1700, 0.7], [1790, 2.5]] },
+  "Coro|-70": { pts: [[1527, 0.2], [1550, 0.6], [1577, 0.5], [1650, 0.5], [1700, 0.6], [1790, 5]] },
+  "Maracaibo": { pts: [[1529, 0.2], [1535, 0.1], [1574, 0.2], [1600, 0.6], [1700, 2], [1750, 5], [1790, 11]] },
+  "Cumaná": { pts: [[1521, 0.1], [1600, 0.4], [1700, 1], [1750, 3], [1790, 8]] },
+  "Ciudad Bolívar": { pts: [[1764, 0.3], [1790, 2.5]] },
+  // Old Panama (Panamá la Vieja, in CITY_ADD) held about 7,000 when Morgan sacked it in 1671; the new city was laid out in 1673. The sources' 2,000
+  // for 1519 is dropped.
+  "Panama City": { drop: [1500, 1800], pts: [[1673, 3], [1700, 4], [1750, 5], [1790, 7]] }
 };
 
 export const PLACE_DROP = new Set(["Calusa", "Levisa", "Cumbe Mayo", "Ōyu site", "Jätinkirkko"]);
@@ -822,7 +927,7 @@ export const CITY_NAMES = {
   "Pittsburgh": [[1754, "Fort Duquesne"], [1758, "Pittsburgh"]],
   "San Francisco": [[1776, "Yerba Buena"], ["1847-01-30", "San Francisco"]],
   "Santo Domingo": [[1496, "Santo Domingo"], ["1936-01-11", "Ciudad Trujillo"], ["1961-11-23", "Santo Domingo"]],
-  "Cap-Haïtien": [[1670, "Cap-Français"], [1804, "Cap-Haïtien"]],
+  "Cap-Haïtien": [[1670, "Cap-Français"], [1804, "Cap-Haïtien"], [1811, "Cap-Henri"], [1820, "Cap-Haïtien"]],
   "Sucre": [[1538, "La Plata"], [1776, "Chuquisaca"], [1839, "Sucre"]],
   "Georgetown": [[1781, "Stabroek"], ["1812-04-29", "Georgetown"]],
   "Darwin": [[1869, "Palmerston"], ["1911-03-03", "Darwin"]],
@@ -1055,5 +1160,15 @@ export const CITY_NAMES = {
   "Placentia": [[1662, "Plaisance"], [1713, "Placentia"]],
   "Portland|-70": [[1632, "Casco"], [1658, "Falmouth"], ["1786-07-04", "Portland"]],
   "Juárez|-110": [[1659, "El Paso del Norte"], [1888, "Juárez"]],
-  "Wilmington|-80": [[1638, "Fort Christina"], [1731, "Willington"], [1739, "Wilmington"]]
+  "Wilmington|-80": [[1638, "Fort Christina"], [1731, "Willington"], [1739, "Wilmington"]],
+  // The colonial Caribbean (6 December 2026): the names a town had under Spain, France, or Denmark, and before the republics.
+  "Spanish Town": [[1534, "Santiago de la Vega"], [1655, "Spanish Town"]],
+  "Camagüey": [[1514, "Puerto Príncipe"], [1903, "Camagüey"]],
+  "Nassau": [[1670, "Charles Town"], [1695, "Nassau"]],
+  "Basseterre": [[1627, "Basse-Terre"], [1713, "Basseterre"]],
+  "Fort-de-France": [[1672, "Fort-Royal"], [1870, "Fort-de-France"]],
+  "Charlotte Amalie": [[1666, "Taphus"], [1691, "Charlotte Amalie"]],
+  "St. Joseph|-60": [[1592, "San José de Oruña"], [1797, "St. Joseph"]],
+  "Tigwav": [[1670, "Petit-Goâve"]],
+  "Ciudad Bolívar": [[1764, "Angostura"], [1846, "Ciudad Bolívar"]]
 };
