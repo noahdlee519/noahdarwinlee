@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { CITY_SINCE, CITY_UNTIL, CITY_NAMES, CITY_ADD, CITY_POP, REBA_FIX, PLACE_DROP, PLACE_EDIT, REGION_SWITCH } from "./city-tables.mjs";
+import { CITY_SINCE, CITY_UNTIL, CITY_NAMES, CITY_ADD, CITY_POP, REBA_FIX, PLACE_DROP, PLACE_EDIT, REGION_SWITCH, US_JOIN } from "./city-tables.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const src = resolve(process.argv[2] || "city-sources");
@@ -222,7 +222,7 @@ if (existsSync(usPath)) {
   for (const y of decades) recs.filter((r) => r.pts.some(([t]) => t === y)).sort((a, b) => b.pts.find(([t]) => t === y)[1] - a.pts.find(([t]) => t === y)[1]).slice(0, US_TOP).forEach((r) => top.add(r));
   const peak = (r) => Math.max(...r.pts.map(([, p]) => p));
   for (const r of recs.sort((a, b) => peak(b) - peak(a))) {
-    const named = near(r.lon, r.lat, 20).find(([e]) => e.names.has(norm(r.name)));
+    const named = near(r.lon, r.lat, US_JOIN[r.name + "|" + r.st] || 20).find(([e]) => e.names.has(norm(r.name)));
     let e = named ? named[0] : null;
     if (e && e.us) continue;
     if (!e) {
