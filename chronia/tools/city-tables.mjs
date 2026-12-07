@@ -81,7 +81,12 @@ export const CITY_SINCE = {
   "Cienfuegos": 1819, "Pinar del Río": 1774, "Guantánamo": 1819, "Campeche": 1540,
   "Ponce": 1692, "Mayagüez": 1760, "Port of Spain": 1757, "Nassau": 1670, "Hamilton|-60": 1790, "Bridgetown|-60": 1628, "Basseterre": 1627,
   "Cap-Haïtien": 1670, "Tigwav": 1670, "Les Cayes": 1726, "Port-de-Paix": 1665, "Paramaribo": 1650,
-  "St. John's|-60": 1632, "Cartagena|-80": 1533, "Georgetown|-60": 1782, "Santa Marta|-70": 1525, "Coro|-70": 1527, "Maracaibo": 1529, "Cumaná": 1521, "Ciudad Bolívar": 1764
+  "St. John's|-60": 1632, "Cartagena|-80": 1533, "Georgetown|-60": 1782, "Santa Marta|-70": 1525, "Coro|-70": 1527, "Maracaibo": 1529, "Cumaná": 1521, "Ciudad Bolívar": 1764,
+  // The Cinque Ports (6 December 2026): Hastings, Dover, and Folkestone were on the map only from 1800, the first year of the sources' figures.
+  // Dover begins as Roman Dubris, with the fort of the Classis Britannica built about 130 (the lighthouses are older, but a fort and a port are
+  // what a town is on this map); Folkestone with the nunnery that St. Eanswythe, a granddaughter of Æthelberht of Kent, founded about 630; and
+  // Hastings with the mint of Athelstan (924 to 939), which struck coins there from about 930 (the Burghal Hidage also lists a burh at Hastings).
+  "Dover|0": 130, "Folkestone|0": 630, "Hastings|0": 930
 };
 
 export const CITY_UNTIL = {
@@ -100,6 +105,9 @@ export const CITY_UNTIL = {
   "Fort-de-France": null, "Basse-Terre": null, "Pointe-à-Pitre": null, "St. Joseph|-60": null, "Willemstad": null, "Oranjestad": null,
   "Philipsburg": null, "Charlotte Amalie": null, "Christiansted": null, "Frederiksted": null, "Gustavia": null, "Portobelo": null,
   "Trujillo|-90": null, "Cayenne": null,
+  // The towns of the Cinque Ports that are still there (the same reason). Old Winchelsea is not one: it ends in CITY_ADD, in 1288.
+  "Canterbury": null, "Sandwich|0": null, "Hythe|0": null, "New Romney": null, "Rye|0": null, "Winchelsea|0": null, "Deal|0": null, "Ramsgate": null, "Margate|0": null,
+  "Faversham": null, "Lydd": null, "Tenterden": null, "Seaford|0": null, "Pevensey": null, "Fordwich": null, "Brightlingsea": null,
   // Antigua's St. John's is on the map twice: as "St. John's" (GeoNames, with a size of 1,500,000 for 2020 that is a tier's, not the town's) and as
   // "Saint John’s" (Natural Earth, from 1958). The first is dated and given its own sizes in CITY_SINCE and CITY_POP; the second is ended in the year it
   // began, which the builder drops.
@@ -115,7 +123,10 @@ export const CITY_ADD = [
   ["Koumbi Saleh", -7.98, 15.77, 700, 1240],
   // Early medieval Europe (476 to 961): royal seats, bishoprics, trading places (emporia), and strongholds that no source of
   // populations has, with rough figures in thousands. Those that are towns today run on to their population of today.
-  ["Canterbury", 1.08, 51.28, 597, null, [[597, 2], [800, 3], [1000, 5], [1086, 6], [1800, 10], [2020, 55]]],
+  // Canterbury's middle centuries: about 6,000 at Domesday, perhaps 7,000 about 1300, 2,574 poll-tax payers in 1377 (about 4,500 people),
+  // and about 5,000 to 6,000 through the sixteenth and seventeenth centuries; without these the gap between 1086 and 1800 fell to the
+  // builder's floor.
+  ["Canterbury", 1.08, 51.28, 597, null, [[597, 2], [800, 3], [1000, 5], [1086, 6], [1200, 5.5], [1300, 7], [1377, 4.5], [1520, 4], [1600, 5], [1700, 6], [1800, 10], [2020, 55]]],
   ["Winchester", -1.31, 51.06, 600, null, [[600, 1], [900, 5], [1000, 8], [1100, 8], [1800, 6], [2020, 45]]],
   ["Tamworth", -1.69, 52.63, 650, null, [[650, 1], [900, 2], [1100, 2], [1800, 4], [2020, 77]]],
   ["Bamburgh", -1.71, 55.61, 547, 1100, [[547, 1], [700, 2], [1000, 1], [1100, 0.5]]],
@@ -373,7 +384,64 @@ export const CITY_ADD = [
   ["Panamá la Vieja", -79.49, 8.99, 1519, 1671, [[1519, 0.2], [1550, 2], [1600, 5], [1640, 8], [1670, 7]]],
   ["Santo Tomé de Guayana", -62.61, 8.36, 1595, 1764, [[1595, 0.2], [1650, 0.3], [1700, 0.3], [1762, 0.5], [1764, 0.3]]],
   ["Trujillo", -85.95, 15.92, 1525, null, [[1525, 0.3], [1600, 0.3], [1700, 0.2], [1790, 0.5], [2020, 10]]],
-  ["Cayenne", -52.33, 4.94, 1643, null, [[1643, 0.1], [1700, 0.5], [1750, 1], [1790, 2.5], [2020, 63]]]
+  ["Cayenne", -52.33, 4.94, 1643, null, [[1643, 0.1], [1700, 0.5], [1750, 1], [1790, 2.5], [2020, 63]]],
+  // The Cinque Ports (6 December 2026), the confederation of the Channel ports of Kent and Sussex that supplied the Crown's ships from the
+  // eleventh century: 57 ships for 15 days a year by the thirteenth century, under the Lord Warden at Dover Castle, in return for the
+  // privileges of the charter of 1155 and the general charter of 1260. Figures in thousands are rounded and rough: Domesday for 1086, the
+  // poll tax of 1377 and the subsidies of the fourteenth century for the middle ages, the censuses of 1801, 1851, 1901, and 1951 after. Hastings,
+  // Dover, and Folkestone are in the sources and are given their dates and figures in CITY_SINCE and CITY_POP below. Sandwich, the head port
+  // that was largest about 1300 with Dover: first recorded in 851, when the Danes' ships were beaten off its haven; the haven of the Stour
+  // silted from the fifteenth century, the French burnt the town in 1457, and Flemish and Walloon refugees from 1561 brought it back to about
+  // 3,500, after which the river took the trade to Deal and London.
+  ["Sandwich", 1.34, 51.27, 851, null, [[851, 0.5], [1000, 1.5], [1086, 2.5], [1200, 3.5], [1300, 3.9], [1400, 3], [1457, 2.8], [1458, 2.2], [1500, 2], [1561, 2.4], [1570, 3.5], [1650, 3.2], [1700, 3], [1801, 3], [1851, 3], [1901, 3.3], [1951, 4.3], [2020, 5]]],
+  // Hythe, a head port, a Domesday borough with its houses on a shingle haven: a town of about 2,000 about 1300, two fires in 1290 and 1294, and
+  // its haven silted by the sixteenth century, when the sea had left the old town; the army's camps of the Napoleonic wars and the Royal Military
+  // Canal (1804 to 1809) began its modern growth. Domesday's name for it is Hede; the map gives only the modern name.
+  ["Hythe", 1.085, 51.07, 1086, null, [[1086, 1], [1200, 2], [1290, 2.4], [1300, 2.2], [1377, 1.5], [1500, 1.1], [1600, 1], [1700, 1.2], [1801, 1.9], [1851, 3.5], [1901, 6], [1951, 9], [2020, 14.5]]],
+  // New Romney, a head port. Romney stood on the Rother's mouth, where the river reached the sea, until the great storm of 1287 (the winter of
+  // 1287 to 1288) moved the river's mouth to Rye and left the haven choked; the five parishes of its peak (about 3,000 about 1250) fell to
+  // fewer than a thousand by the fifteenth century. Old Romney, a mile or two inland, is the village the sea left.
+  ["New Romney", 0.94, 50.985, 1086, null, [[1086, 0.9], [1200, 2.5], [1250, 3], [1287, 2.8], [1300, 2], [1377, 1], [1450, 0.8], [1600, 0.7], [1801, 1], [1851, 1.2], [1901, 1.5], [1951, 2.5], [2020, 6.5]]],
+  // Rye, an "ancient town" with Winchelsea, attached to Hastings; held by the abbey of Fécamp from the Confessor's gift and a town of its own by
+  // the time of Henry II's charters. The French burnt it in 1377 (and carried off the church bells), after earlier raids of 1339 and 1360; the
+  // Rother's new mouth made it the port of the marsh, and the Huguenots after the massacre of St. Bartholomew in 1572 brought it back. The
+  // sea has since left it 3 km inland. It starts in 1150, the first date by which it was a port, from the sources' silence before.
+  ["Rye", 0.735, 50.95, 1150, null, [[1150, 0.5], [1200, 1.5], [1300, 2.2], [1350, 2.5], [1377, 2.4], [1378, 1.3], [1450, 1.8], [1550, 1.5], [1600, 2.4], [1700, 2.6], [1801, 2.6], [1851, 4], [1901, 4], [1951, 4.2], [2020, 5]]],
+  // Old Winchelsea, the other ancient town, on a shingle spit in Rye Bay (given to Fécamp with Rye by Edward the Confessor): the storms of 1250
+  // and above all of 1287 drowned it, and Edward I had New Winchelsea laid out on the hill of Iham from 1288, with a grid of 39 quarters. The
+  // old town ends in 1288 and the new begins in the same year, with the same people: they are two rows because the sites are 4 km apart (the old
+  // site is under the sea; its position is a guess from the coast of today, to within a kilometre or two).
+  ["Old Winchelsea", 0.74, 50.905, 1052, 1288, [[1052, 0.5], [1150, 1], [1200, 2], [1250, 3], [1286, 2.4], [1288, 1.5]]],
+  ["Winchelsea", 0.716, 50.924, 1288, null, [[1288, 1.5], [1300, 2.5], [1340, 3], [1349, 2], [1360, 1.7], [1377, 1.5], [1450, 0.8], [1550, 0.7], [1700, 0.5], [1801, 0.7], [1851, 0.8], [2020, 0.7]]],
+  // The limbs. Deal, a limb of Sandwich ("Addelam" in Domesday, if that is Deal), a fishing beach until Henry VIII's castle of 1539 to 1540 and
+  // the anchorage of the Downs, where the East Indiamen and the Navy's ships lay, made it larger than Sandwich by the seventeenth century (a
+  // borough from 1699).
+  ["Deal", 1.4, 51.22, 1086, null, [[1086, 0.3], [1300, 0.6], [1540, 0.8], [1600, 1.5], [1650, 2.5], [1700, 4], [1750, 5], [1801, 6.5], [1851, 8.5], [1901, 11], [1951, 24], [2020, 30]]],
+  // Ramsgate and Margate, limbs of Sandwich and of Dover, fishing hamlets of the Isle of Thanet; both grew as the sea-bathing towns of London from
+  // the 1750s, and Ramsgate's harbour (from 1749) as a port of refuge. Their starts are the earliest dates by which each was a place of some
+  // size, not their first records.
+  ["Ramsgate", 1.42, 51.335, 1400, null, [[1400, 0.5], [1565, 0.8], [1700, 1.5], [1750, 2.5], [1801, 4], [1851, 11.8], [1901, 27], [1951, 36.5], [2020, 40]]],
+  ["Margate", 1.385, 51.385, 1300, null, [[1300, 0.4], [1565, 0.9], [1700, 1.2], [1750, 2], [1801, 4.8], [1851, 10.7], [1901, 23], [1951, 40.8], [2020, 60]]],
+  // Faversham, a limb of Dover and a royal manor in Domesday, with the abbey that King Stephen founded in 1147 and was buried in; a creek port
+  // for the corn and the gunpowder of its marshes.
+  ["Faversham", 0.89, 51.315, 1086, null, [[1086, 1], [1200, 1.5], [1300, 2], [1377, 1.5], [1500, 1.5], [1600, 2], [1700, 2.5], [1801, 3.5], [1851, 5.6], [1901, 11], [1951, 11], [2020, 19]]],
+  // Lydd, a limb of Hastings on Romney Marsh, with "the cathedral of the Marsh" (All Saints, enlarged in the thirteenth century); a shingle
+  // village, left by the sea.
+  ["Lydd", 0.91, 50.95, 1086, null, [[1086, 0.5], [1300, 1.2], [1377, 0.9], [1500, 0.9], [1700, 1], [1801, 1.1], [1851, 2], [1901, 2.8], [1951, 3], [2020, 6.5]]],
+  // Tenterden, a limb of Rye from 1449, a Wealden clothmaking town (Flemish weavers from the 1330s), a Cinque Port by its harbour at Smallhythe
+  // on the Rother, which silted.
+  ["Tenterden", 0.69, 51.07, 1300, null, [[1300, 0.8], [1449, 1.5], [1600, 2], [1700, 2.2], [1801, 2.8], [1851, 3.4], [1901, 3.5], [1951, 3.4], [2020, 7.5]]],
+  // Seaford, a limb of Hastings at the mouth of the Ouse, which the sea moved to Newhaven by 1579 (the cut of 1539 held after the storm), leaving
+  // the town on a dry bed; the French burnt it in 1545; it is a resort of the twentieth century.
+  ["Seaford", 0.1, 50.77, 1086, null, [[1086, 0.4], [1300, 0.8], [1545, 0.6], [1579, 0.5], [1600, 0.3], [1801, 0.5], [1851, 1.6], [1901, 2.5], [1951, 9], [2020, 25]]],
+  // Pevensey, a limb of Hastings where William landed in 1066 (inside the Roman fort of Anderitum), a Domesday borough whose haven had silted by
+  // the fourteenth century.
+  ["Pevensey", 0.34, 50.815, 1066, null, [[1066, 0.8], [1086, 1], [1250, 1.5], [1300, 1], [1400, 0.6], [1500, 0.4], [1801, 0.5], [2020, 3]]],
+  // Fordwich, the port of Canterbury on the Stour, a limb of Sandwich with a mayor and a Domesday market, silted by the sixteenth century; it is
+  // England's smallest town today.
+  ["Fordwich", 1.15, 51.3, 1086, null, [[1086, 0.6], [1200, 0.9], [1300, 1], [1400, 0.7], [1500, 0.5], [1600, 0.4], [1801, 0.3], [2020, 0.4]]],
+  // Brightlingsea in Essex, the one limb across the Thames estuary (of Sandwich), an oyster and shipbuilding town.
+  ["Brightlingsea", 1.02, 51.81, 1086, null, [[1086, 0.3], [1300, 0.6], [1500, 0.7], [1801, 1.5], [1851, 2.8], [1901, 4.6], [1951, 5.6], [2020, 8.5]]]
 ];
 
 export const REBA_FIX = {
@@ -649,7 +717,22 @@ export const CITY_POP = {
   "Ciudad Bolívar": { pts: [[1764, 0.3], [1790, 2.5]] },
   // Old Panama (Panamá la Vieja, in CITY_ADD) held about 7,000 when Morgan sacked it in 1671; the new city was laid out in 1673. The sources' 2,000
   // for 1519 is dropped.
-  "Panama City": { drop: [1500, 1800], pts: [[1673, 3], [1700, 4], [1750, 5], [1790, 7]] }
+  "Panama City": { drop: [1500, 1800], pts: [[1673, 3], [1700, 4], [1750, 5], [1790, 7]] },
+  // The Cinque Ports (6 December 2026). Dover: the sources' 13,000 for 1800 and 4,800 for 1950 are a tier's estimates, not the town's
+  // (the census of 1801 gave about 7,500, 1851 about 22,000, 1901 about 42,000, and 1951 about 35,000; about 31,000 in 2020). Before the
+  // censuses: Roman Dubris about 1,500 to 2,000 with the fort of the Classis Britannica, the Saxon shore fort of the third century, Domesday's
+  // town of about 2,500 (the largest of the Ports with Sandwich), 3,600 in the thirteenth century, the Black Death of 1348 to 1349, and the
+  // revival of the harbour under Elizabeth.
+  "Dover|0": { drop: [1700, 2030], pts: [[130, 1.5], [300, 2], [500, 0.6], [700, 0.8], [1000, 1.8], [1086, 2.5], [1200, 3.2], [1300, 3.6], [1348, 3.6], [1350, 2.4], [1377, 2.4], [1450, 2], [1560, 2], [1600, 2.5], [1700, 4], [1801, 7.5], [1851, 22], [1901, 42], [1951, 35], [2020, 31]] },
+  // Hastings: the sources' 21,000 for 1800 and 200,000 for 2020 are a tier's estimates (Hastings is about 91,000 today). A town of about 3,000
+  // about 1250; the storm of 1287 that took the harbour and the cliff with the castle's chapel, the French raids of 1339 and 1377 (burnt), and
+  // the loss of the harbour to the sea took it to about a thousand by 1400. The railway (1851) and St. Leonards, laid out from 1828, made it a
+  // resort of 65,000 by 1901, the county borough.
+  "Hastings|0": { drop: [1700, 2030], pts: [[930, 0.8], [1066, 1.5], [1086, 1.3], [1200, 2], [1250, 3], [1287, 2.3], [1339, 2.1], [1377, 1.5], [1378, 1], [1450, 0.9], [1550, 1], [1700, 1.5], [1801, 3.2], [1851, 18], [1901, 65], [1951, 65], [2020, 91]] },
+  // Folkestone: the sources' 9,600 for 1800 and 200,000 for 2020 are a tier's estimates (Folkestone is about 52,000 today). A limb of Dover with
+  // its nunnery of about 630; a town of 1,000 or so until the harbour was bought by the South Eastern Railway in 1843 and the packets to
+  // Boulogne from that year made it, with the Leas, a resort of 30,000 by 1901.
+  "Folkestone|0": { drop: [1700, 2030], pts: [[630, 0.3], [1086, 0.6], [1300, 1.2], [1377, 1], [1550, 0.8], [1700, 1.5], [1801, 4], [1851, 10], [1901, 30.3], [1951, 46], [2020, 52]] }
 };
 
 export const PLACE_DROP = new Set(["Calusa", "Levisa", "Cumbe Mayo", "Ōyu site", "Jätinkirkko"]);
@@ -1170,5 +1253,11 @@ export const CITY_NAMES = {
   "Charlotte Amalie": [[1666, "Taphus"], [1691, "Charlotte Amalie"]],
   "St. Joseph|-60": [[1592, "San José de Oruña"], [1797, "St. Joseph"]],
   "Tigwav": [[1670, "Petit-Goâve"]],
-  "Ciudad Bolívar": [[1764, "Angostura"], [1846, "Ciudad Bolívar"]]
+  "Ciudad Bolívar": [[1764, "Angostura"], [1846, "Ciudad Bolívar"]],
+  // The Cinque Ports (6 December 2026): Roman Dubris, Old English Dofras (Anglo-Saxon Chronicle), Dover after the Conquest; Hæstingas, Folcanstan,
+  // and Sandwic as Old English wrote them. The Old English forms run to the Conquest, as York's and Canterbury's do.
+  "Dover|0": [[130, "Dubris"], [600, "Dofras"], [1066, "Dover"]],
+  "Hastings|0": [[930, "Hæstingas"], [1066, "Hastings"]],
+  "Folkestone|0": [[630, "Folcanstan"], [1066, "Folkestone"]],
+  "Sandwich|0": [[851, "Sandwic"], [1066, "Sandwich"]]
 };
