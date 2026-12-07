@@ -4,6 +4,7 @@ import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
 import { adoptLand, adoptIslands } from "./adopt-land.mjs";
+import { cutFringe } from "./dispute-fringe.mjs";
 import { dateChanges, DAYS_FROM } from "./dated-days.mjs";
 import { applyWW2 } from "./ww2-borders.mjs";
 import { buildColonies, NATIVE_KEEP, BRITISH_AMERICA, COLONIES_TO } from "./na-colonies.mjs";
@@ -1185,7 +1186,10 @@ const keepRemnant = (polys, whole, maxCovered, wholeWidth = Infinity) => {
   });
 };
 const widthOf = (polys) => { let a = 0, l = 0; for (const p of polys) { a += polyKm2(p); l += ringKm(p[0]); } return l > 0 ? (2 * a) / l : 0; };
-function carve(list, sm) {
+// With `fringe` (a list to fill), the small pieces the cut parts from the rest of a span are kept out of it and pushed
+// there as { first, last, polys, from }, for the caller to give to `sm` (a disputed region: see dispute-fringe.mjs).
+const fringeOps = { intersect: (a, b) => tryClip(clip.intersection, a, b), subtract: (a, b) => subtract(a, [b]) };
+function carve(list, sm, fringe, maxKm2) {
   const next = [];
   for (const r of list) {
     if (r.last < sm.first || r.first > sm.last || !boxHit(r.box, sm.box)) { next.push(r); continue; }
@@ -1194,7 +1198,12 @@ function carve(list, sm) {
     if (!hit.length) { next.push(r); continue; }
     const s = Math.max(r.first, sm.first), e = Math.min(r.last, sm.last);
     if (r.first < s) next.push({ ...r, last: s - 1 });
-    const polys = subtract(r.polys, [sm.polys]);
+    let polys;
+    if (fringe && !r.people) {
+      const cut = cutFringe(r.polys, sm.polys, fringeOps, maxKm2);
+      polys = cut.rest;
+      if (cut.fringe.length) fringe.push({ first: s, last: e, polys: rewind(cut.fringe), from: r.name });
+    } else polys = subtract(r.polys, [sm.polys]);
     if (polys.length) next.push({ ...r, first: s, last: e, polys });
     if (r.last > e) next.push({ ...r, first: e + 1 });
   }
@@ -2519,8 +2528,22 @@ function addDisputes(list) {
       if (b < a) continue;
       const polys = hosted.get(d.name + "|" + from) || shape;
       const sm = withBox({ name: d.name, ruler: admin, part: "", people: 0, b: 3, status: 6, claims, first: a, last: b, polys, wiki: d.wiki || d.name, src: "dispute", small: true, keep: km2Of(polys) < SMALL_KEEP_KM2 });
-      list = carve(list, sm);
+      // What the cut parts from the rest of each span it lies in goes to the region (dispute-fringe.mjs), as pieces of it
+      // for the days of that span: shapes of the region with no name or capital of their own, as pieceSpans makes. A
+      // region kept within its state's span on Natural Earth's units (`ne.within`) takes none.
+      const fringe = [];
+      list = carve(list, sm, fringe, d.ne && d.ne.within ? 0 : undefined);
       list.push(sm);
+      for (const f of fringe) {
+        const piece = { ...sm, piece: true, keep: false, first: f.first, last: f.last, polys: f.polys };
+        delete piece.small;
+        list.push(withBox(piece));
+      }
+      if (fringe.length) {
+        const by = new Map();
+        for (const f of fringe) by.set(f.from, Math.max(by.get(f.from) || 0, km2Of(f.polys)));
+        console.log("DISPUTES " + d.name + " from " + from + ": " + [...by].map(([n, a]) => Math.round(a) + " km² cut off from " + n).join(", ") + " go to it");
+      }
     }
   }
   return list;

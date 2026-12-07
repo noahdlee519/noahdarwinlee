@@ -8,6 +8,7 @@
 // Natural Earth's present-day owner of the piece (from its admin-1 units) is preferred when the
 // span of that state, or of a state in its lineage, is about as near as the nearest one. That
 // keeps Borkum German and Capraia Italian, though the Dutch and French coasts are as close.
+// A disputed region that state claims (a span with it among its claims) counts as that state's.
 // For strips of coast, it is preferred only when that span touches the strip, so a coast that
 // changed hands (North Schleswig before 1920) goes to the state of the time.
 //
@@ -276,7 +277,11 @@ export function adoptLand({ list, land, clip, endDay, units = [], same = () => f
     if (touching && pc.w > A.STRIP_KM && pc.a > A.STRIP_KM2) { stats.wide++; continue; }
     if (touching && pc.w < A.STRIP_MIN_KM && pc.a < A.STRIP_SMALL_KM2) { stats.thin++; continue; }
     const score = (c) => (touching ? c.mean : c.min + 0.01 * c.mean);
-    const theirs = owner ? (c) => same(owner, c.s.name) && (touching ? c.min <= A.TOUCH_KM : true) : () => false;
+    // A disputed region that the owner claims counts as the owner's too (Noah, 6 December 2026), so the nearer of the two
+    // has the piece: Dzharylhach and the Tendra Spit are Kherson Oblast's from the day it is disputed, not Ukraine's, whose
+    // own land is further off, while an island nearer the claimant's own land than the region stays the claimant's.
+    const claimed = (s) => same(owner, s.name) || (s.claims || []).some((n) => n && same(owner, n));
+    const theirs = owner ? (c) => claimed(c.s) && (touching ? c.min <= A.TOUCH_KM : true) : () => false;
     const ok = (c) => (touching ? c.mean <= A.STRIP_REACH_KM : c.min <= A.ISLAND_KM || theirs(c));
     const cuts = new Set([0]);
     for (const c of cands) { if (c.s.first > 0) cuts.add(c.s.first); if (c.s.last + 1 <= endDay) cuts.add(c.s.last + 1); }
