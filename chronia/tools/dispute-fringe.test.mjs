@@ -89,42 +89,45 @@ test("when the overlap cannot be found, the body is still cut and nothing goes o
   assert.ok(near(km2(rest), 50 * 30 - 48 * 28));
 });
 
-// Land no span covers, beside a disputed region (adopt-land.mjs).
+// Land no span covers, beside a disputed region drawn on Natural Earth's provinces (adopt-land.mjs).
 const span = (name, polys, extra = {}) => ({ name, first: 0, last: 100, polys, ...extra });
-const adopt = (list, land, owner) => {
+const adopt = (list, land, region) => {
   const all = [[[[20, 40], [45, 40], [45, 50], [20, 50], [20, 40]]]];
-  const { edits } = adoptLand({ list, land, clip, endDay: 100, units: [{ name: owner, polys: all, box: [20, 40, 45, 50] }], same: (unit, name) => unit === name, log: () => {} });
-  return edits;
+  const { edits } = adoptLand({ list, land, clip, endDay: 100, units: [{ name: "Ukraine", region, polys: all, box: [20, 40, 45, 50] }], same: (unit, name) => unit === name, log: () => {} });
+  return edits.map((e) => [e.base.name, e.first, e.last]);
 };
+// Ukraine's land 100 km deep, the oblast 17 km of shore below it, and an island 5 km off that shore: 5 km from the
+// oblast and 22 km from Ukraine, which is within the 20 km by which Natural Earth's state has a piece over a nearer span.
+const ukraine = () => span("Ukraine", [rect(0, 17, 100, 100)]);
+const oblast = (extra = {}) => span("Kherson Oblast", [rect(0, 0, 100, 17)], { claims: ["Russia", "Ukraine"], status: 6, ...extra });
+const shore = [rect(0, 0, 100, 117)], island = rect(40, -12, 8, 7);
 
-test("an island off a disputed region goes to the region, though Natural Earth gives it to a claimant whose own land is a little further", (t) => {
+test("an island in a province that is drawn as a disputed region goes to the region, not to the state Natural Earth gives the province to", (t) => {
   if (need(t)) return;
-  // Ukraine's land 100 km deep, the oblast 17 km of shore below it, and an island 5 km off that shore: 5 km from the
-  // oblast and 22 km from Ukraine, which is within the 20 km by which Natural Earth's owner used to win.
-  const ukraine = span("Ukraine", [rect(0, 17, 100, 100)]);
-  const oblast = span("Kherson Oblast", [rect(0, 0, 100, 17)], { claims: ["Russia", "Ukraine"], status: 6 });
-  const island = rect(40, -12, 8, 7);
-  const edits = adopt([ukraine, oblast], [rect(0, 0, 100, 117), island], "Ukraine");
-  assert.equal(edits.length, 1);
-  assert.equal(edits[0].base.name, "Kherson Oblast");
+  assert.deepEqual(adopt([ukraine(), oblast()], [...shore, island], "Kherson Oblast"), [["Kherson Oblast", 0, 100]]);
 });
 
-test("an island nearer a claimant's own land than the region stays the claimant's", (t) => {
+test("without a region on its province, the island goes to Natural Earth's state as before", (t) => {
   if (need(t)) return;
-  const ukraine = span("Ukraine", [rect(0, 17, 100, 100), rect(120, -30, 40, 40)]);
-  const oblast = span("Kherson Oblast", [rect(0, 0, 100, 17)], { claims: ["Russia", "Ukraine"], status: 6 });
-  const island = rect(106, -12, 8, 7); // 6 km from Ukraine's land to the east, 6 km east of the oblast's corner and 5 km below its shore
-  const edits = adopt([ukraine, oblast], [rect(0, 0, 100, 117), rect(120, -30, 40, 40), island], "Ukraine");
-  assert.equal(edits.length, 1);
-  assert.equal(edits[0].base.name, "Ukraine");
+  assert.deepEqual(adopt([ukraine(), oblast()], [...shore, island], null), [["Ukraine", 0, 100]]);
 });
 
-test("a region no claimant of which Natural Earth names gets no preference", (t) => {
+test("the island is the state's until the day the region begins", (t) => {
   if (need(t)) return;
-  // The same island, but Natural Earth gives it to Romania, 22 km off: Romania's own land wins as before.
-  const romania = span("Romania", [rect(0, 17, 100, 100)]);
-  const oblast = span("Kherson Oblast", [rect(0, 0, 100, 17)], { claims: ["Russia", "Ukraine"], status: 6 });
-  const edits = adopt([romania, oblast], [rect(0, 0, 100, 117), rect(40, -12, 8, 7)], "Romania");
-  assert.equal(edits.length, 1);
-  assert.equal(edits[0].base.name, "Romania");
+  const before = span("Ukraine", [rect(0, 0, 100, 117)], { last: 49 }), after = { ...ukraine(), first: 50 };
+  assert.deepEqual(adopt([before, after, oblast({ first: 50 })], [...shore, island], "Kherson Oblast"), [["Ukraine", 0, 49], ["Kherson Oblast", 50, 100]]);
+});
+
+test("a strip of the province's coast that touches the state and the region goes to the region", (t) => {
+  if (need(t)) return;
+  // A strip 2 km wide along the left of both: it touches Ukraine for 100 km and the oblast for 17, so Ukraine is the
+  // nearer on average, and Natural Earth's state used to have it. Natural Earth's border between the two is not in
+  // this sketch, so the whole strip is the province's.
+  const strip = rect(-2, 0, 2, 40);
+  assert.deepEqual(adopt([ukraine(), oblast()], [...shore, strip], "Kherson Oblast"), [["Kherson Oblast", 0, 100]]);
+});
+
+test("a region on another province gets nothing", (t) => {
+  if (need(t)) return;
+  assert.deepEqual(adopt([ukraine(), oblast()], [...shore, island], "Zaporizhzhia Oblast"), [["Ukraine", 0, 100]]);
 });

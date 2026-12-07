@@ -5961,7 +5961,11 @@ for (const r of csOccupy(csZones(csRedraw(csWithExtras(csRaw))))) {
     const geom = detail ? client.merge({ ...prov, arcs: detail.arcs, transform: detail.transform }, prov.objects.provinces.geometries) : client.merge(prov, prov.objects.provinces.geometries);
     const land = geom.coordinates.filter((poly) => d3.geoArea({ type: "Polygon", coordinates: poly }) * R_KM * R_KM > 4);
     const units = [];
-    for (const f of neAll) for (const poly of polysOf(f.geometry)) units.push({ name: f.properties.admin, polys: [poly], box: boxOf([poly]) });
+    // A unit that DISPUTES draws whole as a disputed region (`ne.units`: Kherson, as Kherson Oblast) gives its pieces to the
+    // region. Not a region that is only the part of its units a state gained (`ne.gained`: the Sinai's governorates on the
+    // canal reach its west bank, which Israel never held).
+    const regionOf = new Map(DISPUTES.flatMap((d) => (d.ne && !d.ne.gained ? d.ne.units.map((u) => [d.ne.adm0 + "|" + u, d.name]) : [])));
+    for (const f of neAll) for (const poly of polysOf(f.geometry)) units.push({ name: f.properties.admin, region: regionOf.get(f.properties.adm0_a3 + "|" + f.properties.name) || null, polys: [poly], box: boxOf([poly]) });
     const same = (unit, name) => lineageNames(NE_ADMIN[unit] || unit).includes(name);
     const { edits } = adoptLand({ list, land, clip, endDay, units, same });
     // Land the geography adds for some years only (DATED_LAND): given, for each stretch of those years, to the span that

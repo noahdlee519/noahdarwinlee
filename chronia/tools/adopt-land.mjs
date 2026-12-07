@@ -8,13 +8,16 @@
 // Natural Earth's present-day owner of the piece (from its admin-1 units) is preferred when the
 // span of that state, or of a state in its lineage, is about as near as the nearest one. That
 // keeps Borkum German and Capraia Italian, though the Dutch and French coasts are as close.
-// A disputed region that state claims (a span with it among its claims) counts as that state's.
+// A unit that is drawn as a disputed region (its `region`: Kherson Oblast on Natural Earth's Kherson) gives its pieces to
+// the region for the days the region is on the map, before any state: Henichesk, Dzharylhach, and the Tendra Spit are
+// Kherson Oblast's from 30 September 2022 and Ukraine's until then (Noah, 6 December 2026).
 // For strips of coast, it is preferred only when that span touches the strip, so a coast that
 // changed hands (North Schleswig before 1920) goes to the state of the time.
 //
 // adoptLand({ list, land, clip, endDay, units, same }) returns edits for reshape():
 // { base, first, last, polys, add: true }. units are Natural Earth's admin-1 units as
-// { name, polys, box }, and same(unitName, spanName) says whether a span is that state's.
+// { name, polys, box, region }, with the state's name and, for a unit drawn as a disputed region, the
+// region's; same(unitName, spanName) says whether a span is that state's.
 
 export const ADOPT = {
   TILE_DEG: 2, // land and spans are cut into tiles of this size to keep the clipping small
@@ -132,16 +135,17 @@ const inside = (pt, polys) => {
   return false;
 };
 
-function unitAt(pt, units, nearKm) {
+function unitObjAt(pt, units, nearKm) {
   let best = null, bd = Infinity;
   const kx = Math.cos(pt[1] * RAD), r = nearKm / KM;
   for (const u of units) {
     if (pt[0] < u.box[0] - r / Math.max(0.2, kx) || pt[0] > u.box[2] + r / Math.max(0.2, kx) || pt[1] < u.box[1] - r || pt[1] > u.box[3] + r) continue;
-    if (inside(pt, u.polys)) return u.name;
-    for (const poly of u.polys) for (const v of poly[0]) { const d = ((v[0] - pt[0]) * kx) ** 2 + (v[1] - pt[1]) ** 2; if (d < bd) { bd = d; best = u.name; } }
+    if (inside(pt, u.polys)) return u;
+    for (const poly of u.polys) for (const v of poly[0]) { const d = ((v[0] - pt[0]) * kx) ** 2 + (v[1] - pt[1]) ** 2; if (d < bd) { bd = d; best = u; } }
   }
   return Math.sqrt(bd) * KM <= nearKm ? best : null;
 }
+const unitAt = (pt, units, nearKm) => { const u = unitObjAt(pt, units, nearKm); return u ? u.name : null; };
 const middle = (poly) => {
   const ring = poly[0], c = [ring.reduce((t, v) => t + v[0], 0) / ring.length, ring.reduce((t, v) => t + v[1], 0) / ring.length];
   if (inside(c, [poly])) return c;
@@ -246,7 +250,7 @@ export function adoptLand({ list, land, clip, endDay, units = [], same = () => f
 
   // Spans near each piece, and how far each is.
   const byBox = list.slice().sort((a, b) => (a.box || boxOf(a.polys))[0] - (b.box || boxOf(b.polys))[0]);
-  const edits = [], stats = { strips: 0, islands: 0, wide: 0, far: 0, thin: 0, km2: 0, ne: 0 };
+  const edits = [], stats = { strips: 0, islands: 0, wide: 0, far: 0, thin: 0, km2: 0, ne: 0, region: 0 };
   const memo = new Map();
   for (const pc of pieces) {
     const lat = (pc.box[1] + pc.box[3]) / 2, kx = Math.cos(lat * RAD);
@@ -270,18 +274,14 @@ export function adoptLand({ list, land, clip, endDay, units = [], same = () => f
       return out;
     };
     let cands = gather(A.ISLAND_KM, () => true);
-    const owner = units.length ? unitAt(middle(pc.poly), units, A.NE_NEAR_KM) : null;
+    const unit = units.length ? unitObjAt(middle(pc.poly), units, A.NE_NEAR_KM) : null, owner = unit ? unit.name : null;
     if (!cands.length && owner) cands = gather(A.NE_ISLAND_KM, (s) => same(owner, s.name));
     if (!cands.length) { stats.far++; continue; }
     const touching = cands.some((c) => c.min <= A.TOUCH_KM);
     if (touching && pc.w > A.STRIP_KM && pc.a > A.STRIP_KM2) { stats.wide++; continue; }
     if (touching && pc.w < A.STRIP_MIN_KM && pc.a < A.STRIP_SMALL_KM2) { stats.thin++; continue; }
     const score = (c) => (touching ? c.mean : c.min + 0.01 * c.mean);
-    // A disputed region that the owner claims counts as the owner's too (Noah, 6 December 2026), so the nearer of the two
-    // has the piece: Dzharylhach and the Tendra Spit are Kherson Oblast's from the day it is disputed, not Ukraine's, whose
-    // own land is further off, while an island nearer the claimant's own land than the region stays the claimant's.
-    const claimed = (s) => same(owner, s.name) || (s.claims || []).some((n) => n && same(owner, n));
-    const theirs = owner ? (c) => claimed(c.s) && (touching ? c.min <= A.TOUCH_KM : true) : () => false;
+    const theirs = owner ? (c) => same(owner, c.s.name) && (touching ? c.min <= A.TOUCH_KM : true) : () => false;
     const ok = (c) => (touching ? c.mean <= A.STRIP_REACH_KM : c.min <= A.ISLAND_KM || theirs(c));
     const cuts = new Set([0]);
     for (const c of cands) { if (c.s.first > 0) cuts.add(c.s.first); if (c.s.last + 1 <= endDay) cuts.add(c.s.last + 1); }
@@ -289,13 +289,17 @@ export function adoptLand({ list, land, clip, endDay, units = [], same = () => f
     let used = false;
     bounds.forEach((s0, k) => {
       const e0 = k + 1 < bounds.length ? bounds[k + 1] - 1 : endDay;
-      let best = null, mine = null;
+      let best = null, mine = null, region = null;
       for (const c of cands) {
-        if (c.s.first > s0 || s0 > c.s.last || !ok(c)) continue;
+        if (c.s.first > s0 || s0 > c.s.last) continue;
+        // The disputed region drawn on the piece's unit, on the map this day and in reach, before any state.
+        if (unit && unit.region && c.s.name === unit.region && c.s.claims && (!touching || c.mean <= A.STRIP_REACH_KM) && (!region || score(c) < score(region))) region = c;
+        if (!ok(c)) continue;
         if (!best || score(c) < score(best)) best = c;
         if (theirs(c) && (!mine || score(c) < score(mine))) mine = c;
       }
-      if (mine && (touching || mine.min <= best.min + A.NE_SLACK_KM || best.min > A.ISLAND_KM)) { if (mine !== best) stats.ne++; best = mine; }
+      if (region) { if (region !== best) stats.region++; best = region; }
+      else if (mine && (touching || mine.min <= best.min + A.NE_SLACK_KM || best.min > A.ISLAND_KM)) { if (mine !== best) stats.ne++; best = mine; }
       if (!best) return;
       const last = edits[edits.length - 1];
       if (last && last.base === best.s && last.polys[0] === pc.poly && last.last + 1 === s0) { last.last = Math.min(e0, best.s.last); return; }
@@ -304,7 +308,7 @@ export function adoptLand({ list, land, clip, endDay, units = [], same = () => f
     });
     if (used) { stats[touching ? "strips" : "islands"]++; stats.km2 += pc.a; }
   }
-  log("adopting land: " + stats.strips + " strips of coast and " + stats.islands + " islands given to the spans nearest them (" + Math.round(stats.km2) + " km²), " + stats.thin + " thin strips left to the coast fill, " + stats.wide + " wide pieces and " + stats.far + " distant ones left blank, " + stats.ne + " times Natural Earth's owner over a nearer span, " + edits.length + " edits, " + Math.round((Date.now() - t0) / 1000) + " s");
+  log("adopting land: " + stats.strips + " strips of coast and " + stats.islands + " islands given to the spans nearest them (" + Math.round(stats.km2) + " km²), " + stats.thin + " thin strips left to the coast fill, " + stats.wide + " wide pieces and " + stats.far + " distant ones left blank, " + stats.ne + " times Natural Earth's owner over a nearer span, " + stats.region + " times a disputed region on the piece's unit over another, " + edits.length + " edits, " + Math.round((Date.now() - t0) / 1000) + " s");
   return { edits, pieces, stats };
 }
 
@@ -400,6 +404,6 @@ export function adoptIslands({ list, land, from, to, units = [], same = () => fa
     });
     if (used) { stats.islands++; stats.km2 += isl.a; }
   }
-  log("adopting islands: " + stats.islands + " of " + islands.length + " islands blank at some time from " + from + " to " + to + " given to the spans nearest them in " + stats.stretches + " stretches (" + Math.round(stats.km2) + " km²), " + stats.ne + " times Natural Earth's owner over a nearer span, " + Math.round((Date.now() - t0) / 1000) + " s");
+  log("adopting islands: " + stats.islands + " of " + islands.length + " islands blank at some time from " + from + " to " + to + " given to the spans nearest them in " + stats.stretches + " stretches (" + Math.round(stats.km2) + " km²), " + stats.ne + " times Natural Earth's owner over a nearer span, " + stats.region + " times a disputed region on the piece's unit over another, " + Math.round((Date.now() - t0) / 1000) + " s");
   return { edits, stats };
 }
