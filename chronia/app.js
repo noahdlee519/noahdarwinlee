@@ -2068,13 +2068,19 @@
     if (outside) ctx.restore();
     var hp = hoverId >= 0 ? snap.byId.get(hoverId) : null, sp = selected >= 0 ? snap.byId.get(selected) || (isGroupIn(snap, selected) ? { id: selected, group: true } : null) : null;
     var unheld = null;
-    var tint = function (id, color, grp) {
-      if (bleed > 0.6) {
+    // The tint over the hovered or selected land: its fill, and a wide line along its coast for the strip where its colour
+    // runs on past its drawn coast to the land's. The line is kept off every drawn land, disputed land too (which is
+    // filled in stripes apart from the states' colours: left out of this until 6 December 2026, the line tinted Kherson
+    // Oblast twice along its coast, in blobs with round ends, and Crimea's ran on into Kherson). Disputed land has no
+    // such strip of its own, so it gets no line.
+    var tint = function (id, color, grp, striped) {
+      if (bleed > 0.6 && !striped) {
         if (!unheld) {
           unheld = new Path2D();
           unheld.rect(-10, -10, W + 20, H + 20);
           for (c = 0; c < nColors(); c++) if (groupPaths[c]) unheld.addPath(groupPaths[c]);
           unheld.addPath(peoplePath); unheld.addPath(unnamedPath);
+          L.disputes.forEach(function (d) { traceAll(unheld, d.feats); });
         }
         ctx.save();
         ctx.clip(unheld, "evenodd");
@@ -2084,8 +2090,8 @@
       }
       ctx.beginPath(); tracePolity(snap, L, id, grp); ctx.fillStyle = color; ctx.fill();
     };
-    if (hp && hp !== sp) tint(hp.id, pal.hover);
-    if (sp) tint(sp.id, "rgba(140,42,26,0.12)", sp.group);
+    if (hp && hp !== sp) tint(hp.id, pal.hover, false, !!hp.claims);
+    if (sp) tint(sp.id, "rgba(140,42,26,0.12)", sp.group, !!sp.claims);
     ctx.restore();
     if (outside) { ctx.save(); ctx.clip(outside, "evenodd"); }
     if (perf) pmark("bands");
