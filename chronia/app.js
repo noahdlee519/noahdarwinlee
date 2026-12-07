@@ -5867,7 +5867,7 @@
     // nearest today, 2020 among them, still have a label), and five minor ticks to a label.
     var steps = [10, 20, 25, 50, 100, 200, 250, 500, 1000], step = steps[steps.length - 1], gap = tl.w < 400 ? 44 : 70;
     for (var i = 0; i < steps.length; i++) if (steps[i] * ppy >= gap) { step = steps[i]; break; }
-    var minor = step / 5;
+    var minor = step / 5, firstLab = null;
     for (var y = Math.ceil(FIRST_T / minor) * minor; y <= lastT(); y += minor) {
       var major = y % step === 0;
       add(y === 0 ? 1 : y, major ? "is-major" : "");
@@ -5879,6 +5879,10 @@
       // A label too near the end of the timeline to be centred on its tick ends at the tick instead.
       else if ((lastT() - y) * ppy < 18) lab.className = "is-last";
       es.appendChild(lab);
+      // The first label starts at its tick rather than being centred on it, so on a phone, where the labels stand
+      // close together, the next one would run into it: a label within 6 px of the first one's is left out.
+      if (y <= FIRST_T) firstLab = lab;
+      else if (firstLab && (y - FIRST_T) * ppy < 200 && lab.getBoundingClientRect().left < firstLab.getBoundingClientRect().right + 6) es.removeChild(lab);
     }
     placeEvents();
     maps.forEach(function (m) { m.tick = add(m.y, "is-map"); });
