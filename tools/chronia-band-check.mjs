@@ -19,7 +19,7 @@ await page.waitForFunction(() => window.__chronia && window.__chronia.ready(), n
 // A glide as a trackpad sends it: whole pixels, from `v` px a step, losing 4% a step, down to a long tail of ones.
 const glideOf = (v) => { const out = []; for (let x = v; x >= 0.5; x *= 0.96) out.push(Math.max(1, Math.round(x))); for (let i = 0; i < 25; i++) out.push(1); return out; };
 const rep = (n, f) => Array.from({ length: n }, (_, i) => (typeof f === "function" ? f(i) : f));
-// Sends the steps 16 ms apart at the track and samples the band's stretch (px) every frame.
+// Sends the steps 16 ms apart (or a step given as [px, ms], that long before the next) at the track and samples the band's stretch (px) every frame.
 // Returns the samples as [ms, stretch, step index or -1 once the steps are over].
 const run = (steps, tailMs = 400) => page.evaluate(async ([steps, tailMs]) => {
   const track = document.getElementById("track"), range = document.getElementById("range") || document.querySelector("#track input[type=range]");
@@ -31,8 +31,8 @@ const run = (steps, tailMs = 400) => page.evaluate(async ([steps, tailMs]) => {
   const p = new Promise((res) => { finish = res; });
   requestAnimationFrame(sample);
   for (; i < steps.length; i++) {
-    track.dispatchEvent(new WheelEvent("wheel", { deltaX: steps[i], deltaY: 0, deltaMode: 0, bubbles: true, cancelable: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }));
-    await new Promise((res) => setTimeout(res, 16));
+    track.dispatchEvent(new WheelEvent("wheel", { deltaX: Array.isArray(steps[i]) ? steps[i][0] : steps[i], deltaY: 0, deltaMode: 0, bubbles: true, cancelable: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }));
+    await new Promise((res) => setTimeout(res, Array.isArray(steps[i]) ? steps[i][1] : 16));
   }
   done = true; endAt = performance.now() + tailMs;
   await p;
@@ -85,6 +85,20 @@ for (const [name, speed] of [["a fast glide", 60], ["a slow glide", 12]]) {
   const g = await run([6, 6, 5, 5, 5, 4, 4, 4, 4, 3, 3, 3, 3, 3].concat(rep(14, 2), rep(25, 1)));
   const first = g.find(stretched), held = first ? heldAfter(g, (x) => x === first) : 0;
   say(held <= 350, "a glide that arrives in its tail: stretched for " + held + " ms (at most 350)");
+}
+// 5. A slow drag at the end never lets go until the fingers do: no spring back and stretch again (a stutter).
+{
+  const never = (s, from) => s.filter((x) => x[2] >= from).every(stretched);
+  await toEnd(); await settle();
+  let s = await run(rep(30, (i) => [1 + (i * 7 % 3 === 0 ? 1 : 0), 60 + (i * 37 % 90)]), 200);
+  say(never(s, 3), "a slow drag in sparse steps (60 to 150 ms apart) holds the band throughout");
+  await toEnd(); await settle();
+  s = await run(rep(80, (i) => [2, 1, 2, 2, 1, 1, 2, 1, 1, 1, 2, 1, 3, 2, 2, 1][i % 16]), 200);
+  say(never(s, 6), "a slow, uneven drag (1 to 3 px a step) holds the band throughout");
+  await toEnd(); await settle();
+  s = await run(rep(10, 20).concat([16, 12, 9, 6, 4, 3], rep(60, (i) => [[2, 40], [1, 70], [2, 35], [1, 90], [1, 55]][i % 5])), 200);
+  say(never(s, 6), "a pull that slows to a crawl and goes on holds the band throughout");
+  say(!stretched(s[s.length - 1]) || (await run([], 400)).every((x) => !stretched(x) || x[0] < 250), "and lets go within 0.45 seconds of the last step");
 }
 console.log("page errors: " + (errors.length ? errors.join(" | ") : "none"));
 await browser.close();
