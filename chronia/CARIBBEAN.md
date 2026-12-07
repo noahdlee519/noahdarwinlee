@@ -150,7 +150,7 @@ Marked approximate in the table, or worth a second look.
 
 On the table alone (each point takes its zone's holder from `carAt`, without the builder) the years above 5% are all dated events: a conquest, a treaty, an occupation, or a change of regime in the empire, which the measure counts as a change of holder, as `na-frame.mjs` does. The largest are 26.2% from 1515 to 1516 (the Crown of Castile becomes the Kingdom of Spain), 15.6% from 1872 to 1873 and from 1874 to 1875 (Cuba and Puerto Rico under the First Spanish Republic and back), 15.0% from 1843 to 1844 (the Dominican Republic and the Mosquito Kingdom's British protection again), 16.0% from 1799 to 1800, and 14.6% from 1795 to 1796.
 
-On the fast build of record (`CHRONIA_NA=1445-1885`, 2,453 s; builder wired on 6 December 2026) 8 years change more than 10% of the frame and 35 more than 3%, and every year over 3% is a dated event; 1445 to 1446 is 0.9%. The full build is not yet measured: after it, `node chronia/tools/caribbean-frame.mjs chronia/data 1445 1885 --at ""` gives the real after. The table's own start (1444 to 1445) will be a change of names in the full build, as at the start of the other region tables.
+On the fast build of record (`CHRONIA_NA=1445-1885`, 2,453 s; builder wired on 6 December 2026) 8 years change more than 10% of the frame and 35 more than 3%, and every year over 3% is a dated event; 1445 to 1446 is 0.9%. The full build of 7 December 2026 measures the same: 1445 to 1446 is 0.9%, and the table's 15 checks pass on its data (`CAR_FRAME_DATA=chronia/data`).
 
 ## Left alone, and why
 

@@ -23,7 +23,13 @@ FIX={
  # Illinois a people only
  "pol|Sultanate of Oman":None,"pol|Illinois":None,
  # the African data builds of 5 and 6 December 2026 no longer have these two under these names
- "pol|Portuguese East Africa":None,"pol|Freetown Colony":None,"pol|Sultanate of Muscat and Oman":"Saltanat Masqat wa Uman",
+ "pol|Portuguese East Africa":None,"pol|Freetown Colony":None,
+ # the data build of 7 December 2026 (North America's nations and colonies, and the Caribbean's table): three names are gone, and the
+ # Caribbean's colonies are under their own names
+ "pol|Dutch Guiana":None,"pol|French Colony of Guiana":None,"pol|British North America":None,
+ "pol|French Guiana":"Guyane française","pol|Surinam":"Suriname","pol|Danish West Indies":"Dansk Vestindien",
+ "pol|Saint-Domingue":SAME,"pol|Guadeloupe":SAME,"pol|Martinique":SAME,"pol|Cuba":SAME,"pol|Puerto Rico":SAME,"pol|Santo Domingo":SAME,"pol|Curaçao":SAME,
+ "pol|Jamaica":SAME,"pol|Barbados":SAME,"pol|Bahamas":SAME,"pol|Bermuda":SAME,"pol|Sultanate of Muscat and Oman":"Saltanat Masqat wa Uman",
  "city|Persepolis":"Parsa","pol|Vichy France":"État français","pol|Saudi Arabia":"As-Saudiyya",
  # today's countries: short names for short names, and the ones the first pass left out
  "pol|North Korea":"Joseon","pol|Bulgaria":"Balgariya","pol|Maldives":"Dhivehi Raajje","pol|Mauritius":SAME,"pol|Ireland":SAME,"pol|Isle of Man":SAME,
