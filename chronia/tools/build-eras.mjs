@@ -329,6 +329,7 @@ const FRANCE = ["Kingdom of France", "French First Republic", "French Directory"
 const MEXICO = ["First Mexican Empire", "Federated Republic of Mexico", "Centralist Mexico", "Second Mexican Empire", "Mexican Monarchists", "Mexico"];
 const BRITISH_INDIA = ["British India", "British Raj"];
 const FIRM = [
+  [["Hong Kong"], ["Qing dynasty"], 1842, 1885], // Nanking (1842), and the Convention of Peking (1860) for Kowloon
   [RUSSIA, QING, 1727, 1885], // Kyakhta (1727), then Aigun (1858), Peking (1860), and Saint Petersburg (1881)
   [["Joseon"], QING, 1712, 1885], // the Yalu and the Tumen, marked by the stele on Mount Paektu (1712)
   [HABSBURG, OTTOMAN, 1699, 1885], // Karlowitz (1699), Passarowitz (1718), Belgrade (1739), Sistova (1791), Berlin (1878)
@@ -1487,7 +1488,14 @@ const REGIME_WIKI = { "United Kingdom": "United Kingdom of Great Britain and Ire
 const EUROPE = [-12, 35, 32, 72], AMERICAS = [-170, -60, -30, 75], NEW_ENGLAND = [-90, 24, -60, 50], INDIA = [60, 0, 100, 36], GUIANA = [-62, 0, -50, 10], CARIBBEAN = [-90, 9, -59, 24];
 // Zanzibar under Oman's rulers of the day: the Yarubids to 1743, Oman's imams to 1791, the Sultanate of Muscat and Oman to the split of 1856.
 const omani = (src, from, opts = {}) => [[src, "Zanzibar", from, 1743, { ...opts, ruler: "Yarubid dynasty" }], [src, "Zanzibar", 1744, 1791, { ...opts, ruler: "Oman" }], [src, "Zanzibar", 1792, 1855, { ...opts, ruler: "Sultanate of Muscat and Oman" }]];
+// The mouth of the Pearl River before 1886 (Noah, 6 December 2026; LEDGER "1557–2026 | the Pearl River's mouth"): historical-basemaps
+// draws Macau and Hong Kong as blots many times their size, under their empires' umbrellas, which left Lantau, Lamma, and bits
+// of Sai Kung and of the coast north of Macau British or Portuguese (Spanish from 1582 to 1639). What is left of the blots beside
+// SMALL's Hong Kong and Macau is China's, under the name the land around Canton has in each year.
+const PEARL = [113.2, 21.8, 114.7, 22.9];
+const pearl = (src, opts = {}) => [["Ming dynasty", 1400, 1644], ["Southern Ming", 1645, 1652], ["Qing dynasty", 1653, 1672], ["Three Feudatories", 1673, 1681], ["Qing dynasty", 1682, 1885]].map(([to, a, b]) => [src, to, a, b, { box: PEARL, ruler: "", wiki: to === "Three Feudatories" ? "Revolt of the Three Feudatories" : to, ...opts }]);
 const NAME_FIX = [
+  ...pearl("Portuguese Colonies"), ...pearl("Spanish Empire"), ...pearl("British Colonial Empire"), ...pearl("Hong Kong", { notSmall: 1 }), ...pearl("Macau", { notSmall: 1 }),
   // Africa, 1500 to 1885 (the audit of 23 November 2026, "claude/chronia-africa-audit.md" in the project; LEDGER "1500–1885 | Africa").
   // The western Cape is a piece of the Dutch colonial umbrella carried to 1870 as "Dutch East Indies" beside the British colony (British
   // from 1806, ceded 1814), and a "Dutch Cape Colony" under the Batavian Republic runs beside the British one during the occupation of
@@ -2290,7 +2298,12 @@ const regimeAt = (g, y) => { const r = REGIMES[g]; if (y < r.from) return null; 
 const renamedFrom = new Map();
 const noteRename = (from, to) => { if (!renamedFrom.has(to)) renamedFrom.set(to, new Set()); renamedFrom.get(to).add(from); };
 const SMR_CORE = ["San Marino", "Borgo Maggiore", "Acquaviva", "Chiesanuova", "Domagnano"];
-const HK_ISLAND = ["Central and Western", "Wan Chai", "Eastern", "Southern"], HK_KOWLOON = ["Yau Tsim Mong", "Sham Shui Po", "Kowloon City", "Wong Tai Sin", "Kwun Tong"];
+const HK_ISLAND = ["Central and Western", "Wan Chai", "Eastern", "Southern"], HK_KOWLOON = ["Yau Tsim Mong", "Kowloon City"], CANTON = [113.26, 23.13];
+// Macau's limits, roughly: the border at the Portas do Cerco, the water between the new zone and Zhuhai's port on the bridge's
+// island, the open sea, and the channel between Taipa, Cotai, and Coloane and Hengqin, up the Inner Harbour. Only to tell
+// Macau's made land from its neighbours' by each piece's middle, so a few hundred metres either way do not matter.
+const MACAU_LIMITS = [[113.528, 22.2165], [113.553, 22.2165], [113.56, 22.2135], [113.5665, 22.2075], [113.6, 22.2075], [113.61, 22.16], [113.61, 22.095], [113.55, 22.095], [113.548, 22.105], [113.546, 22.125], [113.5475, 22.14], [113.54, 22.148], [113.534, 22.158], [113.531, 22.17], [113.529, 22.19], [113.527, 22.205], [113.528, 22.2165]];
+const HK_MADE = { place: "Hong Kong" }, MACAU_MADE = { place: "Macau", within: MACAU_LIMITS };
 const SMALL = [
   // Before Liechtenstein: the County of Vaduz (today's Oberland) and the Lordship of Schellenberg (the Unterland), both held by the
   // counts of Hohenems from 1613, Schellenberg sold to Prince Johann Adam Andreas of Liechtenstein on 18 January 1699 and Vaduz on
@@ -2312,10 +2325,22 @@ const SMALL = [
   { name: "Guernsey", shape: { c: "GGY" }, wiki: "Bailiwick of Guernsey", periods: [["1400-01-01", "1940-06-29", "dependency", LONDON], ["1940-06-30", "1945-05-07", "occupied", BERLIN], ["1945-05-08", CS_TO, "dependency", LONDON]] },
   // Natural Earth's Gibraltar is six points that stop 1.5 km short of the border with Spain, leaving the north of the town and the isthmus in Spain; this outline follows the border fence (36.156° N), the airport, the harbour moles, and the coast round Europa Point.
   { name: "Gibraltar", shape: { c: "GIB", ring: [[-5.359, 36.1557], [-5.35, 36.156], [-5.3425, 36.1548], [-5.342, 36.148], [-5.342, 36.1425], [-5.3405, 36.1327], [-5.3398, 36.125], [-5.3415, 36.116], [-5.3455, 36.1095], [-5.349, 36.111], [-5.353, 36.117], [-5.3555, 36.1215], [-5.359, 36.129], [-5.3615, 36.135], [-5.363, 36.142], [-5.3645, 36.146], [-5.364, 36.1515], [-5.359, 36.1557]] }, periods: [["1704-08-04", CS_TO, "colony", LONDON]] },
+  // Hong Kong and Macau (Noah, 6 December 2026; LEDGER "1557–2026 | the Pearl River's mouth"). Hong Kong Island from 26 January 1841;
+  // Kowloon south of Boundary Street from the Convention of Peking, 24 October 1860 (not the five districts of today's Kowloon:
+  // New Kowloon, north of the street, came with the lease of 1898); the New Territories from 1 July 1898. Macau is the peninsula
+  // alone until the Portuguese occupied Taipa in 1851 and Coloane in 1864 (Natural Earth draws the two islands and the Cotai
+  // fill between them as one, cut here at 22.146° N; the fill is sea until the land was made, see tools/reclaimed.json).
+  // Their land that no source covers goes to whoever holds Canton (`owner`), before, beside, and after the colonies, and the
+  // land's own coast is fitted to their outlines (`coast`, where the land is written). The owner's shape at Macau takes in all
+  // the made land in Macau's box, Hengqin's and Zhuhai's too, so that it is on the land and China's.
   { name: "Hong Kong", shape: { c: "HKG", n: HK_ISLAND }, wiki: "British Hong Kong", periods: [["1841-01-26", "1860-10-23", "colony", LONDON]] },
-  { name: "Hong Kong", shape: { c: "HKG", n: HK_ISLAND.concat(HK_KOWLOON) }, wiki: "British Hong Kong", periods: [["1860-10-24", "1898-06-30", "colony", LONDON]] },
-  { name: "Hong Kong", shape: { c: "HKG" }, wiki: "British Hong Kong", periods: [["1898-07-01", "1941-12-24", "colony", LONDON], ["1941-12-25", "1945-08-29", "occupied", TOKYO], ["1945-08-30", "1997-06-30", "colony", LONDON]] },
-  { name: "Macau", shape: { c: "MAC" }, wiki: "Portuguese Macau", periods: [["1557-01-01", "1999-12-19", "colony", LISBON]] },
+  { name: "Hong Kong", shape: { c: "HKG", n: HK_ISLAND.concat(HK_KOWLOON), box: [[113.9, 22.1, 114.4, 22.3], [114.15, 22.28, 114.22, 22.3265]] }, wiki: "British Hong Kong", periods: [["1860-10-24", "1898-06-30", "colony", LONDON]] },
+  { name: "Hong Kong", shape: { c: "HKG", made: HK_MADE }, wiki: "British Hong Kong", periods: [["1898-07-01", "1941-12-24", "colony", LONDON], ["1941-12-25", "1945-08-29", "occupied", TOKYO], ["1945-08-30", "1997-06-30", "colony", LONDON]] },
+  { name: "Macau", shape: { c: "MAC", made: MACAU_MADE, box: [[113.5, 22.17, 113.62, 22.25]] }, wiki: "Portuguese Macau", periods: [["1557-01-01", "1850-12-31", "colony", LISBON]] },
+  { name: "Macau", shape: { c: "MAC", made: MACAU_MADE, box: [[113.5, 22.146, 113.62, 22.25]] }, wiki: "Portuguese Macau", periods: [["1851-01-01", "1863-12-31", "colony", LISBON]] },
+  { name: "Macau", shape: { c: "MAC", made: MACAU_MADE }, wiki: "Portuguese Macau", periods: [["1864-01-01", "1999-12-19", "colony", LISBON]] },
+  { name: "", owner: CANTON, shape: { c: "HKG", made: HK_MADE }, coast: { km: 3, beside: "CHN" }, periods: [["1400-01-01", CS_TO, "state", null, "fill"]] },
+  { name: "", owner: CANTON, shape: { c: "MAC", made: { place: "Macau" } }, coast: { km: 2, beside: "CHN" }, periods: [["1400-01-01", CS_TO, "state", null, "fill"]] },
   { name: "Portuguese India", shape: { n: ["Goa"] }, periods: [["1510-11-25", "1961-12-18", "colony", LISBON]] },
   { name: "Faroe Islands", shape: { c: "FRO" }, periods: [["1400-01-01", "1814-01-13", "dependency", BERGEN], ["1814-01-14", "1940-04-11", "dependency", COPENHAGEN], ["1940-04-12", "1945-09-16", "occupied", LONDON], ["1945-09-17", CS_TO, "dependency", COPENHAGEN]] },
   { name: "Bahrain", shape: { c: "BHR" }, wiki: "History of Bahrain (1783–1971)", periods: [["1886-01-01", "1971-08-14", "protectorate", LONDON, "fill"]] },
@@ -2369,11 +2394,17 @@ const SMALL_KEEP_KM2 = 3000;
 const SMALL_STATUS = { state: 0, colony: 1, protectorate: 2, mandate: 3, occupied: 4, dependency: 5 };
 const neAll = JSON.parse(readFileSync(nePath, "utf8")).features;
 const neUnits = neAll.filter((f) => SMALL.some((s) => (!s.shape.c || s.shape.c === f.properties.adm0_a3) && (!s.shape.n || s.shape.n.includes(f.properties.name))));
+const RECLAIMED = JSON.parse(readFileSync(resolve(here, "reclaimed.json"), "utf8"));
+const midInRing = ([x, y], ring) => { let inside = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const [xi, yi] = ring[i], [xj, yj] = ring[j]; if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside; } return inside; };
 const smallShape = (sh) => {
   if (sh.ring) return rewind([[sh.ring]]);
   const feats = neUnits.filter((f) => (!sh.c || f.properties.adm0_a3 === sh.c) && (!sh.n || sh.n.includes(f.properties.name)));
   if (!feats.length || (sh.n && feats.length !== sh.n.length)) throw new Error("SMALL: Natural Earth units missing for " + JSON.stringify(sh));
-  const all = rewind(clip.union(...feats.map((f) => polysOf(f.geometry))));
+  // `made` adds the land made since Natural Earth's outline that Landsat shows (the last stage's `plus` of a place in
+  // tools/reclaimed.json), where its middle lies inside the ring `within`, if one is given: Chek Lap Kok's and Kowloon's
+  // fills, and at Macau the east of Cotai, the airport, and the new zones, but not Hengqin's and Zhuhai's shores beside them. The pieces' holes (ponds, and shadows in a picture) are filled.
+  const made = sh.made ? RECLAIMED[sh.made.place].states.at(-1).plus.filter((poly) => { const b = boxOf([poly]); return !sh.made.within || midInRing([(b[0] + b[2]) / 2, (b[1] + b[3]) / 2], sh.made.within); }).map((poly) => poly.slice(0, 1)) : [];
+  const all = rewind(clip.union(...feats.map((f) => polysOf(f.geometry)), ...made.map((poly) => [poly])));
   if (!sh.box) return all;
   const boxes = sh.box.map(([x0, y0, x1, y1]) => [[[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]]]);
   const cut = rewind(clip.intersection(all, clip.union(...boxes)));
@@ -2445,10 +2476,14 @@ function addSmall(list, timeOf, nameOf) {
       }
     }
   }
+  // An entry with an `owner` point is not a territory of its own: its land that nothing covers goes, for each stretch of
+  // time, to whoever holds that point, under that state's name, so it joins the state on the map.
+  const owned = (name, first, last, polys) => withBox({ name, ruler: "", part: "", people: 0, b: 3, status: 0, first, last, polys, wiki: name, src: "small", small: true, keep: true, noLabel: true });
   for (const x of fills) {
-    const parts = rulerSplit(x.ref, x.first, x.last, list, nameOf);
+    const parts = rulerSplit(x.s.owner || x.ref, x.first, x.last, list, nameOf);
     for (const p of parts) {
-      for (const r of cutOver(x.polys, boxOf(x.polys), p.first, p.last, list, cellOpt(x.polys, 0))) if (r.polys.length) list.push(piece(x, r.first, r.last, p.ruler, r.polys));
+      if (x.s.owner && !p.ruler) continue;
+      for (const r of cutOver(x.polys, boxOf(x.polys), p.first, p.last, list, cellOpt(x.polys, 0))) if (r.polys.length) list.push(x.s.owner ? owned(p.ruler, r.first, r.last, r.polys) : piece(x, r.first, r.last, p.ruler, r.polys));
     }
   }
   return list;
@@ -2837,7 +2872,7 @@ const cellAt = (p) => Math.max(0, Math.min(RG / 2 - 1, Math.floor((90 - p[1]) * 
     const fixAt = (s, y, c) => {
       let name = s.name, ruler = s.ruler || "", part = s.part || "", people = s.people ? 1 : 0, wiki = s.wiki, status = s.status;
       for (const [, to, a, b, o = {}] of fixesOf.get(name) || []) {
-        if (y < a || y > b || (o.box && !inBox(c, o.box)) || (o.self && s.ruler)) continue;
+        if (y < a || y > b || (o.box && !inBox(c, o.box)) || (o.self && s.ruler) || (o.notSmall && s.small)) continue;
         const n = to.startsWith("@") ? regimeAt(to.slice(1), y) || name : to;
         if (n !== name) { name = n; wiki = o.wiki || REGIME_WIKI[n] || n; } else if (o.wiki) wiki = o.wiki;
         if (o.ruler !== undefined) ruler = o.ruler.startsWith("@") ? regimeAt(o.ruler.slice(1), y) || "" : o.ruler;
@@ -6774,21 +6809,49 @@ writeFileSync(resolve(out, "tags.json"), tagsJSON() + "\n");
 const landGeom = client.merge(prov, prov.objects.provinces.geometries);
 let polys = landGeom.coordinates.filter((poly) => d3.geoArea({ type: "Polygon", coordinates: poly }) * R_KM * R_KM > 4);
 // UCHRONIA's provinces are simplified so far that some small territories lose their land (Gibraltar's Rock was sea south of 36.14° N), and the page clips every shape to the land; so the part of a small territory's shape that the land leaves out is joined to the land beside it.
-{
-  const added = [];
+// An entry with `coast` (Hong Kong and Macau) also has the land beside it fitted to it: within so many kilometres of its shape,
+// the land is the shape and Natural Earth's units of the country beside it, and other land is taken away, since the provinces'
+// coast there cuts straight across the bays and the harbours (the Inner Harbour of Macau was land), which left strips of
+// land outside the territory's outline along its whole coast. `onlyCoast` fits those entries alone (the finest land).
+const fitSmallLand = (polys, onlyCoast, label) => {
+  const added = [], cutAway = [];
   SMALL.forEach((s, i) => {
+    if (onlyCoast && !s.coast) return;
     const sp = rewind(smallPolys[i]), b = boxOf(sp), near = [b[0] - 0.05, b[1] - 0.05, b[2] + 0.05, b[3] + 0.05];
     const hit = polys.map((p, k) => k).filter((k) => boxHit(boxOf([polys[k]]), near));
     const missing = hit.length ? rewind(tryClip(clip.difference, sp, rewind(clipRect(hit.map((k) => polys[k]), near))) || []) : sp;
     const km2 = km2Of(missing);
-    if (km2 < 0.5) return;
-    const joined = rewind(tryClip(clip.union, hit.map((k) => polys[k]), missing) || []);
-    if (!joined.length) return;
-    polys = polys.filter((p, k) => !hit.includes(k)).concat(joined);
-    added.push(s.name + " " + km2.toFixed(1) + " km²");
+    if (km2 >= 0.5) {
+      // Joined as the whole shape, not the missing part alone, whose edge along the old coast is cut afresh and so does not
+      // quite meet it: the two stayed apart as pieces of land with a hairline between them (the west of Lantau).
+      const joined = rewind(tryClip(clip.union, hit.map((k) => polys[k]), sp) || []);
+      if (joined.length) {
+        polys = polys.filter((p, k) => !hit.includes(k)).concat(joined);
+        added.push((s.name || "the land of " + s.shape.c) + " " + km2.toFixed(1) + " km²");
+      }
+    }
+    if (!s.coast) return;
+    const zone = rewind(polysOf(turfBuf({ type: "Feature", properties: {}, geometry: { type: "MultiPolygon", coordinates: sp } }, s.coast.km, { units: "kilometers", steps: 8 }).geometry)), zb = boxOf(zone);
+    const beside = neAll.filter((f) => f.properties.adm0_a3 === s.coast.beside).map((f) => polysOf(f.geometry).filter((poly) => boxHit(boxOf([poly]), zb))).filter((ps) => ps.length);
+    const spare = rewind(tryClip(clip.difference, zone, sp, ...beside) || []);
+    const at = polys.map((p, k) => k).filter((k) => boxHit(boxOf([polys[k]]), zb));
+    if (!spare.length || !at.length) return;
+    const before = km2Of(rewind(clipRect(at.map((k) => polys[k]), zb)));
+    // The neighbour's land inside the zone is Natural Earth's too, so the two meet as they do there (the provinces' coast left
+    // water across the isthmus of Macau).
+    const theirs = beside.length ? tryClip(clip.intersection, zone, clip.union(...beside)) : null;
+    const whole = theirs && theirs.length ? tryClip(clip.union, at.map((k) => polys[k]), theirs) : null;
+    const cut = tryClip(clip.difference, whole || at.map((k) => polys[k]), spare);
+    if (!cut) { console.warn("land: could not fit the coast to " + s.shape.c); return; }
+    // Crumbs the cut leaves (under 0.3 km²) go with it, unless they are the territory's own.
+    const kept = rewind(cut).filter((poly) => polyKm2(poly) >= 0.3 || d3.geoContains({ type: "MultiPolygon", coordinates: sp }, poly[0][0]));
+    polys = polys.filter((p, k) => !at.includes(k)).concat(kept);
+    cutAway.push(s.shape.c + " " + (before - km2Of(rewind(clipRect(kept.filter((poly) => boxHit(boxOf([poly]), zb)), zb)))).toFixed(1) + " km²");
   });
-  console.log("land: small territories' land added where the land left it out: " + (added.join(", ") || "none"));
-}
+  console.log(label + ": small territories' land added where the land left it out: " + (added.join(", ") || "none") + "; taken away beside a fitted coast: " + (cutAway.join(", ") || "none"));
+  return polys;
+};
+polys = fitSmallLand(polys, false, "land");
 const land = { type: "FeatureCollection", features: [{ type: "Feature", properties: {}, geometry: { type: "MultiPolygon", coordinates: polys } }] };
 const landTopo = (km, q) => {
   const t = server.topology({ land }, q);
@@ -6801,7 +6864,7 @@ writeFileSync(resolve(out, "land.json"), JSON.stringify({ hi: landTopo(0.6, 5e5)
   else {
     const detail = JSON.parse(readFileSync(detailPath, "utf8"));
     const fineGeom = client.merge({ ...prov, arcs: detail.arcs, transform: detail.transform }, prov.objects.provinces.geometries);
-    const fine = { type: "FeatureCollection", features: [{ type: "Feature", properties: {}, geometry: { type: "MultiPolygon", coordinates: fineGeom.coordinates.filter((poly) => d3.geoArea({ type: "Polygon", coordinates: poly }) * R_KM * R_KM > 4) } }] };
+    const fine = { type: "FeatureCollection", features: [{ type: "Feature", properties: {}, geometry: { type: "MultiPolygon", coordinates: fitSmallLand(fineGeom.coordinates.filter((poly) => d3.geoArea({ type: "Polygon", coordinates: poly }) * R_KM * R_KM > 4), true, "the finest land") } }] };
     const t = server.topology({ land: fine }, FINE_Q);
     writeFileSync(resolve(out, "land-detail.json"), JSON.stringify(client.quantize(stripZ(simplify.simplify(simplify.presimplify(t, simplify.sphericalTriangleArea), weightFor(FINE_KM))), FINE_Q)));
   }

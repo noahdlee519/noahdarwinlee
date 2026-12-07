@@ -355,8 +355,9 @@ const landGroups = [
     { from: at(1653), to: at(1818), cut: clip.intersection(fens, [WELLAND_NORTH]) }
   ] },
   ...deltaGroups,
-  // Land reclaimed since the first Landsat pictures (tools/reclaimed.json; see the README).
-  ...Object.entries(readJSON(resolve(here, "reclaimed.json"))).map(([name, d]) => ({ name, win: d.win || d.bbox, autoWin: true, levels: ["fine"], states: d.states.map((s) => ({ from: s.from && at(s.from), to: s.to && at(s.to), cut: s.cut, plus: s.plus })) })),
+  // Land reclaimed since the first Landsat pictures (tools/reclaimed.json; see the README). Where the builder has put the made
+  // land on the base map (inBase: Hong Kong and Macau), a stage only cuts what was not yet made.
+  ...Object.entries(readJSON(resolve(here, "reclaimed.json"))).map(([name, d]) => ({ name, win: d.win || d.bbox, autoWin: true, levels: ["fine"], states: d.states.map((s) => ({ from: s.from && at(s.from), to: s.to && at(s.to), cut: s.cut, plus: d.inBase ? [] : s.plus })) })),
   // North Frisia's Strand: land before the floods of 1362 and 1634 (tools/strand.json; see the README).
   { name: "Strand", win: [8.45, 54.38, 9.2, 54.7], states: [
     { from: null, to: at(1362, 1, 16), cut: [], plus: STRAND.pre1362 },

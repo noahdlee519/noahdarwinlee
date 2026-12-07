@@ -23,7 +23,22 @@ const CHECKS = [
   ["2026-11-30", 30.52, 50.45, "Ukraine"],
   ["2026-11-30", 46.75, 39.82, "Azerbaijan"],
   ["2026-11-30", 155.5, -6.2, "Papua New Guinea"],
-  ["2026-11-30", 2.35, 48.86, "France"]
+  ["2026-11-30", 2.35, 48.86, "France"],
+  // Hong Kong and Macau (6 December 2026): the island, Kowloon south of Boundary Street, the New Territories, and Macau's islands by date.
+  ["1850-06-01", 114.17, 22.27, "Hong Kong"],
+  ["1850-06-01", 113.95, 22.27, "Qing dynasty"],
+  ["1850-06-01", 114.172, 22.31, "Qing dynasty"],
+  ["1870-06-01", 114.172, 22.31, "Hong Kong"],
+  ["1870-06-01", 114.19, 22.34, "Qing dynasty"],
+  ["1899-01-01", 114.19, 22.34, "Hong Kong"],
+  ["1997-06-30", 114.172, 22.31, "Hong Kong"],
+  ["1997-07-01", 114.172, 22.31, "China"],
+  ["1850-06-01", 113.557, 22.157, "Qing dynasty"],
+  ["1855-06-01", 113.557, 22.157, "Macau"],
+  ["1855-06-01", 113.56, 22.12, "Qing dynasty"],
+  ["1870-06-01", 113.56, 22.12, "Macau"],
+  ["1999-12-19", 113.543, 22.2, "Macau"],
+  ["1999-12-20", 113.543, 22.2, "China"]
 ];
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1400, height: 900 } });
