@@ -80,6 +80,7 @@
     }
 
     var MAX_GEN = 4;
+    var DOT_MIN = 3, dotMin = DOT_MIN;
     var gridSpec = /^(\d+)x(\d+)$/.exec(canvas.getAttribute("data-grid") || "");
     var GX = gridSpec ? +gridSpec[1] : 4;
     var GY = gridSpec ? +gridSpec[2] : 4;
@@ -112,7 +113,14 @@
       var w = canvas.parentElement.clientWidth;
       var vw = document.documentElement.clientWidth || innerWidth, vh = document.documentElement.clientHeight || innerHeight;
       var maxH = Math.min(720, vh * (vw <= 900 ? 0.6 : 0.78));
-      return { base: Math.max(6, Math.floor(Math.min(w / COLS, maxH / (ROWS - CROP)))), dpr: Math.min(window.devicePixelRatio || 1, 2) };
+      var dpr = Math.min(window.devicePixelRatio || 1, 2), b = Math.max(6, Math.floor(Math.min(w / COLS, maxH / (ROWS - CROP))));
+      var dev = b * dpr, g = 0;
+      while (g < 4 && dev / Math.pow(2, g + 1) >= DOT_MIN) g++;
+      for (; g > 0; g--) {
+        var whole = Math.floor(dev / Math.pow(2, g)) * Math.pow(2, g);
+        if (dev - whole <= dev * 0.1) { dev = whole; break; }
+      }
+      return { base: dev / dpr, dpr: dpr, dot: Math.max(DOT_MIN, dev / Math.pow(2, g)) };
     }
     function layout() {
       var m = measure();
@@ -122,6 +130,7 @@
       OFF = base * Math.floor(CROP / 2);
       viewH = cssH - base * CROP;
       dpr = m.dpr;
+      dotMin = m.dot;
       canvas.style.width = cssW + "px";
       canvas.style.height = viewH + "px";
       canvas.width = Math.round(cssW * dpr);
@@ -232,24 +241,18 @@
       var pr = PAIRS[n.p];
       var dev = s * dpr;
       var fl = flashColor(n, now);
-      if (dev < 2.2) {
-        ctx.fillStyle = INK_CSS[n.solo];
-        ctx.fillRect(x, y, s, s);
-        if (fl) {
-          ctx.fillStyle = fl;
-          ctx.fillRect(x, y, s, s);
-        }
-        return;
-      }
-      ctx.fillStyle = INK_CSS[pr.sq];
-      ctx.fillRect(x, y, s, s);
+      var x0 = Math.round(x * dpr) / dpr, y0 = Math.round((y - OFF) * dpr) / dpr + OFF;
+      var w = Math.round((x + s) * dpr) / dpr - x0, h = Math.round((y + s - OFF) * dpr) / dpr + OFF - y0;
+      ctx.fillStyle = INK_CSS[dev < dotMin - 0.01 ? n.solo : pr.sq];
+      ctx.fillRect(x0, y0, w, h);
       if (fl) {
         ctx.fillStyle = fl;
-        ctx.fillRect(x, y, s, s);
+        ctx.fillRect(x0, y0, w, h);
       }
+      if (dev < dotMin - 0.01) return;
       ctx.fillStyle = INK_CSS[pr.ci];
       ctx.beginPath();
-      ctx.arc(x + s / 2, y + s / 2, s / 2, 0, Math.PI * 2);
+      ctx.arc(x0 + w / 2, y0 + h / 2, Math.min(w, h) / 2, 0, Math.PI * 2);
       ctx.fill();
     }
 
