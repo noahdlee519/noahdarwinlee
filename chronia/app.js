@@ -1193,8 +1193,10 @@
     var snap = modernSnaps.get(key);
     if (snap) { modernSnaps.delete(key); modernSnaps.set(key, snap); snap.used = performance.now(); return snap; }
     var polys = idx.map(function (ri, i) {
-      var r = modern.rows[ri], hue = r[1] >= 0 ? r[1] : r[0], claims = r[4] === DISPUTED && r[7] ? r[7] : null;
-      return { i: i, row: ri, sk: modern.src ? modern.src[ri] : -1, id: r[0], ruler: r[4] ? r[1] : -1, part: -1, b: r[8] === 1 ? 1 : 3, soft: !!claims || r[8] === 1, people: false, label: r[6], hue: hue, color: claims ? -1 : ownColour(r[0], at, function () { return polityColor(hue, day, undefined, at); }), claims: claims, claimColors: claims ? apart(claims.map(function (c) { return polityColor(c, day, undefined, at); })) : null, status: r[4], cap: claims ? null : r[5], start: r[2], end: r[3] };
+      // A row's tenth field, when there is one, marks a people (1, or 2 for a band), drawn hatched as before 1886: Africa's peoples go
+      // on after the Berlin Conference on land no colony holds (Noah, 6 December 2026).
+      var r = modern.rows[ri], people = !!r[9], hue = r[1] >= 0 && !people ? r[1] : r[0], claims = r[4] === DISPUTED && r[7] ? r[7] : null;
+      return { i: i, row: ri, sk: modern.src ? modern.src[ri] : -1, id: r[0], ruler: r[4] && !people ? r[1] : -1, part: -1, b: r[8] === 1 ? 1 : 3, soft: !!claims || r[8] === 1, people: people, band: r[9] === 2, label: r[6], hue: hue, color: claims ? -1 : ownColour(r[0], at, function () { return polityColor(hue, day, undefined, at); }), claims: claims, claimColors: claims ? apart(claims.map(function (c) { return polityColor(c, day, undefined, at); })) : null, status: r[4], cap: claims ? null : r[5], start: r[2], end: r[3] };
     });
     snap = finishSnap({
       year: null, key: key, modern: true, polys: polys, vague: pairsAt(borderPairs.vague, day), topo: { hi: modern.hi, lo: modern.lo },

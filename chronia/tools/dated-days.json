@@ -239,6 +239,6 @@
   {"y": 1885, "date": "1885-01-26", "what": "Fall of Khartoum: Egypt loses Sudan to Mahdists", "names": ["Khedivate of Egypt", "Mahdist State"], "src": "https://en.wikipedia.org/wiki/Siege_of_Khartoum"},
   {"y": 1885, "date": "1885-02-05", "what": "Italian troops occupy Massawa", "names": ["Kingdom of Italy", "Eritrea"], "src": "https://en.wikipedia.org/wiki/First_Italo-Ethiopian_War"},
   {"y": 1885, "date": "1885-03-31", "what": "Bechuanaland Protectorate established", "names": ["British Africa", "Ngwato", "Bechuanaland", "British Bechuanaland"], "src": "https://en.wikipedia.org/wiki/Bechuanaland_Protectorate"},
-  {"y": 1885, "date": "1885-09-18", "what": "Bulgaria unites with Eastern Rumelia", "names": ["Principality of Bulgaria", "Ottoman Empire"], "src": "https://en.wikipedia.org/wiki/Bulgarian_unification"},
+  {"y": 1885, "date": "1885-09-18", "what": "Bulgaria unites with Eastern Rumelia", "names": ["Principality of Bulgaria", "Ottoman Empire"], "box": [20, 20, 60, 50], "src": "https://en.wikipedia.org/wiki/Bulgarian_unification"},
   {"y": 1885, "date": "1885-11-28", "what": "Mandalay falls, Thibaw captured; Burma taken by Britain", "names": ["Burma", "British Raj"], "src": "https://en.wikipedia.org/wiki/Third_Anglo-Burmese_War"}
 ] }

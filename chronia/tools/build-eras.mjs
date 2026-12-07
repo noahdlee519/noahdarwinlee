@@ -4981,14 +4981,16 @@ const prev1886 = (() => {
     if (memo !== undefined) return memo;
     const mPath = resolve(out, "modern.json"), hPath = resolve(out, "modern-hi.json"), ePath = resolve(out, "eras.json");
     if (!existsSync(mPath) || !existsSync(hPath) || !existsSync(ePath)) return (memo = null);
-    const m = JSON.parse(readFileSync(mPath, "utf8")), hi = JSON.parse(readFileSync(hPath, "utf8")).hi, pol = JSON.parse(readFileSync(ePath, "utf8")).polities;
+    const m = JSON.parse(readFileSync(mPath, "utf8")), hi = JSON.parse(readFileSync(hPath, "utf8")).hi, eras = JSON.parse(readFileSync(ePath, "utf8")), pol = eras.polities;
+    // A row of CShapes' own (its source key "cs|…"), as against one the builder carried or filled.
+    const csRow = (i) => !!(m.src && eras.srcKeys && String(eras.srcKeys[m.src[i]] || "").startsWith("cs|"));
     const geoms = client.feature(hi, hi.objects.p).features;
     const wikiOf = (id) => { const w = pol[id][3]; if (!Array.isArray(w)) return w || pol[id][0]; let t = w[0][1]; for (const [y, x] of w) if (y <= 1886) t = x; return t; };
     memo = [];
     m.rows.forEach((r, i) => {
       if (!(r[2] <= 0 && (r[3] >= 0 || r[3] === -1)) || r[4] === 6 || !geoms[i].geometry) return;
       const polys = rewind(polysOf(geoms[i].geometry)), ruled = r[4] && r[1] >= 0;
-      if (polys.length) memo.push({ name: pol[r[0]][0], ruler: ruled ? pol[r[1]][0] : "", status: ruled ? r[4] : 0, cap: r[5] ? r[5].slice(0, 3) : null, soft: r[8] === 1, label: !!r[6], wiki: wikiOf(r[0]), polys, box: boxOf(polys) });
+      if (polys.length) memo.push({ name: pol[r[0]][0], ruler: ruled ? pol[r[1]][0] : "", status: ruled ? r[4] : 0, cap: r[5] ? r[5].slice(0, 3) : null, soft: r[8] === 1, people: r[9] ? 1 : 0, cs: csRow(i), label: !!r[6], wiki: wikiOf(r[0]), polys, box: boxOf(polys) });
     });
     return memo;
   };
@@ -5071,6 +5073,14 @@ const AFRICA = [[-5.95, 35.93], [-5.3, 35.97], [-2.0, 36.1], [2.0, 37.6], [8.5, 
   [16.0, -36.0], [10.0, -25.0], [4.0, -5.0], [4.0, 2.5], [0.0, 3.0], [-9.0, 3.0], [-14.0, 7.0], [-17.8, 11.0], [-18.2, 15.0], [-18.0, 20.5], [-17.6, 22.0], [-16.5, 23.5], [-15.2, 26.0], [-14.0, 27.0],
   [-13.35, 27.9], [-13.0, 28.6], [-12.5, 29.5], [-11.5, 31.5], [-10.5, 34.0], [-7.0, 35.6], [-5.95, 35.93]];
 const BERLIN_1885 = "Africa at the Berlin Conference";
+// Africa's own states and peoples, which go on after the Berlin Conference on the land no colony or state of CShapes holds (africa1885
+// for 1885, AFRICA_CARRY_TO from 1886): every span but a colony or a protectorate of another state, a claim, and a small territory,
+// and in 1885 a state CShapes draws itself (africa1885's csNames). From 1886 the land of a state that CShapes draws itself (`names`: CShapes' lineages) joins CShapes' spans of it, unless
+// CARRY_STATES names it: CShapes' Ottoman Empire holds only Tripolitania's coast, so the Empire's Fezzan and its desert, as the
+// sources draw them before 1885, go on beside it.
+const CARRY_STATES = new Set(["Ottoman Empire"]);
+const AFRICA_CARRY_TO = "1914-12-31", BERLIN_DAY = "1885-02-26", NO_NAMES = { has: () => false };
+const africaCarries = (s, names) => !s.claims && !s.small && !(s.ruler && (s.status === 1 || s.status === 2)) && (!names.has(s.name) || CARRY_STATES.has(s.name));
 const africa1885 = (list) => {
   const rows = prev1886();
   if (!rows) { console.log("africa 1885: no earlier build of 1886 to read, left out"); return list; }
@@ -5092,15 +5102,40 @@ const africa1885 = (list) => {
     }
     return { inside, outside, failed };
   };
-  const res = [];
-  let cut = 0, gone = 0, failed = 0, ended = 0;
+  const res = [], csNames = new Set(rows.filter((r) => r.cs).map((r) => r.name));
+  let cut = 0, gone = 0, failed = 0, ended = 0, kept = 0;
+  // The rows of 1886 inside the ring, cut first, so that the states and peoples of 1884 keep the land they leave blank (below).
+  const rowIn = [];
+  for (const r of rows) {
+    if (!boxHit(r.box, mbox)) continue;
+    const sp = split(r.polys);
+    failed += sp.failed;
+    if (sp.inside.length) rowIn.push({ r, inside: sp.inside, box: boxOf(sp.inside) });
+  }
   for (const s of list) {
     if (s.last < 1885 || !s.polys || !boxHit(s.box || boxOf(s.polys), mbox)) { res.push(s); continue; }
     const sp = split(s.polys);
     failed += sp.failed;
     if (!sp.inside.length) { res.push(s); continue; }
     if (s.first < 1885) res.push({ ...s, last: 1884 });
-    if (sp.outside.length) { res.push(withBox({ ...s, first: 1885, polys: sp.outside, geoHash: undefined })); cut++; } else gone++;
+    // Africa's own states and peoples (africaCarries) keep, for 1885, their land that no row of 1886 holds (Noah, 6 December 2026:
+    // "please do a review of all of africa from 1885 to 1910, ensuring that there is continuity and no overlapping as the transition to
+    // colonization completes"). Before, the whole of 1885 was drawn as 1886 is, so the Tuareg, Bornu, Wadai, Lunda, the Somali, the
+    // Oromo, Ottoman Libya's interior, and the rest went blank at the Berlin Conference, and stayed blank until a colony's shape reached
+    // them, some fifteen years on. Such a span goes on from the Conference's day (BERLIN_1885) with that land and its land outside.
+    let rest = [];
+    // Not a state CShapes draws itself (csNames: its rows of 1886 that are CShapes' own). A state with a row the builder carried keeps
+    // the rest too: from the second build on the rows of 1886 hold what the first carried, and a state left only that row lost the
+    // rest of its land of 1884 (Bornu's north, the Shona, Bangwato, Lunda: build 14).
+    if (africaCarries(s, csNames)) {
+      const ib = boxOf(sp.inside), left = subtract(sp.inside, rowIn.filter((x) => boxHit(x.box, ib)).map((x) => x.inside));
+      rest = keepRemnant(left, km2Of(sp.inside), 1, widthOf(sp.inside));
+    }
+    // The land kept goes on from the Conference's day as a span of its own (dayFrom): as a part of the state's span of 1885 it took
+    // the day of that state's own last change of 1885 (the Ottoman Empire's: Bulgaria and Eastern Rumelia, 18 September), and
+    // Libya went blank from February to September.
+    if (rest.length) { res.push(withBox({ ...s, first: 1885, polys: rest, geoHash: undefined, also: [...(s.also || []), BERLIN_1885], dayFrom: [1885, dayOf(BERLIN_DAY)] })); kept++; }
+    if (sp.outside.length) { res.push(withBox({ ...s, first: 1885, polys: sp.outside, geoHash: undefined })); cut++; } else if (!rest.length) gone++;
   }
   for (let i = 0; i < res.length; i++) {
     const s = res[i];
@@ -5109,15 +5144,11 @@ const africa1885 = (list) => {
     if (has([(b[0] + b[2]) / 2, (b[1] + b[3]) / 2])) { res[i] = { ...s, also: [BERLIN_1885] }; ended++; }
   }
   let added = 0;
-  for (const r of rows) {
-    if (!boxHit(r.box, mbox)) continue;
-    const sp = split(r.polys);
-    failed += sp.failed;
-    if (!sp.inside.length) continue;
-    res.push(withBox({ name: r.name, ruler: r.ruler, part: "", people: 0, b: r.soft ? 1 : 2, redrawn: !r.soft, status: r.status, first: 1885, last: 1885, polys: sp.inside, wiki: r.wiki, cap: r.cap, noLabel: !r.label, src: "seam", also: [BERLIN_1885] }));
+  for (const { r, inside } of rowIn) {
+    res.push(withBox({ name: r.name, ruler: r.ruler, part: "", people: r.people || 0, b: r.soft ? 1 : 2, redrawn: !r.soft, status: r.status, first: 1885, last: 1885, polys: inside, wiki: r.wiki, cap: r.cap, noLabel: !r.label, src: "seam", also: [BERLIN_1885] }));
     added++;
   }
-  console.log("africa 1885: " + added + " spans of 1885 from the rows of 1 January 1886 inside the ring, " + gone + " spans of 1885 replaced whole and " + cut + " cut to their land outside it, " + ended + " spans that end with 1884 dated with them" + (failed ? ", " + failed + " pieces that could not be cut and went whole to the side most of their points lie on" : ""));
+  console.log("africa 1885: " + added + " spans of 1885 from the rows of 1 January 1886 inside the ring, " + gone + " spans of 1885 replaced whole and " + cut + " cut to their land outside it (" + kept + " of them Africa's own, keeping their land the rows leave blank), " + ended + " spans that end with 1884 dated with them" + (failed ? ", " + failed + " pieces that could not be cut and went whole to the side most of their points lie on" : ""));
   return res;
 };
 // Eupen and Malmedy: the German Empire's land of 1885, in the table, inside CShapes' Belgium of 1886 (see the seam below). Taken
@@ -5339,6 +5370,10 @@ for (let n = 0; n < CHUNK_STARTS.length; n++) {
     if (s.last + 1 > e.z) { e.z = s.last + 1; e.l = s; }
   }
   const need = new Set([...ends.values()].flatMap((e) => [e.f, e.l]));
+  // And every span of 1885 in Africa that may go on from 1886 (Africa's own states and peoples, below): builds 11 and 12 let the
+  // peoples' shapes go here, and none of them went on.
+  const abox = boxOf([[AFRICA]]);
+  for (const s of dated) if (s.polys && s.first <= 1885 && s.last >= 1885 && africaCarries(s, { has: () => false }) && boxHit(s.box || boxOf(s.polys), abox)) need.add(s);
   for (const s of dated) if (!need.has(s)) s.polys = null;
   for (const ch of datedChunks) delete ch.spans;
 }
@@ -6133,6 +6168,37 @@ for (const r of csOccupy(csZones(csRedraw(csWithExtras(csRaw))))) {
   hbEdits.forEach((e) => { const k = e.base.name + " <- " + e.from + " " + e.y; added.set(k, Math.max(added.get(k) || 0, km2Of(e.polys))); });
   console.log("from 1886: " + backs + " spans backfilled from later CShapes shapes, " + backEdits.length + " pieces added to CShapes spans by them; " + hbFills.length + " spans filled from historical-basemaps, " + hbEdits.length + " pieces of it added to the states that hold most of their shape: " + [...added].sort((p, q) => q[1] - p[1]).slice(0, 25).map(([k, v]) => k + " " + Math.round(v / 1000) + "k km²").join("; "));
   list = reshape(list, hbEdits, false).concat(hbFills);
+  // Africa's own states and peoples of 1885 (africa1885 left them their land the rows of 1886 leave blank) go on from 1886 on the
+  // land that no CShapes shape and no fill above holds, each piece until a shape or a fill reaches it, and to AFRICA_CARRY_TO at the
+  // latest (Noah, 6 December 2026, the review of Africa from 1885 to 1910). A people stays a people (hatched; the rows of 1886 on
+  // carry the flag since then). The Ottoman Empire's pieces join CShapes' Ottoman spans.
+  {
+    const carryTo = Math.min(endDay, dayOf(AFRICA_CARRY_TO)), csLine = (n) => lineageNames(n).some((m) => csNames.has(m));
+    const names = { has: (n) => csLine(n) };
+    const carryEdits = [], carried = [];
+    for (const s of dated) {
+      // A span of 1885 from a row of 1886 (src "seam") goes on too: from the second build on, the carried spans' own rows of 1886
+      // come back that way (prev1886), and the land africa1885 left them is the rest.
+      if (s.first > 1885 || s.last < 1885 || !s.polys || !africaCarries(s, names)) continue;
+      const polys = s.polys.filter((q) => { const pt = innerPoint(q); return pt && ringHas(AFRICA, pt[0], pt[1]); });
+      if (!polys.length) continue;
+      const whole = km2Of(polys), box = boxOf(polys), width = widthOf(polys);
+      // Cut by the shapes themselves, not by the cells they touch: a small people's every cell meets a colony's, and the cells' rule
+      // (cellOpt's drop) could take a whole people away.
+      for (const r of cutOver(polys, box, 0, carryTo, list, cellOpt(polys, 0))) {
+        const kept = keepRemnant(r.polys, whole, 1, width);
+        if (!kept.length) continue;
+        if (csLine(s.name)) {
+          const kin = new Set(lineageNames(s.name)), homes = list.filter((x) => x.cs && kin.has(x.name) && x.first <= r.last && r.first <= x.last);
+          homes.forEach((x) => carryEdits.push({ base: x, first: Math.max(r.first, x.first), last: Math.min(r.last, x.last), polys: kept, add: true }));
+          if (homes.length) continue;
+        }
+        carried.push(withBox({ name: s.name, ruler: s.ruler || "", part: s.part || "", people: s.people ? 1 : 0, b: s.b, loose: !s.ruler && !s.people, status: s.ruler ? s.status : 0, first: r.first, last: r.last, polys: kept, wiki: s.wiki || s.name, src: s.src || "carry", ...(s.bsrc ? { bsrc: s.bsrc } : {}) }));
+      }
+    }
+    list = reshape(list, carryEdits, false).concat(carried);
+    console.log("from 1886: Africa's own states and peoples carried on land nothing else holds: " + carried.length + " spans (" + carried.filter((x) => x.people).length + " of peoples), " + carryEdits.length + " pieces added to CShapes' spans of the same state");
+  }
   {
     const axisPath = resolve(here, "control/ww2-axis.json");
     if (!existsSync(axisPath)) console.warn("WW2: no " + axisPath + " (run build-control.mjs first), so the wartime borders are left out");
@@ -6185,7 +6251,7 @@ for (const r of csOccupy(csZones(csRedraw(csWithExtras(csRaw))))) {
     // had settled: dotted, as before 1886, where the same sources' outlines are dotted. Only a span that ends before 1933 (LOOSE_TO:
     // the Kingdom of Hejaz and Nejd, the last such state, became Saudi Arabia in September 1932): the fills of later maps are
     // island states, or a state of today drawn for the few days between two of CShapes' dates.
-    csParts.push({ p: { gwcode: "x:" + x.name, status: claims ? "disputed" : owner ? STATUS_NAME[x.status] : "independent" }, name: x.name, owner, claims, b: x.loose && !owner && !claims && x.last < LOOSE_TO ? 1 : x.b, noLabel: !!x.noLabel || !!x.piece, piece: !!x.piece, wiki: x.wiki, keep: !!x.keep, start: x.first, end: x.last >= endDay ? -1 : x.last, geometry, srcCode: srcOf(x, false, true) });
+    csParts.push({ p: { gwcode: "x:" + x.name, status: claims ? "disputed" : owner ? STATUS_NAME[x.status] : "independent" }, name: x.name, owner, claims, people: x.people ? 1 : 0, b: x.loose && !owner && !claims && x.last < LOOSE_TO ? 1 : x.b, noLabel: !!x.noLabel || !!x.piece, piece: !!x.piece, wiki: x.wiki, keep: !!x.keep, start: x.first, end: x.last >= endDay ? -1 : x.last, geometry, srcCode: srcOf(x, false, true) });
   }
   console.log("from 1886: " + Math.round(process.memoryUsage().heapUsed / 1e6) + " MB heap, " + fills.length + " spans filled from Cliopatria (" + twins + " of them under the CShapes name of the same state, from CLIO_TWIN), " + list.filter((x) => x.small).length + " small territories");
 }
@@ -6235,7 +6301,8 @@ const csRows = csParts.map((r, i) => {
     const pick = capPicker(r.wiki || csWiki(r.name, y0), polysOf(r.geometry)), c = pick && pick(y0);
     if (c) { cap = capitalOf(CAP_NAME[c[0]] || c[0], c[1], c[2]); csCapsAdded++; }
   }
-  return [id, owner ? catId(owner) : -1, r.start, r.end, CS_STATUS[r.p.status] ?? 0, cap, label, String(r.p.gwcode), r.claims ? r.claims.map(catId) : null, r.b !== undefined && r.b <= 1 ? 1 : 0];
+  if (r.people) entry.kind = kindOf(r.name);
+  return [id, owner ? catId(owner) : -1, r.start, r.end, CS_STATUS[r.p.status] ?? 0, cap, label, String(r.p.gwcode), r.claims ? r.claims.map(catId) : null, r.b !== undefined && r.b <= 1 ? 1 : 0, r.people ? kindOf(r.name) : 0];
 });
 console.log("capitals from 1886: " + csCapsAdded + " shapes CShapes gives no capital took one from Wikidata or Wikipedia");
 csHi.objects.p.geometries.forEach((g) => { delete g.properties; });
@@ -6694,7 +6761,7 @@ const entries = catalogue.map((e, id) => {
   if (years) row.push(years);
   return row;
 });
-writeFileSync(resolve(out, "modern.json"), JSON.stringify({ from: CS_FROM, to: CS_TO, rows: csRows.map((r) => (r[9] ? r.slice(0, 7).concat([r[8] || 0, 1]) : r[8] ? r.slice(0, 7).concat([r[8]]) : r.slice(0, 7))), src: csParts.map((r) => r.srcCode ?? srcOf(r.p && !String(r.p.gwcode).startsWith("x:") ? { cs: r, name: r.name, first: r.start, last: r.end } : { ...r, first: r.start, last: r.end }, false, true)), lo: csLo }));
+writeFileSync(resolve(out, "modern.json"), JSON.stringify({ from: CS_FROM, to: CS_TO, rows: csRows.map((r) => (r[10] ? r.slice(0, 7).concat([r[8] || 0, r[9] ? 1 : 0, r[10]]) : r[9] ? r.slice(0, 7).concat([r[8] || 0, 1]) : r[8] ? r.slice(0, 7).concat([r[8]]) : r.slice(0, 7))), src: csParts.map((r) => r.srcCode ?? srcOf(r.p && !String(r.p.gwcode).startsWith("x:") ? { cs: r, name: r.name, first: r.start, last: r.end } : { ...r, first: r.start, last: r.end }, false, true)), lo: csLo }));
 writeFileSync(resolve(out, "modern-hi.json"), JSON.stringify({ hi: csHi }));
 // The treaty borders before 1886 and the unsettled ones after, by polity number (see FIRM and VAGUE).
 const pairIds = (names, what) => names.map((n) => { const i = idOf.get(n); if (i === undefined) console.warn(what + ": no polity named " + n); return i; }).filter((i) => i !== undefined);
