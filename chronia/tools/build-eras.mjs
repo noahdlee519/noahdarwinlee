@@ -3,8 +3,8 @@ import { readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync, copyFi
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
-import { adoptLand, adoptIslands } from "./adopt-land.mjs";
-import { cutFringe } from "./dispute-fringe.mjs";
+import { adoptLand, adoptIslands, regionAt } from "./adopt-land.mjs";
+import { cutFringe, shareFringe } from "./dispute-fringe.mjs";
 import { dateChanges, DAYS_FROM } from "./dated-days.mjs";
 import { applyWW2 } from "./ww2-borders.mjs";
 import { buildColonies, NATIVE_KEEP, BRITISH_AMERICA, COLONIES_TO } from "./na-colonies.mjs";
@@ -2469,6 +2469,12 @@ const DISPUTES = [
   { name: "Transnistria", units: ["Transnistria"], periods: [["1992-07-21", CS_TO, "", ["Transnistria", "Moldova"]]] },
   { name: "Kosovo", units: ["Kosovo"], periods: [["2008-02-17", CS_TO, "Kosovo", ["Kosovo", "Serbia"]]] }
 ];
+// A Natural Earth unit that DISPUTES draws whole as a disputed region (`ne.units`: Kherson, as Kherson Oblast), by its
+// state's code and its name. Not a region that is only the part of its units a state gained (`ne.gained`: the Sinai's
+// governorates on the canal reach its west bank, which Israel never held).
+const REGION_OF = new Map(DISPUTES.flatMap((d) => (d.ne && !d.ne.gained ? d.ne.units.map((u) => [d.ne.adm0 + "|" + u, d.name]) : [])));
+const regionOfUnit = (f) => REGION_OF.get(f.properties.adm0_a3 + "|" + f.properties.name) || null;
+const regionUnits = neAll.filter(regionOfUnit).flatMap((f) => polysOf(f.geometry).map((poly) => ({ name: f.properties.admin, region: regionOfUnit(f), polys: [poly], box: boxOf([poly]) })));
 const disputedPath = resolve(dirname(nePath), "ne_10m_admin_0_disputed_areas.geojson");
 const disputedUnits = existsSync(disputedPath) ? JSON.parse(readFileSync(disputedPath, "utf8")).features : null;
 if (!disputedUnits) console.warn("Natural Earth's disputed areas not found beside the states and provinces, so DISPUTES is not applied: " + disputedPath);
@@ -2534,15 +2540,19 @@ function addDisputes(list) {
       const fringe = [];
       list = carve(list, sm, fringe, d.ne && d.ne.within ? 0 : undefined);
       list.push(sm);
-      for (const f of fringe) {
-        const piece = { ...sm, piece: true, keep: false, first: f.first, last: f.last, polys: f.polys };
+      // A piece in a unit drawn as another region goes to that region for the days it is on the map (shareFringe): the north
+      // of the Arabat Spit, which CShapes draws with the Crimea, is Kherson Oblast's from 30 September 2022.
+      const others = list.filter((x) => x.claims && !x.piece && x.name !== d.name && x.src === "dispute"), given = new Map();
+      for (const f of fringe) for (const part of shareFringe(f, (q) => { const r = regionAt(q, regionUnits); return r === d.name ? null : r; }, others)) {
+        const piece = { ...(part.to || sm), piece: true, keep: false, first: part.first, last: part.last, polys: part.polys };
         delete piece.small;
         list.push(withBox(piece));
+        if (part.to) given.set(part.to.name, Math.max(given.get(part.to.name) || 0, km2Of(part.polys)));
       }
       if (fringe.length) {
         const by = new Map();
         for (const f of fringe) by.set(f.from, Math.max(by.get(f.from) || 0, km2Of(f.polys)));
-        console.log("DISPUTES " + d.name + " from " + from + ": " + [...by].map(([n, a]) => Math.round(a) + " km² cut off from " + n).join(", ") + " go to it");
+        console.log("DISPUTES " + d.name + " from " + from + ": " + [...by].map(([n, a]) => Math.round(a) + " km² cut off from " + n).join(", ") + " go to it" + (given.size ? ", but for " + [...given].map(([n, a]) => Math.round(a) + " km² in " + n + "'s unit, which go to " + n + " while it is on the map").join(", ") : ""));
       }
     }
   }
@@ -5961,11 +5971,8 @@ for (const r of csOccupy(csZones(csRedraw(csWithExtras(csRaw))))) {
     const geom = detail ? client.merge({ ...prov, arcs: detail.arcs, transform: detail.transform }, prov.objects.provinces.geometries) : client.merge(prov, prov.objects.provinces.geometries);
     const land = geom.coordinates.filter((poly) => d3.geoArea({ type: "Polygon", coordinates: poly }) * R_KM * R_KM > 4);
     const units = [];
-    // A unit that DISPUTES draws whole as a disputed region (`ne.units`: Kherson, as Kherson Oblast) gives its pieces to the
-    // region. Not a region that is only the part of its units a state gained (`ne.gained`: the Sinai's governorates on the
-    // canal reach its west bank, which Israel never held).
-    const regionOf = new Map(DISPUTES.flatMap((d) => (d.ne && !d.ne.gained ? d.ne.units.map((u) => [d.ne.adm0 + "|" + u, d.name]) : [])));
-    for (const f of neAll) for (const poly of polysOf(f.geometry)) units.push({ name: f.properties.admin, region: regionOf.get(f.properties.adm0_a3 + "|" + f.properties.name) || null, polys: [poly], box: boxOf([poly]) });
+    // A unit drawn whole as a disputed region (REGION_OF) gives its pieces to the region.
+    for (const f of neAll) for (const poly of polysOf(f.geometry)) units.push({ name: f.properties.admin, region: regionOfUnit(f), polys: [poly], box: boxOf([poly]) });
     const same = (unit, name) => lineageNames(NE_ADMIN[unit] || unit).includes(name);
     const { edits } = adoptLand({ list, land, clip, endDay, units, same });
     // Land the geography adds for some years only (DATED_LAND): given, for each stretch of those years, to the span that

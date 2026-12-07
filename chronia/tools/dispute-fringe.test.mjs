@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
-import { cutFringe, FRINGE } from "./dispute-fringe.mjs";
+import { cutFringe, shareFringe, FRINGE } from "./dispute-fringe.mjs";
 import { adoptLand } from "./adopt-land.mjs";
 
 // polygon-clipping is the builder's own clipper, and is not in the repository: NODE_MODULES names the folder it is
@@ -87,6 +87,34 @@ test("when the overlap cannot be found, the body is still cut and nothing goes o
   const { rest, fringe } = cutFringe([rect(0, 0, 50, 30)], [rect(1, 1, 48, 28)], { ...ops(), intersect: () => null });
   assert.equal(fringe.length, 0);
   assert.ok(near(km2(rest), 50 * 30 - 48 * 28));
+});
+
+// A piece of the fringe that lies in a province drawn as another disputed region (shareFringe).
+// CShapes draws the whole Arabat Spit with the Crimea from 2014; its north is Kherson Oblast's.
+const kherson = { name: "Kherson Oblast", first: 50, last: 100 };
+const north = [[[1, 1], [2, 1], [2, 2], [1, 1]]], south = [[[5, 5], [6, 5], [6, 6], [5, 5]]];
+const inKherson = (q) => (q === north ? "Kherson Oblast" : null);
+
+test("a piece in a province drawn as another region goes to that region from the day it begins, and to the cutting region until then", () => {
+  const parts = shareFringe({ first: 20, last: 100, polys: [north, south] }, inKherson, [kherson]);
+  assert.deepEqual(parts, [
+    { to: kherson, first: 50, last: 100, polys: [north] },
+    { to: null, first: 20, last: 49, polys: [north] },
+    { to: null, first: 20, last: 100, polys: [south] },
+  ]);
+});
+
+test("a region that ends first gives the piece back, and one that never meets the fringe's days gets nothing", () => {
+  const early = { name: "Kherson Oblast", first: 30, last: 40 }, late = { name: "Kherson Oblast", first: 200, last: 300 };
+  assert.deepEqual(shareFringe({ first: 20, last: 100, polys: [north] }, inKherson, [early, late]), [
+    { to: early, first: 30, last: 40, polys: [north] },
+    { to: null, first: 20, last: 29, polys: [north] },
+    { to: null, first: 41, last: 100, polys: [north] },
+  ]);
+});
+
+test("with no province drawn as a region, the fringe goes whole to the cutting region", () => {
+  assert.deepEqual(shareFringe({ first: 20, last: 100, polys: [north, south] }, () => null, [kherson]), [{ to: null, first: 20, last: 100, polys: [north, south] }]);
 });
 
 // Land no span covers, beside a disputed region drawn on Natural Earth's provinces (adopt-land.mjs).

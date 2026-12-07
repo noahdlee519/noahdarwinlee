@@ -60,3 +60,26 @@ export function cutFringe(polys, region, { intersect, subtract }, maxKm2 = FRING
   }
   return { rest, fringe, dropped };
 }
+
+// shareFringe(f, regionAt, regions) says where the pieces of one span's fringe go: f is { first, last, polys } (the
+// days of the span they were cut from), regionAt(polygon) names the disputed region drawn on the Natural Earth unit the
+// piece lies in, if there is one, and regions are the spans of such regions ({ name, first, last }). A piece in such a
+// unit goes to that region for the days it is on the map, and to the cutting region for the rest; every other piece
+// goes to the cutting region. CShapes draws the whole Arabat Spit with the Crimea from 2014, but its north, to beyond
+// Strilkove, is Kherson Oblast's (Henichesk Raion), so that part of the Crimea's fringe (224 km²) is Kherson Oblast's
+// from 30 September 2022. Returns [{ to, first, last, polys }], `to` a span of regions, or null for the cutting region.
+export function shareFringe(f, regionAt, regions) {
+  const groups = new Map();
+  for (const q of f.polys) { const k = regionAt(q) || ""; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(q); }
+  const out = [];
+  for (const [name, polys] of [...groups].sort((a, b) => (a[0] === "") - (b[0] === ""))) {
+    let rest = [[f.first, f.last]];
+    if (name) for (const o of regions.filter((r) => r.name === name && r.last >= f.first && r.first <= f.last).sort((a, b) => a.first - b.first)) {
+      const a = Math.max(o.first, f.first), b = Math.min(o.last, f.last);
+      out.push({ to: o, first: a, last: b, polys });
+      rest = rest.flatMap(([s, e]) => (b < s || a > e ? [[s, e]] : [[s, a - 1], [b + 1, e]].filter(([x, y]) => x <= y)));
+    }
+    for (const [s, e] of rest) out.push({ to: null, first: s, last: e, polys });
+  }
+  return out;
+}

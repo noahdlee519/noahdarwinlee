@@ -145,6 +145,8 @@ function unitObjAt(pt, units, nearKm) {
   }
   return Math.sqrt(bd) * KM <= nearKm ? best : null;
 }
+// The disputed region drawn on the unit a polygon lies in (a point inside it, in one of `units`), or null.
+export const regionAt = (poly, units) => { const u = unitObjAt(middle(poly), units, 0); return (u && u.region) || null; };
 const unitAt = (pt, units, nearKm) => { const u = unitObjAt(pt, units, nearKm); return u ? u.name : null; };
 const middle = (poly) => {
   const ring = poly[0], c = [ring.reduce((t, v) => t + v[0], 0) / ring.length, ring.reduce((t, v) => t + v[1], 0) / ring.length];
