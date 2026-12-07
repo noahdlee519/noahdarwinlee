@@ -2,7 +2,7 @@
 // A disputed region is cut out of the state CShapes draws it in, on Natural Earth's outline of it, and the two outlines
 // never quite agree, so the cut used to leave bits of the state along the region's coast: 41 pieces of Russia round
 // Crimea, and Henichesk, Dzharylhach, and the Tendra Spit as Ukraine off Kherson Oblast (Noah, 6 December 2026).
-// This reads the built data: no piece under 300 km² of a state that claims or holds a disputed region may lie against
+// This reads the built data: eleven points round the two regions are held by whom they should be, and no piece under 300 km² of a state that claims or holds a disputed region may lie against
 // the region (within 1 km) and apart from that state's larger land (more than 2 km from any piece of 300 km² or more).
 //
 //   node tools/chronia-dispute-coast-check.mjs [data folder]
@@ -51,6 +51,24 @@ const distance = (ring, others, kx) => {
   return best * KM;
 };
 
+// Who holds these points today: the land no span covered beside Kherson Oblast and Crimea, which went to the state nearest
+// it before the region counted (chronia/tools/adopt-land.mjs), the ring of Russia round Crimea, and the north of the Arabat
+// Spit, which CShapes draws with Crimea and is Kherson Oblast's.
+const HOLDERS = [
+  ["Henichesk", 34.8, 46.17, "Kherson Oblast"], ["Strilkove, on the north of the Arabat Spit", 34.885, 45.895, "Kherson Oblast"], ["the south of the Arabat Spit", 35.05, 45.6, "Crimea"], ["Dzharylhach", 32.92, 46.04, "Kherson Oblast"], ["the Tendra Spit", 31.522, 46.325, "Kherson Oblast"],
+  ["the west of the Kinburn Peninsula", 31.73, 46.52, "Ukraine"], ["the coast at Yalta", 34.16, 44.5, "Crimea"], ["Kerch", 36.45, 45.35, "Crimea"],
+  ["Sevastopol", 33.55, 44.6, "Crimea"], ["Cape Tarkhankut", 32.6, 45.4, "Crimea"], ["the Taman Peninsula", 36.9, 45.25, "Russia"],
+];
+const inRing = (x, y, ring) => { let c = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const a = ring[i], q = ring[j]; if ((a[1] > y) !== (q[1] > y) && x < ((q[0] - a[0]) * (y - a[1])) / (q[1] - a[1]) + a[0]) c = !c; } return c; };
+const holderAt = (x, y) => {
+  const out = new Set();
+  m.rows.forEach((r, i) => { if (!live(r) || !hg[i] || !hg[i].type) return; const g = topojson.feature(ht, hg[i]).geometry; for (const pc of g.type === "Polygon" ? [g.coordinates] : g.coordinates) if (inRing(x, y, pc[0]) && !pc.slice(1).some((h) => inRing(x, y, h))) out.add(nameOf(r[0])); });
+  return [...out].join(" and ") || "no one";
+};
+let wrong = 0;
+for (const [what, x, y, want] of HOLDERS) { const got = holderAt(x, y); if (got !== want) { wrong++; console.log("not ok - " + what + " (" + x + ", " + y + ") is held by " + got + ", not " + want); } }
+if (!wrong) console.log("ok - " + HOLDERS.length + " points round Kherson Oblast and Crimea are held by the region or state they belong to");
+
 const regions = new Map();
 m.rows.forEach((r, i) => { if (r[4] === 6 && live(r)) { if (!regions.has(r[0])) regions.set(r[0], { id: r[0], states: new Set([...(r[7] || []), ...(r[1] >= 0 ? [r[1]] : [])]), polys: [] }); regions.get(r[0]).polys.push(...polysOf(i)); } });
 const stateRows = new Map();
@@ -84,4 +102,4 @@ for (const b of bad) { const k = b.state + " against " + b.region; if (!by.has(k
 for (const [k, v] of by) console.log("not ok - " + v.n + " pieces of " + k + " (" + Math.round(v.km2) + " km²), the largest " + v.top.km2.toFixed(1) + " km² at " + v.top.at.map((x) => x.toFixed(2)).join(", ") + (isFinite(v.top.toOwn) ? ", " + v.top.toOwn.toFixed(1) + " km from the state's larger land" : ", with none of the state's larger land near"));
 if (!bad.length) console.log("ok - no sliver of a claimant along the shore of any of today's " + regions.size + " disputed regions (" + looked + " small pieces looked at, " + own + " of " + OWN.length + " known pieces of a state's own land found)");
 if (!bad.length && own !== OWN.length) { console.log("not ok - " + (OWN.length - own) + " of the pieces listed as a state's own land are no longer there: " + OWN.map((o) => o.what).join("; ")); process.exit(1); }
-process.exit(bad.length ? 1 : 0);
+process.exit(bad.length || wrong ? 1 : 0);
