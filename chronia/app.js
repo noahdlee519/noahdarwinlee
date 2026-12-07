@@ -2073,22 +2073,41 @@
     // filled in stripes apart from the states' colours: left out of this until 6 December 2026, the line tinted Kherson
     // Oblast twice along its coast, in blobs with round ends, and Crimea's ran on into Kherson). Disputed land has no
     // such strip of its own, so it gets no line.
+    var needUnheld = function () {
+      if (unheld) return;
+      unheld = new Path2D();
+      unheld.rect(-10, -10, W + 20, H + 20);
+      for (c = 0; c < nColors(); c++) if (groupPaths[c]) unheld.addPath(groupPaths[c]);
+      unheld.addPath(peoplePath); unheld.addPath(unnamedPath);
+      L.disputes.forEach(function (d) { traceAll(unheld, d.feats); });
+    };
     var tint = function (id, color, grp, striped) {
       if (bleed > 0.6 && !striped) {
-        if (!unheld) {
-          unheld = new Path2D();
-          unheld.rect(-10, -10, W + 20, H + 20);
-          for (c = 0; c < nColors(); c++) if (groupPaths[c]) unheld.addPath(groupPaths[c]);
-          unheld.addPath(peoplePath); unheld.addPath(unnamedPath);
-          L.disputes.forEach(function (d) { traceAll(unheld, d.feats); });
-        }
+        needUnheld();
         ctx.save();
         ctx.clip(unheld, "evenodd");
         ctx.beginPath(); traceArcs(ctx, coastOf(L, id));
-        ctx.lineWidth = bleed; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.strokeStyle = color; ctx.stroke();
+        ctx.lineWidth = bleed; ctx.lineCap = "butt"; ctx.lineJoin = "round"; ctx.strokeStyle = color; ctx.stroke();
         ctx.restore();
       }
       ctx.beginPath(); tracePolity(snap, L, id, grp); ctx.fillStyle = color; ctx.fill();
+    };
+    // The same land, solid on a layer, for the line round the selected state (drawSelected): its shape and that strip,
+    // within the land of the date.
+    var paintOwn = function (g, id, grp, striped) {
+      g.fillStyle = "#000"; g.strokeStyle = "#000";
+      if (bleed > 0.6 && !striped) {
+        needUnheld();
+        g.save();
+        g.clip(unheld, "evenodd");
+        g.beginPath(); traceArcs(g, coastOf(L, id));
+        g.lineWidth = bleed; g.lineCap = "butt"; g.stroke();
+        g.restore();
+      }
+      g.beginPath();
+      for (var i = 0; i < snap.polys.length; i++) { var p = snap.polys[i]; if (p && (p.id === id || grp && p.member === id)) traceAll(g, L.feats[i]); }
+      g.fill();
+      g.globalCompositeOperation = "destination-in"; g.fill(landPath); g.globalCompositeOperation = "source-over";
     };
     if (hp && hp !== sp) tint(hp.id, pal.hover, false, !!hp.claims);
     if (sp) tint(sp.id, "rgba(140,42,26,0.12)", sp.group, !!sp.claims);
@@ -2128,7 +2147,11 @@
     ctx.setLineDash([0.1, dot * 2.1]); ctx.lineWidth = dot; ctx.stroke();
     ctx.setLineDash([]);
     ctx.restore();
-    if (sp) drawSelected(snap, L, sp.id, sp.group);
+    if (sp) {
+      var selBounds = [];
+      for (var si = 0; si < snap.polys.length; si++) { var sq = snap.polys[si]; if (sq && (sq.id === sp.id || sp.group && sq.member === sp.id)) selBounds.push(shapeBounds(L, si)); }
+      drawSelected(function (g) { paintOwn(g, sp.id, sp.group, !!sp.claims); }, screenBox(selBounds, bleed / 2 + 8), [sp.id, sp.group ? 1 : 0, snap.n, key].join("|"));
+    }
     if (lapse) drawLapseWash(snap, L, landPath);
     if (flat) ctx.restore();
 
@@ -2196,7 +2219,10 @@
       walk(g.arcs);
     });
     var coastal = [];
-    if (own.length) splitCoast(topojson.feature(L.topo, { type: "MultiLineString", arcs: own }).geometry.coordinates, coastal, []);
+    // The arcs are joined end to end into runs (topojson.mesh), so that a run can be stroked with square ends: where a
+    // state's coast ends at a land border, its strip then ends there too, and does not round the corner onto its
+    // neighbour's coast.
+    if (own.length) splitCoast(topojson.mesh(L.topo, { type: "MultiLineString", arcs: own }).coordinates, coastal, []);
     hit = coastal.map(prepareArc);
     L.coastOf.set(id, hit);
     return hit;
@@ -2204,19 +2230,77 @@
   // The selected state is ruled along its outside edge only, just beyond its border, so the seams between its pieces
   // (where its borders are exact and where they are approximate, or where a stretch of it ends sooner) do not cut it into
   // regions of their own.
-  function drawSelected(snap, L, id, grp) {
-    var shape = new Path2D();
-    for (var i = 0; i < snap.polys.length; i++) { var p = snap.polys[i]; if (p && (p.id === id || grp && p.member === id)) traceAll(shape, L.feats[i]); }
-    var outside = new Path2D();
-    outside.rect(-10, -10, W + 20, H + 20);
-    outside.addPath(shape);
+  // The edge is that of its land as the map draws it (since 7 December 2026): until then the line was ruled along the
+  // state's shape, which is drawn on today's land and to its sources' coarser coasts, so in AD 928, when the Fens are
+  // sea, England's line ran straight across them from Lincolnshire to Norfolk and left their shore unlined, and it cut
+  // across estuaries everywhere (Noah, 7 December 2026). paintOwn paints that land solid on a layer (the state's shape
+  // and the strip where its colour runs on to the coast, within the land of the date, as its tint is); the line is the
+  // layer spread by the line's width, less the layer itself.
+  var ownCanvas = canOff ? new OffscreenCanvas(1, 1) : document.createElement("canvas"), ringCanvas = canOff ? new OffscreenCanvas(1, 1) : document.createElement("canvas");
+  var SELECT_LINE = 1.8, SELECT_TURNS = 8;
+  // The part of the screen that shapes with these bounds ([[west, south], [east, north]], as d3.geoBounds gives them) can
+  // reach, with a margin, as [x, y, width, height] in whole pixels: from points across each box, since a box's edges
+  // curve on the globe. The whole screen when a box crosses the antimeridian, is wider than a third of the world, or has
+  // a point out of sight, where its edge on the screen is the globe's.
+  // The bounds of one shape of a drawing level, worked out when first asked for (only the detailed level has them all,
+  // for finding the state at a point).
+  function shapeBounds(L, i) {
+    if (L.bounds) return L.bounds[i];
+    if (!L.boundsMemo) L.boundsMemo = [];
+    return L.boundsMemo[i] || (L.boundsMemo[i] = d3.geoBounds(L.geo[i]));
+  }
+  function screenBox(bounds, margin) {
+    var x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity, N = 8;
+    for (var k = 0; k < bounds.length; k++) {
+      var b = bounds[k];
+      if (!b || b[0][0] > b[1][0] || b[1][0] - b[0][0] > 120) return [0, 0, W, H];
+      for (var i = 0; i <= N; i++) for (var j = 0; j <= N; j++) {
+        var q = projectLL(b[0][0] + (b[1][0] - b[0][0]) * i / N, b[0][1] + (b[1][1] - b[0][1]) * j / N);
+        if (!q || !(q[2] > 0)) return [0, 0, W, H];
+        if (q[0] < x0) x0 = q[0]; if (q[0] > x1) x1 = q[0]; if (q[1] < y0) y0 = q[1]; if (q[1] > y1) y1 = q[1];
+      }
+    }
+    if (!(x1 >= x0)) return [0, 0, W, H];
+    // (A box's edge bows out between two points by a fraction of their spacing.)
+    var m = margin + 0.1 * Math.max(x1 - x0, y1 - y0);
+    x0 = Math.max(0, Math.floor(x0 - m)); y0 = Math.max(0, Math.floor(y0 - m)); x1 = Math.min(W, Math.ceil(x1 + m)); y1 = Math.min(H, Math.ceil(y1 + m));
+    return x1 > x0 && y1 > y0 ? [x0, y0, x1 - x0, y1 - y0] : [0, 0, 0, 0];
+  }
+  // A layer over one part of the screen, cleared, drawn to in the screen's own coordinates.
+  function partLayer(cv, box, res) {
+    var w = Math.max(1, Math.round(box[2] * res)), h = Math.max(1, Math.round(box[3] * res));
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    var c = cv.getContext("2d");
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.globalCompositeOperation = "source-over"; c.globalAlpha = 1;
+    c.clearRect(0, 0, w, h);
+    c.setTransform(res, 0, 0, res, -box[0] * res, -box[1] * res);
+    c.lineJoin = "round"; c.lineCap = "round";
+    return c;
+  }
+  var ringKey = "";
+  function drawSelected(paintOwn, box, id) {
+    if (!box[2] || !box[3]) return;
+    // Coarser while the map moves, as the coast's band is: the layers are painted anew every frame of a drag.
+    var res = moving ? Math.max(1, dpr * 0.5) : dpr;
+    // The line is kept while the state, the date's shapes, and the view are the same: the map is drawn again whenever
+    // the pointer passes from one state to another, and the line is the same then.
+    var rkey = [id, flat ? 1 : 0, view.lon, view.lat, view.zoom, view.roll, W, H, layoutEpoch, res, landTag, box.join(), pal.select].join();
+    if (rkey !== ringKey) {
+      paintOwn(partLayer(ownCanvas, box, res));
+      var r = partLayer(ringCanvas, box, res), w = SELECT_LINE * res;
+      r.setTransform(1, 0, 0, 1, 0, 0);
+      for (var a = 0; a < SELECT_TURNS; a++) r.drawImage(ownCanvas, Math.cos(a * TAU / SELECT_TURNS) * w, Math.sin(a * TAU / SELECT_TURNS) * w);
+      r.globalCompositeOperation = "destination-out"; r.drawImage(ownCanvas, 0, 0);
+      r.globalCompositeOperation = "source-in"; r.fillStyle = pal.select; r.fillRect(0, 0, ringCanvas.width, ringCanvas.height);
+      r.globalCompositeOperation = "source-over";
+      ringKey = rkey;
+    }
     ctx.save();
     ctx.beginPath();
     if (flat) traceOutline(ctx); else traceDisc(ctx, B.r);
     ctx.clip();
-    ctx.clip(outside, "evenodd");
-    ctx.strokeStyle = pal.select; ctx.lineWidth = 3.6; ctx.lineJoin = "round";
-    ctx.stroke(shape);
+    ctx.drawImage(ringCanvas, box[0], box[1], box[2], box[3]);
     ctx.restore();
   }
   function tracePolity(snap, L, id, grp) {
