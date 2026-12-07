@@ -484,13 +484,46 @@
     if (i < 0) return "";
     try { return decodeURIComponent(h.slice(i + 1)); } catch (e) { return ""; }
   }
+  // Goes to a place in the lists and stays on it while the letter blocks around it are laid out. A block out of sight
+  // is taken to be 400 px tall until it is first drawn (content-visibility in index.css), so a jump lands by those
+  // guesses and the place moves as the blocks near it are drawn: the jump is made at once, not smoothly (a smooth one
+  // draws every block it passes, and the place moves under it), and made again each frame until the place is still,
+  // for at most a second and a half, or until the reader scrolls.
+  var landing = 0;
+  function land(el) {
+    var sc = root === document ? null : root, n = 0, still = 0, mine = ++landing;
+    var pos = function () { return sc ? sc.scrollTop : window.scrollY; };
+    var stop = function () { landing++; };
+    var go = function () {
+      if (mine !== landing || !el.isConnected) return;
+      var was = pos();
+      el.scrollIntoView({ block: "start", behavior: "instant" });
+      still = Math.abs(pos() - was) < 1 ? still + 1 : 0;
+      if (still >= 6) return done();
+      if (++n < 90) requestAnimationFrame(go); else done();
+    };
+    var done = function () { ["wheel", "touchstart", "keydown"].forEach(function (t) { window.removeEventListener(t, stop, true); }); };
+    ["wheel", "touchstart", "keydown"].forEach(function (t) { window.addEventListener(t, stop, { capture: true, passive: true }); });
+    go();
+  }
+  Array.prototype.forEach.call(root.querySelectorAll(".ix-groups, .ix-letters"), function (nav) {
+    nav.addEventListener("click", function (e) {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      var a = e.target.closest ? e.target.closest("a[href]") : null, to = a ? byId(hashOf(a)) : null;
+      if (!to) return;
+      e.preventDefault();
+      land(to);
+      setHash(to.id);
+    });
+  });
+
   // Goes to an entry and opens it (from a reference's link, or the page's own address).
   function lead(li, focus) {
     var a = entryLink(li);
     if (!a) return false;
     if (li.hidden) clearFind();
     show(a, true);
-    li.scrollIntoView({ block: "start" });
+    land(li);
     if (focus) try { a.focus({ preventScroll: true }); } catch (e) {}
     return true;
   }
@@ -543,4 +576,5 @@
   try { at = decodeURIComponent(location.hash.slice(1)); } catch (e) {}
   var first = at ? byId(at) : null;
   if (first && entryLink(first)) show(entryLink(first), true);
+  if (first) land(first);
 })();

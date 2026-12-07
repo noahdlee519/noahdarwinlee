@@ -100,10 +100,12 @@ const LAST = [
   ["Jamestown", -76.78, 37.21, 1750], ["St. Mary's City", -76.43, 38.19, 1720], ["Henricus", -77.37, 37.4, 1622],
   ["Port-Royal", -65.6, 44.71, 1613], ["Louisbourg", -59.99, 45.92, 1760], ["Los Adaes", -93.33, 31.69, 1773],
  ["Hochelaga", -73.58, 45.51, 1580], ["Stadacona", -71.21, 46.81, 1580],
-  ["Werowocomoco", -76.65, 37.3, 1609], ["Pecos", -105.69, 35.55, 1838], ["Hawikuh", -108.97, 34.99, 1680]
+  ["Werowocomoco", -76.65, 37.3, 1609], ["Pecos", -105.69, 35.55, 1838], ["Hawikuh", -108.97, 34.99, 1680],
+  // Since 7 December 2026 these leave the map once they had faded (tools/chronia-faded-towns-check.mjs holds the reasons and the others).
+  ["Williamsburg", -76.7, 37.27, 1810], ["St. Augustine", -81.31, 29.89, 1865], ["Annapolis Royal", -65.52, 44.74, 1790]
 ];
 for (const l of LAST) last(...l);
-for (const g of [["St. Augustine", -81.31, 29.89], ["Santa Fe", -105.94, 35.69], ["Williamsburg", -76.7, 37.27], ["Savannah", -81.1, 32.08], ["Plymouth", -70.67, 41.96], ["Annapolis Royal", -65.52, 44.74]]) goes(...g);
+for (const g of [["Santa Fe", -105.94, 35.69], ["Savannah", -81.1, 32.08], ["Plymouth", -70.67, 41.96]]) goes(...g);
 
 // Names by date.
 const CALLED = [
@@ -117,7 +119,7 @@ const CALLED = [
   ["Williamsburg", -76.7, 37.27, 1650, "Middle Plantation"], ["Williamsburg", -76.7, 37.27, 1750, "Williamsburg"],
   ["Cambridge", -71.12, 42.38, 1635, "Newtowne"], ["Cambridge", -71.12, 42.38, 1700, "Cambridge"],
   ["Annapolis Royal", -65.52, 44.74, 1700, "Port-Royal"], ["Annapolis Royal", -65.52, 44.74, 1720, "Annapolis Royal"],
-  ["Placentia", -53.97, 47.24, 1700, "Plaisance"], ["Placentia", -53.97, 47.24, 1750, "Placentia"],
+  ["Placentia", -53.97, 47.24, 1700, "Plaisance"], ["Placentia", -53.97, 47.24, 1740, "Placentia"],
   ["Juárez", -106.46, 31.72, 1850, "El Paso del Norte"], ["Portland", -70.26, 43.66, 1700, "Falmouth"], ["Portland", -70.26, 43.66, 1800, "Portland"],
   ["Kingston", -73.99, 41.93, 1655, "Esopus"], ["Kingston", -73.99, 41.93, 1700, "Kingston"],
   ["Wilmington", -75.54, 39.74, 1640, "Fort Christina"], ["Wilmington", -75.54, 39.74, 1750, "Wilmington"],

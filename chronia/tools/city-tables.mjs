@@ -98,8 +98,33 @@ export const CITY_UNTIL = {
   "Namazga-Tepe": -1000, "Akkad": -2000, "Assur": -614, "Carchemish": -605, "Yin": -1046, "Bo": -1300,
   // Towns of colonial North America that are still there (no last year). A town that CITY_ADD gives and no census or other source follows
   // is taken for one that ended a century after its last figure, so these say that they did not.
-  "Acoma": null, "Onondaga": null, "Annapolis Royal": null, "Placentia|-50": null, "Tadoussac": null, "Ferryland": null, "Lunenburg": null,
-  "Moose Factory": null, "Mackinac Island": null, "Charlottetown": null,
+  "Charlottetown": null,
+  // Towns of colonial North America that faded (7 December 2026): each is on the map for the part it played, and ends a generation or so after
+  // that part did, unless it has 25,000 people today, is a capital, or is carried by the sources. Its last year is in CITY_ADD as well; the builder
+  // reads that only for a town that is not a town of today, and a census figure of 1900 or later makes it one, so the years of the towns that
+  // the census joins are repeated here. The reasons: Williamsburg lost the capital to Richmond in 1780; New Castle lost it to Dover in 1777;
+  // Edenton lost the royal capital to New Bern in 1766 and its Albemarle trade to Norfolk when the Dismal Swamp Canal opened in 1805; Kingston was
+  // burned by the British in October 1777, when New York's first capital fled (it has 24,100 people today, 900 under the line); Marblehead's cod
+  // fishery fell after the Embargo of 1807 and the war of 1812 (6,200 people in 1850, behind Salem and Lynn); Burlington lost West Jersey's
+  // capital to Trenton in 1790; St. Augustine was Spain's capital of Florida until 1821 and the territory's until Tallahassee replaced it in
+  // 1824 (under 2,000 people in 1860); Natchitoches lost the Spanish border trade with the Adams-Onis Treaty of 1819; Vincennes lost Indiana
+  // Territory's capital to Corydon in 1813; Ste. Genevieve was passed by St. Louis and its lead trade left after Missouri's statehood in 1821;
+  // St. Ignace and Mackinac Island lost the fur trade of the Straits when Astor's American Fur Company left in 1834 and failed in 1842;
+  // Taos and Acoma are Pueblos that the Spanish recorded and that are still lived in, and leave in 1850, when New Mexico Territory was made
+  // and the map's New Mexico passes to its American towns.
+  "Williamsburg": 1810, "New Castle|-80": 1810, "Edenton": 1810, "Kingston|-70": 1810, "Marblehead": 1850, "Burlington|-70": 1820,
+  "St. Augustine": 1865, "Natchitoches": 1850, "Vincennes": 1840, "Ste. Genevieve": 1840, "St. Ignace": 1865, "Mackinac Island": 1865, "Taos": 1850,
+  // Old sites and old rows that the sources carry beside the town of today (7 December 2026): the old site wore the town's name from the year the
+  // builder renames it (Hanson's database continues Salona as Split, Doclea as Podgorica, and so on), so that the town was on the map twice from
+  // the year the gazetteer's row begins. The old site ends in that year, or in the year it takes the name where the town's own row is older
+  // (Rudiae, 3 km from Lecce, a town of the Messapians and Romans that Lupiae outlived, takes Lecce's name in 500). Laodicea is Latakia, and
+  // Pataliputra and Arsinoe are Patna and Faiyum under their old names, the same towns 2 and 11 km away, and are dropped (ended in the year they
+  // begin); Faiyum has Arsinoe's figures in CITY_POP.
+  "Laodicea|40": 1850, "Pompeiopolis": 1850, "Salona": 1854, "Doclea": 1905, "Rudiae": 500, "Kukukhoto": 1800, "Serdica": 1300,
+  "Pataliputra": -500, "Arsinoe": -323,
+  // Monte Alban is Chandler's row for Monte Albán (the table's, from 500 BC to 850), and Przemysl is his row for Przemyśl (the table's, from 981,
+  // which goes on to today): both are ended in the year they begin, and dropped.
+  "Monte Alban": 700, "Przemysl": 1800, "Przemyśl": null,
   // Towns of the colonial Caribbean that are still there (the same reason).
   "San Germán": null, "Spanish Town": null, "Baracoa": null, "Trinidad|-80": null, "St. George|-60": null, "Old Road Town": null, "Saint-Pierre": null,
   "Fort-de-France": null, "Basse-Terre": null, "Pointe-à-Pitre": null, "St. Joseph|-60": null, "Willemstad": null, "Oranjestad": null,
@@ -241,7 +266,7 @@ export const CITY_ADD = [
   ["Sigtuna", 17.72, 59.62, 980, null, [[980, 1], [1100, 1], [1300, 0.5], [1800, 0.5], [2020, 9]]],
   ["Pereiaslav", 31.45, 50.07, 907, null, [[907, 1], [1054, 3], [1239, 0.5], [1800, 6], [2020, 26]]],
   ["Volodymyr", 24.32, 50.85, 988, null, [[988, 1], [1100, 3], [1800, 4], [2020, 38]]],
-  ["Przemyśl", 22.77, 49.78, 981, null, [[981, 1], [1100, 2], [1800, 7], [2020, 58]]],
+  ["Przemyśl", 22.77, 49.78, 981, null, [[981, 1], [1100, 2], [1800, 7], [1900, 46], [1950, 34], [2020, 58]]],
   ["Kars", 43.1, 40.61, 928, null, [[928, 3], [1000, 5], [1100, 3], [1800, 10], [2020, 80]]],
   ["Derbent", 48.28, 42.06, 500, null, [[500, 5], [800, 10], [1000, 15], [1100, 10], [1800, 10], [2020, 125]]],
   ["Malazgirt", 42.53, 39.15, 900, null, [[900, 2], [1071, 3], [1200, 2], [1800, 2], [2020, 26]]],
@@ -272,7 +297,7 @@ export const CITY_ADD = [
   ["Vyborg", 28.75, 60.7, 1293, null, [[1293, 1], [1400, 2], [1800, 3], [2020, 76]]],
   ["Azov", 39.42, 47.11, 1316, null, [[1316, 2], [1395, 1], [1500, 3], [1800, 2], [2020, 80]]],
   ["Novo Brdo", 21.43, 42.62, 1319, null, [[1319, 1], [1400, 10], [1455, 2], [1800, 0.5], [2020, 7]]],
-  ["Târgoviște", 25.46, 44.94, 1396, null, [[1396, 2], [1500, 6], [1800, 5], [2020, 73]]],
+  // Târgoviște, Wallachia's capital from 1396, is not here (7 December 2026): Chandler's Târgovişte, 1.7 km away, has the town from 1300.
   ["Bilhorod-Dnistrovskyi", 30.35, 46.2, 1300, null, [[1300, 2], [1450, 8], [1800, 5], [2020, 50]]],
   // Jaffa, which no source of cities has: GeoNames gives 32.0504, 34.7522 and the NGA gazetteer 32.0469, 34.7592. Wikipedia's Jaffa dates its first
   // settlement to the 18th century BC and gives 5,000 people in 1867, 47,799 in 1922, 51,866 in 1931, 94,310 in 1945, and 40,000 before it joined
@@ -285,49 +310,49 @@ export const CITY_ADD = [
   // these figures where it has them. A town that ended has its last year here: the year it was abandoned, razed, or left (the notes give each reason).
   // The first English settlements and the Spanish and French first towns.
   ["Jamestown", -76.78, 37.21, 1607, 1750, [[1607, 0.1], [1624, 0.4], [1650, 0.3], [1676, 0.2], [1699, 0.1], [1750, 0.1]]],
-  ["Williamsburg", -76.7, 37.27, 1632, null, [[1632, 0.1], [1699, 0.5], [1750, 1.8], [1775, 2], [1780, 1.2], [2020, 15.4]]],
+  ["Williamsburg", -76.7, 37.27, 1632, 1810, [[1632, 0.1], [1699, 0.5], [1750, 1.8], [1775, 2], [1780, 1.2]]],
   ["St. Mary's City", -76.43, 38.19, 1634, 1720, [[1634, 0.1], [1650, 0.3], [1676, 0.4], [1695, 0.3], [1710, 0.1]]],
   ["Henricus", -77.37, 37.4, 1611, 1622, [[1611, 0.1], [1622, 0.1]]],
   ["Roanoke", -75.71, 35.94, 1585, 1590, [[1585, 0.1], [1587, 0.1]]],
   ["Santa Elena", -80.68, 32.31, 1566, 1587, [[1566, 0.2], [1576, 0.3], [1580, 0.4], [1587, 0.2]]],
   ["Fort Caroline", -81.49, 30.38, 1564, 1565, [[1564, 0.2], [1565, 0.2]]],
-  ["St. Augustine", -81.31, 29.89, 1565, null, [[1565, 0.6], [1586, 0.2], [1600, 0.5], [1700, 1], [1763, 2.5], [1764, 0.4], [1783, 0.5], [2020, 14.3]]],
+  ["St. Augustine", -81.31, 29.89, 1565, 1865, [[1565, 0.6], [1586, 0.2], [1600, 0.5], [1700, 1], [1763, 2.5], [1764, 0.4], [1783, 0.5]]],
   ["Pensacola", -87.22, 30.41, 1698, null, [[1698, 0.2], [1750, 0.3], [1763, 0.5], [1781, 0.6], [2020, 54.3]]],
   ["Biloxi", -88.89, 30.4, 1699, null, [[1699, 0.1], [1720, 0.3], [1722, 0.2], [1763, 0.1], [2020, 49.4]]],
   ["Old Mobile", -88.03, 31, 1702, 1711, [[1702, 0.2], [1709, 0.3], [1711, 0.3]]],
   ["San Luis de Apalachee", -84.33, 30.44, 1656, 1704, [[1656, 0.5], [1675, 1.4], [1704, 1]]],
-  ["Tadoussac", -69.72, 48.15, 1600, null, [[1600, 0.1], [1700, 0.1], [2020, 0.8]]],
+  ["Tadoussac", -69.72, 48.15, 1600, 1850, [[1600, 0.1], [1700, 0.1]]],
   ["Port-Royal", -65.61, 44.71, 1605, 1613, [[1605, 0.1], [1613, 0.1]]],
-  ["Annapolis Royal", -65.52, 44.74, 1632, null, [[1632, 0.1], [1671, 0.4], [1710, 0.5], [1750, 0.6], [2020, 0.5]]],
-  ["Placentia", -53.97, 47.24, 1662, null, [[1662, 0.1], [1700, 0.5], [1713, 0.6], [2020, 3.4]]],
-  ["Ferryland", -52.88, 47.02, 1621, null, [[1621, 0.1], [1700, 0.1], [2020, 0.5]]],
+  ["Annapolis Royal", -65.52, 44.74, 1632, 1790, [[1632, 0.1], [1671, 0.4], [1710, 0.5], [1750, 0.6]]],
+  ["Placentia", -53.97, 47.24, 1662, 1750, [[1662, 0.1], [1700, 0.5], [1713, 0.6]]],
+  ["Ferryland", -52.88, 47.02, 1621, 1730, [[1621, 0.1], [1700, 0.1]]],
   ["Louisbourg", -59.99, 45.92, 1713, 1760, [[1713, 0.2], [1720, 1], [1734, 2.5], [1752, 4], [1758, 4], [1760, 0.1]]],
-  ["Lunenburg", -64.31, 44.38, 1753, null, [[1753, 1.4], [1790, 1.5], [2020, 2.3]]],
+  ["Lunenburg", -64.31, 44.38, 1753, 1850, [[1753, 1.4], [1790, 1.5]]],
   ["Charlottetown", -63.13, 46.24, 1768, null, [[1768, 0.1], [1790, 0.4], [2020, 38.8]]],
   ["Fort Frontenac", -76.49, 44.23, 1673, 1784, [[1673, 0.1], [1750, 0.2], [1783, 0.3]]],
-  ["Moose Factory", -80.6, 51.26, 1673, null, [[1673, 0.1], [1800, 0.1], [2020, 1.4]]],
-  ["York Factory", -92.43, 57, 1684, 1957, [[1684, 0.1], [1800, 0.1], [1957, 0.1]]],
+  ["Moose Factory", -80.6, 51.26, 1673, 1900, [[1673, 0.1], [1800, 0.1]]],
+  ["York Factory", -92.43, 57, 1684, 1900, [[1684, 0.1], [1800, 0.1]]],
   // The Dutch, Swedish, and English towns of the Middle Atlantic and New England that the census towns do not already give.
-  ["New Castle", -75.56, 39.66, 1651, null, [[1651, 0.1], [1664, 0.3], [1750, 0.7], [1775, 1], [2020, 5.5]]],
-  ["Kingston", -73.99, 41.93, 1652, null, [[1652, 0.1], [1700, 0.5], [1775, 1.5], [2020, 24.1]]],
-  ["Burlington", -74.86, 40.08, 1677, null, [[1677, 0.1], [1700, 0.4], [1775, 1.2], [2020, 9.7]]],
+  ["New Castle", -75.56, 39.66, 1651, 1810, [[1651, 0.1], [1664, 0.3], [1750, 0.7], [1775, 1]]],
+  ["Kingston", -73.99, 41.93, 1652, 1810, [[1652, 0.1], [1700, 0.5], [1775, 1.5]]],
+  ["Burlington", -74.86, 40.08, 1677, 1820, [[1677, 0.1], [1700, 0.4], [1775, 1.2]]],
   ["Perth Amboy", -74.27, 40.51, 1683, null, [[1683, 0.1], [1700, 0.4], [1775, 1.5], [2020, 55.4]]],
   ["Springfield", -72.59, 42.1, 1636, null, [[1636, 0.1], [1700, 0.5], [1775, 1.5], [2020, 155.9]]],
-  ["Marblehead", -70.86, 42.5, 1629, null, [[1629, 0.1], [1700, 0.7], [1750, 3], [1775, 5], [2020, 20.4]]],
+  ["Marblehead", -70.86, 42.5, 1629, 1850, [[1629, 0.1], [1700, 0.7], [1750, 3], [1775, 5]]],
   ["Hampton", -76.35, 37.03, 1610, null, [[1610, 0.1], [1700, 0.3], [1775, 0.8], [2020, 137.1]]],
-  ["Edenton", -76.61, 36.06, 1712, null, [[1712, 0.1], [1750, 0.6], [1775, 1.6], [2020, 4.4]]],
+  ["Edenton", -76.61, 36.06, 1712, 1810, [[1712, 0.1], [1750, 0.6], [1775, 1.6]]],
   ["Frederica", -81.38, 31.22, 1736, 1758, [[1736, 0.2], [1742, 1], [1749, 0.5], [1758, 0.1]]],
   // The Gulf, the Mississippi, and the Illinois country.
-  ["Natchitoches", -93.09, 31.76, 1714, null, [[1714, 0.1], [1750, 0.4], [1790, 0.6], [2020, 18]]],
+  ["Natchitoches", -93.09, 31.76, 1714, 1850, [[1714, 0.1], [1750, 0.4], [1790, 0.6]]],
   ["Los Adaes", -93.32, 31.69, 1721, 1773, [[1721, 0.1], [1730, 0.3], [1773, 0.5]]],
   ["Nacogdoches", -94.66, 31.6, 1779, null, [[1779, 0.2], [1800, 0.5], [2020, 32.2]]],
   ["Kaskaskia", -89.92, 37.99, 1703, 1881, [[1703, 0.2], [1752, 1], [1790, 0.5], [1800, 0.5], [1880, 0.1]]],
-  ["Ste. Genevieve", -90.04, 37.98, 1735, null, [[1735, 0.1], [1770, 0.6], [1800, 1], [2020, 4.9]]],
-  ["Vincennes", -87.53, 38.68, 1732, null, [[1732, 0.1], [1750, 0.3], [1779, 0.6], [1800, 0.7], [2020, 16.8]]],
+  ["Ste. Genevieve", -90.04, 37.98, 1735, 1840, [[1735, 0.1], [1770, 0.6], [1800, 1]]],
+  ["Vincennes", -87.53, 38.68, 1732, 1840, [[1732, 0.1], [1750, 0.3], [1779, 0.6], [1800, 0.7]]],
   // The Great Lakes.
   ["Michilimackinac", -84.73, 45.78, 1715, 1781, [[1715, 0.3], [1760, 0.5], [1780, 0.5]]],
-  ["St. Ignace", -84.73, 45.87, 1671, null, [[1671, 0.2], [1700, 0.5], [1800, 0.2], [2020, 2.2]]],
-  ["Mackinac Island", -84.62, 45.85, 1781, null, [[1781, 0.4], [1800, 0.5], [2020, 0.6]]],
+  ["St. Ignace", -84.73, 45.87, 1671, 1865, [[1671, 0.2], [1700, 0.5], [1800, 0.2]]],
+  ["Mackinac Island", -84.62, 45.85, 1781, 1865, [[1781, 0.4], [1800, 0.5]]],
   ["Green Bay", -88.01, 44.52, 1717, null, [[1717, 0.1], [1763, 0.2], [1790, 0.3], [2020, 107.4]]],
   ["Sault Ste. Marie", -84.35, 46.5, 1668, null, [[1668, 0.1], [1750, 0.2], [1800, 0.3], [2020, 13.3]]],
   // New Mexico and the Spanish borderlands.
@@ -341,11 +366,11 @@ export const CITY_ADD = [
   ["Hochelaga", -73.58, 45.51, 1500, 1580, [[1500, 1.5], [1535, 1.5], [1580, 0.3]]],
   ["Stadacona", -71.21, 46.81, 1500, 1580, [[1500, 0.5], [1535, 0.5], [1580, 0.2]]],
   ["Werowocomoco", -76.65, 37.3, 1500, 1609, [[1500, 0.2], [1607, 0.3], [1609, 0.2]]],
-  ["Onondaga", -76.12, 42.97, 1500, null, [[1500, 0.5], [1600, 0.8], [1700, 1], [1779, 0.6], [2020, 0.5]]],
+  ["Onondaga", -76.12, 42.97, 1500, 1810, [[1500, 0.5], [1600, 0.8], [1700, 1], [1779, 0.6]]],
   ["Chota", -84.13, 35.58, 1700, 1788, [[1700, 0.5], [1750, 1], [1780, 0.5], [1788, 0.2]]],
   ["Coosa", -84.8, 34.8, 1500, 1600, [[1500, 2], [1540, 2], [1567, 1], [1600, 0.3]]],
-  ["Acoma", -107.58, 34.89, 1500, null, [[1500, 1.5], [1599, 0.7], [1680, 1.2], [1800, 0.8], [2020, 0.3]]],
-  ["Taos", -105.54, 36.44, 1500, null, [[1500, 2], [1680, 1.5], [1750, 0.6], [1800, 0.5], [2020, 1.5]]],
+  ["Acoma", -107.58, 34.89, 1500, 1850, [[1500, 1.5], [1599, 0.7], [1680, 1.2], [1800, 0.8]]],
+  ["Taos", -105.54, 36.44, 1500, 1850, [[1500, 2], [1680, 1.5], [1750, 0.6], [1800, 0.5]]],
   ["Pecos", -105.69, 35.55, 1500, 1838, [[1500, 2], [1620, 2], [1680, 1], [1750, 0.6], [1790, 0.2], [1838, 0.1]]],
   ["Hawikuh", -108.97, 34.98, 1500, 1680, [[1500, 1.5], [1540, 1.5], [1630, 0.9], [1672, 0.9], [1680, 0.1]]],
   // The colonial Caribbean (6 December 2026), 1494 to 1815: the towns the sources lack. Figures are in thousands, rough, from the standard
@@ -732,8 +757,21 @@ export const CITY_POP = {
   // Folkestone: the sources' 9,600 for 1800 and 200,000 for 2020 are a tier's estimates (Folkestone is about 52,000 today). A limb of Dover with
   // its nunnery of about 630; a town of 1,000 or so until the harbour was bought by the South Eastern Railway in 1843 and the packets to
   // Boulogne from that year made it, with the Leas, a resort of 30,000 by 1901.
-  "Folkestone|0": { drop: [1700, 2030], pts: [[630, 0.3], [1086, 0.6], [1300, 1.2], [1377, 1], [1550, 0.8], [1700, 1.5], [1801, 4], [1851, 10], [1901, 30.3], [1951, 46], [2020, 52]] }
+  "Folkestone|0": { drop: [1700, 2030], pts: [[630, 0.3], [1086, 0.6], [1300, 1.2], [1377, 1], [1550, 0.8], [1700, 1.5], [1801, 4], [1851, 10], [1901, 30.3], [1951, 46], [2020, 52]] },
+  // Anchorage (7 December 2026): the Alaska Engineering Commission's camp at Ship Creek, 1914, and the town laid out in 1915 for the Alaska Railroad
+  // (a few hundred in 1914, 1,856 at the census of 1920); the census's figures from 1940 (3,495, 11,254, 44,237, 48,081, 174,431, 226,338, 260,283,
+  // 291,826) and of 2020 (291,247). The census row joins this one by US_JOIN, and its decades are held here so that the builder's thinning, which keeps
+  // a figure in 20 years, keeps the ones that tell the story (the leap of the Second World War and the railroad between 1940 and 1960).
+  "Anchorage": { pts: [[1914, 0.3], [1940, 3.5], [1950, 11.3], [1960, 44.2], [1970, 48.1], [1980, 174.4], [1990, 226.3], [2000, 260.3], [2010, 291.8], [2020, 291.2]] },
+  // Faiyum has Arsinoe's (Crocodilopolis's) figures of Hanson's database, the same town, 11 km away, that is dropped in CITY_UNTIL; the 1 and 0.3 of
+  // 100 and 200 that it had are another row's.
+  "Faiyum": { drop: [100, 200], pts: [[100, 81], [640, 40]] }
 };
+
+// Census places that join a city of the same name farther than the builder's 20 km (7 December 2026), by "name|state", with the distance in km.
+// Anchorage's census row (149.274 W, 61.178 N, from the municipality's centroid) is 34 km from the gazetteer's (149.9 W, 61.218 N, the downtown),
+// so that the town was on the map twice from 1944.
+export const US_JOIN = { "Anchorage|AK": 40 };
 
 export const PLACE_DROP = new Set(["Calusa", "Levisa", "Cumbe Mayo", "Ōyu site", "Jätinkirkko"]);
 export const PLACE_EDIT = {

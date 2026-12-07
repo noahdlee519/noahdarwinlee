@@ -76,10 +76,10 @@
         var d2 = dist(INKS[j], m);
         if (d2 < soloD) { soloD = d2; solo = j; }
       }
-      return [best, solo];
+      return [best, solo, bestD < soloD];
     }
 
-    var MAX_GEN = 4;
+    var DEEPEST = 4, MAX_GEN = DEEPEST;
     var DOT_MIN = 3, dotMin = DOT_MIN;
     var gridSpec = /^(\d+)x(\d+)$/.exec(canvas.getAttribute("data-grid") || "");
     var GX = gridSpec ? +gridSpec[1] : 4;
@@ -106,7 +106,7 @@
 
     function node(x, y, s, g, now, pre) {
       var k = pre == null ? inksAt(x, y, s) : [pre, 0];
-      return { x: x, y: y, s: s, p: k[0], solo: k[1], g: g, kids: null, born: now, from: null, t0: 0, dur: 0, merge0: 0, flash: 0, hue: 0 };
+      return { x: x, y: y, s: s, p: k[0], solo: k[1], pairs: k[2] !== false, g: g, kids: null, born: now, from: null, t0: 0, dur: 0, merge0: 0, flash: 0, hue: 0 };
     }
 
     function measure() {
@@ -115,7 +115,7 @@
       var maxH = Math.min(720, vh * (vw <= 900 ? 0.6 : 0.78));
       var dpr = Math.min(window.devicePixelRatio || 1, 2), b = Math.max(6, Math.floor(Math.min(w / COLS, maxH / (ROWS - CROP))));
       var dev = b * dpr, g = 0;
-      while (g < 4 && dev / Math.pow(2, g + 1) >= DOT_MIN) g++;
+      while (g < DEEPEST && dev / Math.pow(2, g + 1) >= DOT_MIN) g++;
       for (; g > 0; g--) {
         var whole = Math.floor(dev / Math.pow(2, g)) * Math.pow(2, g);
         if (dev - whole <= dev * 0.1) { dev = whole; break; }
@@ -138,7 +138,7 @@
       ctx.setTransform(dpr, 0, 0, dpr, 0, -OFF * dpr);
       if (!fine) {
         MAX_GEN = 0;
-        while (MAX_GEN < 4 && base / Math.pow(2, MAX_GEN + 1) >= 2) MAX_GEN++;
+        while (MAX_GEN < DEEPEST && base / Math.pow(2, MAX_GEN + 1) >= 2) MAX_GEN++;
       }
       revealed = [];
       var now = performance.now();
@@ -243,13 +243,14 @@
       var fl = flashColor(n, now);
       var x0 = Math.round(x * dpr) / dpr, y0 = Math.round((y - OFF) * dpr) / dpr + OFF;
       var w = Math.round((x + s) * dpr) / dpr - x0, h = Math.round((y + s - OFF) * dpr) / dpr + OFF - y0;
-      ctx.fillStyle = INK_CSS[dev < dotMin - 0.01 ? n.solo : pr.sq];
+      var flat = dev < dotMin - 0.01 || (n.g >= MAX_GEN && !n.pairs);
+      ctx.fillStyle = INK_CSS[flat ? n.solo : pr.sq];
       ctx.fillRect(x0, y0, w, h);
       if (fl) {
         ctx.fillStyle = fl;
         ctx.fillRect(x0, y0, w, h);
       }
-      if (dev < dotMin - 0.01) return;
+      if (flat) return;
       ctx.fillStyle = INK_CSS[pr.ci];
       ctx.beginPath();
       ctx.arc(x0 + w / 2, y0 + h / 2, Math.min(w, h) / 2, 0, Math.PI * 2);

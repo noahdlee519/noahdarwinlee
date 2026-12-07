@@ -451,6 +451,15 @@ function writeRegion(key, names, entries) {
   return [key, names, first, last, bboxOf(feats), file];
 }
 
+// The AHCB's layer begins on 3 September 1783, the Treaty of Paris, so by itself the United States has no state lines from 1 January 1777,
+// the first day the map draws it as one polity, to 2 September 1783. The thirteen states were states from 1776, and their lines against each
+// other were the colonies' lines, which the map draws up to 1776; so their first spans, those the AHCB dates to 3 September 1783, begin on
+// 1 January 1777 instead, with the bounds the AHCB gives them. Their western claims do not show, since the page clips a division's lines to the
+// land the country holds that year. The federal territory of that first day (the Erie Triangle) is no state and keeps 3 September 1783, and
+// nothing from that day on changes.
+const AHCB_FIRST = "1783-09-03", US_FROM = "1777-01-01";
+const THIRTEEN = new Set(["Connecticut", "Delaware", "Georgia", "Maryland", "Massachusetts", "New Hampshire", "New Jersey", "New York", "North Carolina", "Pennsylvania", "Rhode Island", "South Carolina", "Virginia"]);
+
 function ahcb() {
   const src = JSON.parse(readFileSync(ahcbPath, "utf8"));
   const keep = new Set(["State", "Territory", "Unorganized Territory", "District of Columbia"]);
@@ -459,7 +468,9 @@ function ahcb() {
   for (const f of src.features) {
     const p = f.properties;
     if (!keep.has(p.TERR_TYPE)) { dropped.push(p.FULL_NAME); continue; }
-    entries.push({ name: p.FULL_NAME, type: p.TERR_TYPE, first: p.START_DATE.slice(0, 10), last: p.END_DATE.slice(0, 10) === AHCB_END ? null : p.END_DATE.slice(0, 10), geo: rewind(f.geometry) });
+    let first = p.START_DATE.slice(0, 10);
+    if (first === AHCB_FIRST && THIRTEEN.has(p.FULL_NAME)) first = US_FROM;
+    entries.push({ name: p.FULL_NAME, type: p.TERR_TYPE, first, last: p.END_DATE.slice(0, 10) === AHCB_END ? null : p.END_DATE.slice(0, 10), geo: rewind(f.geometry) });
   }
   console.log("AHCB: " + entries.length + " kept, left out: " + [...new Set(dropped)].join(", "));
   return writeRegion("us", ["United States", "United States of America"], ahcbOverlaps(entries));

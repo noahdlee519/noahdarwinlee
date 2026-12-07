@@ -330,6 +330,7 @@ const FRANCE = ["Kingdom of France", "French First Republic", "French Directory"
 const MEXICO = ["First Mexican Empire", "Federated Republic of Mexico", "Centralist Mexico", "Second Mexican Empire", "Mexican Monarchists", "Mexico"];
 const BRITISH_INDIA = ["British India", "British Raj"];
 const FIRM = [
+  [["Hong Kong"], ["Qing dynasty"], 1842, 1885], // Nanking (1842), and the Convention of Peking (1860) for Kowloon
   [RUSSIA, QING, 1727, 1885], // Kyakhta (1727), then Aigun (1858), Peking (1860), and Saint Petersburg (1881)
   [["Joseon"], QING, 1712, 1885], // the Yalu and the Tumen, marked by the stele on Mount Paektu (1712)
   [HABSBURG, OTTOMAN, 1699, 1885], // Karlowitz (1699), Passarowitz (1718), Belgrade (1739), Sistova (1791), Berlin (1878)
@@ -1496,7 +1497,14 @@ const REGIME_WIKI = { "United Kingdom": "United Kingdom of Great Britain and Ire
 const EUROPE = [-12, 35, 32, 72], AMERICAS = [-170, -60, -30, 75], NEW_ENGLAND = [-90, 24, -60, 50], INDIA = [60, 0, 100, 36], GUIANA = [-62, 0, -50, 10], CARIBBEAN = [-90, 9, -59, 24];
 // Zanzibar under Oman's rulers of the day: the Yarubids to 1743, Oman's imams to 1791, the Sultanate of Muscat and Oman to the split of 1856.
 const omani = (src, from, opts = {}) => [[src, "Zanzibar", from, 1743, { ...opts, ruler: "Yarubid dynasty" }], [src, "Zanzibar", 1744, 1791, { ...opts, ruler: "Oman" }], [src, "Zanzibar", 1792, 1855, { ...opts, ruler: "Sultanate of Muscat and Oman" }]];
+// The mouth of the Pearl River before 1886 (Noah, 6 December 2026; LEDGER "1557–2026 | the Pearl River's mouth"): historical-basemaps
+// draws Macau and Hong Kong as blots many times their size, under their empires' umbrellas, which left Lantau, Lamma, and bits
+// of Sai Kung and of the coast north of Macau British or Portuguese (Spanish from 1582 to 1639). What is left of the blots beside
+// SMALL's Hong Kong and Macau is China's, under the name the land around Canton has in each year.
+const PEARL = [113.2, 21.8, 114.7, 22.9];
+const pearl = (src, opts = {}) => [["Ming dynasty", 1400, 1644], ["Southern Ming", 1645, 1652], ["Qing dynasty", 1653, 1672], ["Three Feudatories", 1673, 1681], ["Qing dynasty", 1682, 1885]].map(([to, a, b]) => [src, to, a, b, { box: PEARL, ruler: "", wiki: to === "Three Feudatories" ? "Revolt of the Three Feudatories" : to, ...opts }]);
 const NAME_FIX = [
+  ...pearl("Portuguese Colonies"), ...pearl("Spanish Empire"), ...pearl("British Colonial Empire"), ...pearl("Hong Kong", { notSmall: 1 }), ...pearl("Macau", { notSmall: 1 }),
   // Africa, 1500 to 1885 (the audit of 23 November 2026, "claude/chronia-africa-audit.md" in the project; LEDGER "1500–1885 | Africa").
   // The western Cape is a piece of the Dutch colonial umbrella carried to 1870 as "Dutch East Indies" beside the British colony (British
   // from 1806, ceded 1814), and a "Dutch Cape Colony" under the Batavian Republic runs beside the British one during the occupation of
@@ -2299,7 +2307,12 @@ const regimeAt = (g, y) => { const r = REGIMES[g]; if (y < r.from) return null; 
 const renamedFrom = new Map();
 const noteRename = (from, to) => { if (!renamedFrom.has(to)) renamedFrom.set(to, new Set()); renamedFrom.get(to).add(from); };
 const SMR_CORE = ["San Marino", "Borgo Maggiore", "Acquaviva", "Chiesanuova", "Domagnano"];
-const HK_ISLAND = ["Central and Western", "Wan Chai", "Eastern", "Southern"], HK_KOWLOON = ["Yau Tsim Mong", "Sham Shui Po", "Kowloon City", "Wong Tai Sin", "Kwun Tong"];
+const HK_ISLAND = ["Central and Western", "Wan Chai", "Eastern", "Southern"], HK_KOWLOON = ["Yau Tsim Mong", "Kowloon City"], CANTON = [113.26, 23.13];
+// Macau's limits, roughly: the border at the Portas do Cerco, the water between the new zone and Zhuhai's port on the bridge's
+// island, the open sea, and the channel between Taipa, Cotai, and Coloane and Hengqin, up the Inner Harbour. Only to tell
+// Macau's made land from its neighbours' by each piece's middle, so a few hundred metres either way do not matter.
+const MACAU_LIMITS = [[113.528, 22.2165], [113.553, 22.2165], [113.56, 22.2135], [113.5665, 22.2075], [113.6, 22.2075], [113.61, 22.16], [113.61, 22.095], [113.55, 22.095], [113.548, 22.105], [113.546, 22.125], [113.5475, 22.14], [113.54, 22.148], [113.534, 22.158], [113.531, 22.17], [113.529, 22.19], [113.527, 22.205], [113.528, 22.2165]];
+const HK_MADE = { place: "Hong Kong" }, MACAU_MADE = { place: "Macau", within: MACAU_LIMITS };
 const SMALL = [
   // Before Liechtenstein: the County of Vaduz (today's Oberland) and the Lordship of Schellenberg (the Unterland), both held by the
   // counts of Hohenems from 1613, Schellenberg sold to Prince Johann Adam Andreas of Liechtenstein on 18 January 1699 and Vaduz on
@@ -2321,10 +2334,22 @@ const SMALL = [
   { name: "Guernsey", shape: { c: "GGY" }, wiki: "Bailiwick of Guernsey", periods: [["1400-01-01", "1940-06-29", "dependency", LONDON], ["1940-06-30", "1945-05-07", "occupied", BERLIN], ["1945-05-08", CS_TO, "dependency", LONDON]] },
   // Natural Earth's Gibraltar is six points that stop 1.5 km short of the border with Spain, leaving the north of the town and the isthmus in Spain; this outline follows the border fence (36.156° N), the airport, the harbour moles, and the coast round Europa Point.
   { name: "Gibraltar", shape: { c: "GIB", ring: [[-5.359, 36.1557], [-5.35, 36.156], [-5.3425, 36.1548], [-5.342, 36.148], [-5.342, 36.1425], [-5.3405, 36.1327], [-5.3398, 36.125], [-5.3415, 36.116], [-5.3455, 36.1095], [-5.349, 36.111], [-5.353, 36.117], [-5.3555, 36.1215], [-5.359, 36.129], [-5.3615, 36.135], [-5.363, 36.142], [-5.3645, 36.146], [-5.364, 36.1515], [-5.359, 36.1557]] }, periods: [["1704-08-04", CS_TO, "colony", LONDON]] },
+  // Hong Kong and Macau (Noah, 6 December 2026; LEDGER "1557–2026 | the Pearl River's mouth"). Hong Kong Island from 26 January 1841;
+  // Kowloon south of Boundary Street from the Convention of Peking, 24 October 1860 (not the five districts of today's Kowloon:
+  // New Kowloon, north of the street, came with the lease of 1898); the New Territories from 1 July 1898. Macau is the peninsula
+  // alone until the Portuguese occupied Taipa in 1851 and Coloane in 1864 (Natural Earth draws the two islands and the Cotai
+  // fill between them as one, cut here at 22.146° N; the fill is sea until the land was made, see tools/reclaimed.json).
+  // Their land that no source covers goes to whoever holds Canton (`owner`), before, beside, and after the colonies, and the
+  // land's own coast is fitted to their outlines (`coast`, where the land is written). The owner's shape at Macau takes in all
+  // the made land in Macau's box, Hengqin's and Zhuhai's too, so that it is on the land and China's.
   { name: "Hong Kong", shape: { c: "HKG", n: HK_ISLAND }, wiki: "British Hong Kong", periods: [["1841-01-26", "1860-10-23", "colony", LONDON]] },
-  { name: "Hong Kong", shape: { c: "HKG", n: HK_ISLAND.concat(HK_KOWLOON) }, wiki: "British Hong Kong", periods: [["1860-10-24", "1898-06-30", "colony", LONDON]] },
-  { name: "Hong Kong", shape: { c: "HKG" }, wiki: "British Hong Kong", periods: [["1898-07-01", "1941-12-24", "colony", LONDON], ["1941-12-25", "1945-08-29", "occupied", TOKYO], ["1945-08-30", "1997-06-30", "colony", LONDON]] },
-  { name: "Macau", shape: { c: "MAC" }, wiki: "Portuguese Macau", periods: [["1557-01-01", "1999-12-19", "colony", LISBON]] },
+  { name: "Hong Kong", shape: { c: "HKG", n: HK_ISLAND.concat(HK_KOWLOON), box: [[113.9, 22.1, 114.4, 22.3], [114.15, 22.28, 114.22, 22.3265]] }, wiki: "British Hong Kong", periods: [["1860-10-24", "1898-06-30", "colony", LONDON]] },
+  { name: "Hong Kong", shape: { c: "HKG", made: HK_MADE }, wiki: "British Hong Kong", periods: [["1898-07-01", "1941-12-24", "colony", LONDON], ["1941-12-25", "1945-08-29", "occupied", TOKYO], ["1945-08-30", "1997-06-30", "colony", LONDON]] },
+  { name: "Macau", shape: { c: "MAC", made: MACAU_MADE, box: [[113.5, 22.17, 113.62, 22.25]] }, wiki: "Portuguese Macau", periods: [["1557-01-01", "1850-12-31", "colony", LISBON]] },
+  { name: "Macau", shape: { c: "MAC", made: MACAU_MADE, box: [[113.5, 22.146, 113.62, 22.25]] }, wiki: "Portuguese Macau", periods: [["1851-01-01", "1863-12-31", "colony", LISBON]] },
+  { name: "Macau", shape: { c: "MAC", made: MACAU_MADE }, wiki: "Portuguese Macau", periods: [["1864-01-01", "1999-12-19", "colony", LISBON]] },
+  { name: "", owner: CANTON, shape: { c: "HKG", made: HK_MADE }, coast: { km: 3, beside: "CHN" }, periods: [["1400-01-01", CS_TO, "state", null, "fill"]] },
+  { name: "", owner: CANTON, shape: { c: "MAC", made: { place: "Macau" } }, coast: { km: 2, beside: "CHN" }, periods: [["1400-01-01", CS_TO, "state", null, "fill"]] },
   { name: "Portuguese India", shape: { n: ["Goa"] }, periods: [["1510-11-25", "1961-12-18", "colony", LISBON]] },
   { name: "Faroe Islands", shape: { c: "FRO" }, periods: [["1400-01-01", "1814-01-13", "dependency", BERGEN], ["1814-01-14", "1940-04-11", "dependency", COPENHAGEN], ["1940-04-12", "1945-09-16", "occupied", LONDON], ["1945-09-17", CS_TO, "dependency", COPENHAGEN]] },
   { name: "Bahrain", shape: { c: "BHR" }, wiki: "History of Bahrain (1783–1971)", periods: [["1886-01-01", "1971-08-14", "protectorate", LONDON, "fill"]] },
@@ -2378,11 +2403,17 @@ const SMALL_KEEP_KM2 = 3000;
 const SMALL_STATUS = { state: 0, colony: 1, protectorate: 2, mandate: 3, occupied: 4, dependency: 5 };
 const neAll = JSON.parse(readFileSync(nePath, "utf8")).features;
 const neUnits = neAll.filter((f) => SMALL.some((s) => (!s.shape.c || s.shape.c === f.properties.adm0_a3) && (!s.shape.n || s.shape.n.includes(f.properties.name))));
+const RECLAIMED = JSON.parse(readFileSync(resolve(here, "reclaimed.json"), "utf8"));
+const midInRing = ([x, y], ring) => { let inside = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const [xi, yi] = ring[i], [xj, yj] = ring[j]; if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside; } return inside; };
 const smallShape = (sh) => {
   if (sh.ring) return rewind([[sh.ring]]);
   const feats = neUnits.filter((f) => (!sh.c || f.properties.adm0_a3 === sh.c) && (!sh.n || sh.n.includes(f.properties.name)));
   if (!feats.length || (sh.n && feats.length !== sh.n.length)) throw new Error("SMALL: Natural Earth units missing for " + JSON.stringify(sh));
-  const all = rewind(clip.union(...feats.map((f) => polysOf(f.geometry))));
+  // `made` adds the land made since Natural Earth's outline that Landsat shows (the last stage's `plus` of a place in
+  // tools/reclaimed.json), where its middle lies inside the ring `within`, if one is given: Chek Lap Kok's and Kowloon's
+  // fills, and at Macau the east of Cotai, the airport, and the new zones, but not Hengqin's and Zhuhai's shores beside them. The pieces' holes (ponds, and shadows in a picture) are filled.
+  const made = sh.made ? RECLAIMED[sh.made.place].states.at(-1).plus.filter((poly) => { const b = boxOf([poly]); return !sh.made.within || midInRing([(b[0] + b[2]) / 2, (b[1] + b[3]) / 2], sh.made.within); }).map((poly) => poly.slice(0, 1)) : [];
+  const all = rewind(clip.union(...feats.map((f) => polysOf(f.geometry)), ...made.map((poly) => [poly])));
   if (!sh.box) return all;
   const boxes = sh.box.map(([x0, y0, x1, y1]) => [[[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]]]);
   const cut = rewind(clip.intersection(all, clip.union(...boxes)));
@@ -2454,10 +2485,14 @@ function addSmall(list, timeOf, nameOf) {
       }
     }
   }
+  // An entry with an `owner` point is not a territory of its own: its land that nothing covers goes, for each stretch of
+  // time, to whoever holds that point, under that state's name, so it joins the state on the map.
+  const owned = (name, first, last, polys) => withBox({ name, ruler: "", part: "", people: 0, b: 3, status: 0, first, last, polys, wiki: name, src: "small", small: true, keep: true, noLabel: true });
   for (const x of fills) {
-    const parts = rulerSplit(x.ref, x.first, x.last, list, nameOf);
+    const parts = rulerSplit(x.s.owner || x.ref, x.first, x.last, list, nameOf);
     for (const p of parts) {
-      for (const r of cutOver(x.polys, boxOf(x.polys), p.first, p.last, list, cellOpt(x.polys, 0))) if (r.polys.length) list.push(piece(x, r.first, r.last, p.ruler, r.polys));
+      if (x.s.owner && !p.ruler) continue;
+      for (const r of cutOver(x.polys, boxOf(x.polys), p.first, p.last, list, cellOpt(x.polys, 0))) if (r.polys.length) list.push(x.s.owner ? owned(p.ruler, r.first, r.last, r.polys) : piece(x, r.first, r.last, p.ruler, r.polys));
     }
   }
   return list;
@@ -2870,7 +2905,7 @@ const cellAt = (p) => Math.max(0, Math.min(RG / 2 - 1, Math.floor((90 - p[1]) * 
     const fixAt = (s, y, c) => {
       let name = s.name, ruler = s.ruler || "", part = s.part || "", people = s.people ? 1 : 0, wiki = s.wiki, status = s.status;
       for (const [, to, a, b, o = {}] of fixesOf.get(name) || []) {
-        if (y < a || y > b || (o.box && !inBox(c, o.box)) || (o.self && s.ruler)) continue;
+        if (y < a || y > b || (o.box && !inBox(c, o.box)) || (o.self && s.ruler) || (o.notSmall && s.small)) continue;
         const n = to.startsWith("@") ? regimeAt(to.slice(1), y) || name : to;
         if (n !== name) { name = n; wiki = o.wiki || REGIME_WIKI[n] || n; } else if (o.wiki) wiki = o.wiki;
         if (o.ruler !== undefined) ruler = o.ruler.startsWith("@") ? regimeAt(o.ruler.slice(1), y) || "" : o.ruler;
@@ -5014,14 +5049,16 @@ const prev1886 = (() => {
     if (memo !== undefined) return memo;
     const mPath = resolve(out, "modern.json"), hPath = resolve(out, "modern-hi.json"), ePath = resolve(out, "eras.json");
     if (!existsSync(mPath) || !existsSync(hPath) || !existsSync(ePath)) return (memo = null);
-    const m = JSON.parse(readFileSync(mPath, "utf8")), hi = JSON.parse(readFileSync(hPath, "utf8")).hi, pol = JSON.parse(readFileSync(ePath, "utf8")).polities;
+    const m = JSON.parse(readFileSync(mPath, "utf8")), hi = JSON.parse(readFileSync(hPath, "utf8")).hi, eras = JSON.parse(readFileSync(ePath, "utf8")), pol = eras.polities;
+    // A row of CShapes' own (its source key "cs|…"), as against one the builder carried or filled.
+    const csRow = (i) => !!(m.src && eras.srcKeys && String(eras.srcKeys[m.src[i]] || "").startsWith("cs|"));
     const geoms = client.feature(hi, hi.objects.p).features;
     const wikiOf = (id) => { const w = pol[id][3]; if (!Array.isArray(w)) return w || pol[id][0]; let t = w[0][1]; for (const [y, x] of w) if (y <= 1886) t = x; return t; };
     memo = [];
     m.rows.forEach((r, i) => {
       if (!(r[2] <= 0 && (r[3] >= 0 || r[3] === -1)) || r[4] === 6 || !geoms[i].geometry) return;
       const polys = rewind(polysOf(geoms[i].geometry)), ruled = r[4] && r[1] >= 0;
-      if (polys.length) memo.push({ name: pol[r[0]][0], ruler: ruled ? pol[r[1]][0] : "", status: ruled ? r[4] : 0, cap: r[5] ? r[5].slice(0, 3) : null, soft: r[8] === 1, label: !!r[6], wiki: wikiOf(r[0]), polys, box: boxOf(polys) });
+      if (polys.length) memo.push({ name: pol[r[0]][0], ruler: ruled ? pol[r[1]][0] : "", status: ruled ? r[4] : 0, cap: r[5] ? r[5].slice(0, 3) : null, soft: r[8] === 1, people: r[9] ? 1 : 0, cs: csRow(i), label: !!r[6], wiki: wikiOf(r[0]), polys, box: boxOf(polys) });
     });
     return memo;
   };
@@ -5104,6 +5141,14 @@ const AFRICA = [[-5.95, 35.93], [-5.3, 35.97], [-2.0, 36.1], [2.0, 37.6], [8.5, 
   [16.0, -36.0], [10.0, -25.0], [4.0, -5.0], [4.0, 2.5], [0.0, 3.0], [-9.0, 3.0], [-14.0, 7.0], [-17.8, 11.0], [-18.2, 15.0], [-18.0, 20.5], [-17.6, 22.0], [-16.5, 23.5], [-15.2, 26.0], [-14.0, 27.0],
   [-13.35, 27.9], [-13.0, 28.6], [-12.5, 29.5], [-11.5, 31.5], [-10.5, 34.0], [-7.0, 35.6], [-5.95, 35.93]];
 const BERLIN_1885 = "Africa at the Berlin Conference";
+// Africa's own states and peoples, which go on after the Berlin Conference on the land no colony or state of CShapes holds (africa1885
+// for 1885, AFRICA_CARRY_TO from 1886): every span but a colony or a protectorate of another state, a claim, and a small territory,
+// and in 1885 a state CShapes draws itself (africa1885's csNames). From 1886 the land of a state that CShapes draws itself (`names`: CShapes' lineages) joins CShapes' spans of it, unless
+// CARRY_STATES names it: CShapes' Ottoman Empire holds only Tripolitania's coast, so the Empire's Fezzan and its desert, as the
+// sources draw them before 1885, go on beside it.
+const CARRY_STATES = new Set(["Ottoman Empire"]);
+const AFRICA_CARRY_TO = "1914-12-31", BERLIN_DAY = "1885-02-26", NO_NAMES = { has: () => false };
+const africaCarries = (s, names) => !s.claims && !s.small && !(s.ruler && (s.status === 1 || s.status === 2)) && (!names.has(s.name) || CARRY_STATES.has(s.name));
 const africa1885 = (list) => {
   const rows = prev1886();
   if (!rows) { console.log("africa 1885: no earlier build of 1886 to read, left out"); return list; }
@@ -5125,15 +5170,40 @@ const africa1885 = (list) => {
     }
     return { inside, outside, failed };
   };
-  const res = [];
-  let cut = 0, gone = 0, failed = 0, ended = 0;
+  const res = [], csNames = new Set(rows.filter((r) => r.cs).map((r) => r.name));
+  let cut = 0, gone = 0, failed = 0, ended = 0, kept = 0;
+  // The rows of 1886 inside the ring, cut first, so that the states and peoples of 1884 keep the land they leave blank (below).
+  const rowIn = [];
+  for (const r of rows) {
+    if (!boxHit(r.box, mbox)) continue;
+    const sp = split(r.polys);
+    failed += sp.failed;
+    if (sp.inside.length) rowIn.push({ r, inside: sp.inside, box: boxOf(sp.inside) });
+  }
   for (const s of list) {
     if (s.last < 1885 || !s.polys || !boxHit(s.box || boxOf(s.polys), mbox)) { res.push(s); continue; }
     const sp = split(s.polys);
     failed += sp.failed;
     if (!sp.inside.length) { res.push(s); continue; }
     if (s.first < 1885) res.push({ ...s, last: 1884 });
-    if (sp.outside.length) { res.push(withBox({ ...s, first: 1885, polys: sp.outside, geoHash: undefined })); cut++; } else gone++;
+    // Africa's own states and peoples (africaCarries) keep, for 1885, their land that no row of 1886 holds (Noah, 6 December 2026:
+    // "please do a review of all of africa from 1885 to 1910, ensuring that there is continuity and no overlapping as the transition to
+    // colonization completes"). Before, the whole of 1885 was drawn as 1886 is, so the Tuareg, Bornu, Wadai, Lunda, the Somali, the
+    // Oromo, Ottoman Libya's interior, and the rest went blank at the Berlin Conference, and stayed blank until a colony's shape reached
+    // them, some fifteen years on. Such a span goes on from the Conference's day (BERLIN_1885) with that land and its land outside.
+    let rest = [];
+    // Not a state CShapes draws itself (csNames: its rows of 1886 that are CShapes' own). A state with a row the builder carried keeps
+    // the rest too: from the second build on the rows of 1886 hold what the first carried, and a state left only that row lost the
+    // rest of its land of 1884 (Bornu's north, the Shona, Bangwato, Lunda: build 14).
+    if (africaCarries(s, csNames)) {
+      const ib = boxOf(sp.inside), left = subtract(sp.inside, rowIn.filter((x) => boxHit(x.box, ib)).map((x) => x.inside));
+      rest = keepRemnant(left, km2Of(sp.inside), 1, widthOf(sp.inside));
+    }
+    // The land kept goes on from the Conference's day as a span of its own (dayFrom): as a part of the state's span of 1885 it took
+    // the day of that state's own last change of 1885 (the Ottoman Empire's: Bulgaria and Eastern Rumelia, 18 September), and
+    // Libya went blank from February to September.
+    if (rest.length) { res.push(withBox({ ...s, first: 1885, polys: rest, geoHash: undefined, also: [...(s.also || []), BERLIN_1885], dayFrom: [1885, dayOf(BERLIN_DAY)] })); kept++; }
+    if (sp.outside.length) { res.push(withBox({ ...s, first: 1885, polys: sp.outside, geoHash: undefined })); cut++; } else if (!rest.length) gone++;
   }
   for (let i = 0; i < res.length; i++) {
     const s = res[i];
@@ -5142,15 +5212,11 @@ const africa1885 = (list) => {
     if (has([(b[0] + b[2]) / 2, (b[1] + b[3]) / 2])) { res[i] = { ...s, also: [BERLIN_1885] }; ended++; }
   }
   let added = 0;
-  for (const r of rows) {
-    if (!boxHit(r.box, mbox)) continue;
-    const sp = split(r.polys);
-    failed += sp.failed;
-    if (!sp.inside.length) continue;
-    res.push(withBox({ name: r.name, ruler: r.ruler, part: "", people: 0, b: r.soft ? 1 : 2, redrawn: !r.soft, status: r.status, first: 1885, last: 1885, polys: sp.inside, wiki: r.wiki, cap: r.cap, noLabel: !r.label, src: "seam", also: [BERLIN_1885] }));
+  for (const { r, inside } of rowIn) {
+    res.push(withBox({ name: r.name, ruler: r.ruler, part: "", people: r.people || 0, b: r.soft ? 1 : 2, redrawn: !r.soft, status: r.status, first: 1885, last: 1885, polys: inside, wiki: r.wiki, cap: r.cap, noLabel: !r.label, src: "seam", also: [BERLIN_1885] }));
     added++;
   }
-  console.log("africa 1885: " + added + " spans of 1885 from the rows of 1 January 1886 inside the ring, " + gone + " spans of 1885 replaced whole and " + cut + " cut to their land outside it, " + ended + " spans that end with 1884 dated with them" + (failed ? ", " + failed + " pieces that could not be cut and went whole to the side most of their points lie on" : ""));
+  console.log("africa 1885: " + added + " spans of 1885 from the rows of 1 January 1886 inside the ring, " + gone + " spans of 1885 replaced whole and " + cut + " cut to their land outside it (" + kept + " of them Africa's own, keeping their land the rows leave blank), " + ended + " spans that end with 1884 dated with them" + (failed ? ", " + failed + " pieces that could not be cut and went whole to the side most of their points lie on" : ""));
   return res;
 };
 // Eupen and Malmedy: the German Empire's land of 1885, in the table, inside CShapes' Belgium of 1886 (see the seam below). Taken
@@ -5372,6 +5438,10 @@ for (let n = 0; n < CHUNK_STARTS.length; n++) {
     if (s.last + 1 > e.z) { e.z = s.last + 1; e.l = s; }
   }
   const need = new Set([...ends.values()].flatMap((e) => [e.f, e.l]));
+  // And every span of 1885 in Africa that may go on from 1886 (Africa's own states and peoples, below): builds 11 and 12 let the
+  // peoples' shapes go here, and none of them went on.
+  const abox = boxOf([[AFRICA]]);
+  for (const s of dated) if (s.polys && s.first <= 1885 && s.last >= 1885 && africaCarries(s, { has: () => false }) && boxHit(s.box || boxOf(s.polys), abox)) need.add(s);
   for (const s of dated) if (!need.has(s)) s.polys = null;
   for (const ch of datedChunks) delete ch.spans;
 }
@@ -6166,6 +6236,37 @@ for (const r of csOccupy(csZones(csRedraw(csWithExtras(csRaw))))) {
   hbEdits.forEach((e) => { const k = e.base.name + " <- " + e.from + " " + e.y; added.set(k, Math.max(added.get(k) || 0, km2Of(e.polys))); });
   console.log("from 1886: " + backs + " spans backfilled from later CShapes shapes, " + backEdits.length + " pieces added to CShapes spans by them; " + hbFills.length + " spans filled from historical-basemaps, " + hbEdits.length + " pieces of it added to the states that hold most of their shape: " + [...added].sort((p, q) => q[1] - p[1]).slice(0, 25).map(([k, v]) => k + " " + Math.round(v / 1000) + "k km²").join("; "));
   list = reshape(list, hbEdits, false).concat(hbFills);
+  // Africa's own states and peoples of 1885 (africa1885 left them their land the rows of 1886 leave blank) go on from 1886 on the
+  // land that no CShapes shape and no fill above holds, each piece until a shape or a fill reaches it, and to AFRICA_CARRY_TO at the
+  // latest (Noah, 6 December 2026, the review of Africa from 1885 to 1910). A people stays a people (hatched; the rows of 1886 on
+  // carry the flag since then). The Ottoman Empire's pieces join CShapes' Ottoman spans.
+  {
+    const carryTo = Math.min(endDay, dayOf(AFRICA_CARRY_TO)), csLine = (n) => lineageNames(n).some((m) => csNames.has(m));
+    const names = { has: (n) => csLine(n) };
+    const carryEdits = [], carried = [];
+    for (const s of dated) {
+      // A span of 1885 from a row of 1886 (src "seam") goes on too: from the second build on, the carried spans' own rows of 1886
+      // come back that way (prev1886), and the land africa1885 left them is the rest.
+      if (s.first > 1885 || s.last < 1885 || !s.polys || !africaCarries(s, names)) continue;
+      const polys = s.polys.filter((q) => { const pt = innerPoint(q); return pt && ringHas(AFRICA, pt[0], pt[1]); });
+      if (!polys.length) continue;
+      const whole = km2Of(polys), box = boxOf(polys), width = widthOf(polys);
+      // Cut by the shapes themselves, not by the cells they touch: a small people's every cell meets a colony's, and the cells' rule
+      // (cellOpt's drop) could take a whole people away.
+      for (const r of cutOver(polys, box, 0, carryTo, list, cellOpt(polys, 0))) {
+        const kept = keepRemnant(r.polys, whole, 1, width);
+        if (!kept.length) continue;
+        if (csLine(s.name)) {
+          const kin = new Set(lineageNames(s.name)), homes = list.filter((x) => x.cs && kin.has(x.name) && x.first <= r.last && r.first <= x.last);
+          homes.forEach((x) => carryEdits.push({ base: x, first: Math.max(r.first, x.first), last: Math.min(r.last, x.last), polys: kept, add: true }));
+          if (homes.length) continue;
+        }
+        carried.push(withBox({ name: s.name, ruler: s.ruler || "", part: s.part || "", people: s.people ? 1 : 0, b: s.b, loose: !s.ruler && !s.people, status: s.ruler ? s.status : 0, first: r.first, last: r.last, polys: kept, wiki: s.wiki || s.name, src: s.src || "carry", ...(s.bsrc ? { bsrc: s.bsrc } : {}) }));
+      }
+    }
+    list = reshape(list, carryEdits, false).concat(carried);
+    console.log("from 1886: Africa's own states and peoples carried on land nothing else holds: " + carried.length + " spans (" + carried.filter((x) => x.people).length + " of peoples), " + carryEdits.length + " pieces added to CShapes' spans of the same state");
+  }
   {
     const axisPath = resolve(here, "control/ww2-axis.json");
     if (!existsSync(axisPath)) console.warn("WW2: no " + axisPath + " (run build-control.mjs first), so the wartime borders are left out");
@@ -6219,7 +6320,7 @@ for (const r of csOccupy(csZones(csRedraw(csWithExtras(csRaw))))) {
     // had settled: dotted, as before 1886, where the same sources' outlines are dotted. Only a span that ends before 1933 (LOOSE_TO:
     // the Kingdom of Hejaz and Nejd, the last such state, became Saudi Arabia in September 1932): the fills of later maps are
     // island states, or a state of today drawn for the few days between two of CShapes' dates.
-    csParts.push({ p: { gwcode: "x:" + x.name, status: claims ? "disputed" : owner ? STATUS_NAME[x.status] : "independent" }, name: x.name, owner, claims, b: x.loose && !owner && !claims && x.last < LOOSE_TO ? 1 : x.b, noLabel: !!x.noLabel || !!x.piece, piece: !!x.piece, wiki: x.wiki, keep: !!x.keep, start: x.first, end: x.last >= endDay ? -1 : x.last, geometry, srcCode: srcOf(x, false, true) });
+    csParts.push({ p: { gwcode: "x:" + x.name, status: claims ? "disputed" : owner ? STATUS_NAME[x.status] : "independent" }, name: x.name, owner, claims, people: x.people ? 1 : 0, b: x.loose && !owner && !claims && x.last < LOOSE_TO ? 1 : x.b, noLabel: !!x.noLabel || !!x.piece, piece: !!x.piece, wiki: x.wiki, keep: !!x.keep, start: x.first, end: x.last >= endDay ? -1 : x.last, geometry, srcCode: srcOf(x, false, true) });
   }
   console.log("from 1886: " + Math.round(process.memoryUsage().heapUsed / 1e6) + " MB heap, " + fills.length + " spans filled from Cliopatria (" + twins + " of them under the CShapes name of the same state, from CLIO_TWIN), " + list.filter((x) => x.small).length + " small territories");
 }
@@ -6269,7 +6370,8 @@ const csRows = csParts.map((r, i) => {
     const pick = capPicker(r.wiki || csWiki(r.name, y0), polysOf(r.geometry)), c = pick && pick(y0);
     if (c) { cap = capitalOf(CAP_NAME[c[0]] || c[0], c[1], c[2]); csCapsAdded++; }
   }
-  return [id, owner ? catId(owner) : -1, r.start, r.end, CS_STATUS[r.p.status] ?? 0, cap, label, String(r.p.gwcode), r.claims ? r.claims.map(catId) : null, r.b !== undefined && r.b <= 1 ? 1 : 0];
+  if (r.people) entry.kind = kindOf(r.name);
+  return [id, owner ? catId(owner) : -1, r.start, r.end, CS_STATUS[r.p.status] ?? 0, cap, label, String(r.p.gwcode), r.claims ? r.claims.map(catId) : null, r.b !== undefined && r.b <= 1 ? 1 : 0, r.people ? kindOf(r.name) : 0];
 });
 console.log("capitals from 1886: " + csCapsAdded + " shapes CShapes gives no capital took one from Wikidata or Wikipedia");
 csHi.objects.p.geometries.forEach((g) => { delete g.properties; });
@@ -6728,7 +6830,7 @@ const entries = catalogue.map((e, id) => {
   if (years) row.push(years);
   return row;
 });
-writeFileSync(resolve(out, "modern.json"), JSON.stringify({ from: CS_FROM, to: CS_TO, rows: csRows.map((r) => (r[9] ? r.slice(0, 7).concat([r[8] || 0, 1]) : r[8] ? r.slice(0, 7).concat([r[8]]) : r.slice(0, 7))), src: csParts.map((r) => r.srcCode ?? srcOf(r.p && !String(r.p.gwcode).startsWith("x:") ? { cs: r, name: r.name, first: r.start, last: r.end } : { ...r, first: r.start, last: r.end }, false, true)), lo: csLo }));
+writeFileSync(resolve(out, "modern.json"), JSON.stringify({ from: CS_FROM, to: CS_TO, rows: csRows.map((r) => (r[10] ? r.slice(0, 7).concat([r[8] || 0, r[9] ? 1 : 0, r[10]]) : r[9] ? r.slice(0, 7).concat([r[8] || 0, 1]) : r[8] ? r.slice(0, 7).concat([r[8]]) : r.slice(0, 7))), src: csParts.map((r) => r.srcCode ?? srcOf(r.p && !String(r.p.gwcode).startsWith("x:") ? { cs: r, name: r.name, first: r.start, last: r.end } : { ...r, first: r.start, last: r.end }, false, true)), lo: csLo }));
 writeFileSync(resolve(out, "modern-hi.json"), JSON.stringify({ hi: csHi }));
 // The treaty borders before 1886 and the unsettled ones after, by polity number (see FIRM and VAGUE).
 const pairIds = (names, what) => names.map((n) => { const i = idOf.get(n); if (i === undefined) console.warn(what + ": no polity named " + n); return i; }).filter((i) => i !== undefined);
@@ -6741,21 +6843,49 @@ writeFileSync(resolve(out, "tags.json"), tagsJSON() + "\n");
 const landGeom = client.merge(prov, prov.objects.provinces.geometries);
 let polys = landGeom.coordinates.filter((poly) => d3.geoArea({ type: "Polygon", coordinates: poly }) * R_KM * R_KM > 4);
 // UCHRONIA's provinces are simplified so far that some small territories lose their land (Gibraltar's Rock was sea south of 36.14° N), and the page clips every shape to the land; so the part of a small territory's shape that the land leaves out is joined to the land beside it.
-{
-  const added = [];
+// An entry with `coast` (Hong Kong and Macau) also has the land beside it fitted to it: within so many kilometres of its shape,
+// the land is the shape and Natural Earth's units of the country beside it, and other land is taken away, since the provinces'
+// coast there cuts straight across the bays and the harbours (the Inner Harbour of Macau was land), which left strips of
+// land outside the territory's outline along its whole coast. `onlyCoast` fits those entries alone (the finest land).
+const fitSmallLand = (polys, onlyCoast, label) => {
+  const added = [], cutAway = [];
   SMALL.forEach((s, i) => {
+    if (onlyCoast && !s.coast) return;
     const sp = rewind(smallPolys[i]), b = boxOf(sp), near = [b[0] - 0.05, b[1] - 0.05, b[2] + 0.05, b[3] + 0.05];
     const hit = polys.map((p, k) => k).filter((k) => boxHit(boxOf([polys[k]]), near));
     const missing = hit.length ? rewind(tryClip(clip.difference, sp, rewind(clipRect(hit.map((k) => polys[k]), near))) || []) : sp;
     const km2 = km2Of(missing);
-    if (km2 < 0.5) return;
-    const joined = rewind(tryClip(clip.union, hit.map((k) => polys[k]), missing) || []);
-    if (!joined.length) return;
-    polys = polys.filter((p, k) => !hit.includes(k)).concat(joined);
-    added.push(s.name + " " + km2.toFixed(1) + " km²");
+    if (km2 >= 0.5) {
+      // Joined as the whole shape, not the missing part alone, whose edge along the old coast is cut afresh and so does not
+      // quite meet it: the two stayed apart as pieces of land with a hairline between them (the west of Lantau).
+      const joined = rewind(tryClip(clip.union, hit.map((k) => polys[k]), sp) || []);
+      if (joined.length) {
+        polys = polys.filter((p, k) => !hit.includes(k)).concat(joined);
+        added.push((s.name || "the land of " + s.shape.c) + " " + km2.toFixed(1) + " km²");
+      }
+    }
+    if (!s.coast) return;
+    const zone = rewind(polysOf(turfBuf({ type: "Feature", properties: {}, geometry: { type: "MultiPolygon", coordinates: sp } }, s.coast.km, { units: "kilometers", steps: 8 }).geometry)), zb = boxOf(zone);
+    const beside = neAll.filter((f) => f.properties.adm0_a3 === s.coast.beside).map((f) => polysOf(f.geometry).filter((poly) => boxHit(boxOf([poly]), zb))).filter((ps) => ps.length);
+    const spare = rewind(tryClip(clip.difference, zone, sp, ...beside) || []);
+    const at = polys.map((p, k) => k).filter((k) => boxHit(boxOf([polys[k]]), zb));
+    if (!spare.length || !at.length) return;
+    const before = km2Of(rewind(clipRect(at.map((k) => polys[k]), zb)));
+    // The neighbour's land inside the zone is Natural Earth's too, so the two meet as they do there (the provinces' coast left
+    // water across the isthmus of Macau).
+    const theirs = beside.length ? tryClip(clip.intersection, zone, clip.union(...beside)) : null;
+    const whole = theirs && theirs.length ? tryClip(clip.union, at.map((k) => polys[k]), theirs) : null;
+    const cut = tryClip(clip.difference, whole || at.map((k) => polys[k]), spare);
+    if (!cut) { console.warn("land: could not fit the coast to " + s.shape.c); return; }
+    // Crumbs the cut leaves (under 0.3 km²) go with it, unless they are the territory's own.
+    const kept = rewind(cut).filter((poly) => polyKm2(poly) >= 0.3 || d3.geoContains({ type: "MultiPolygon", coordinates: sp }, poly[0][0]));
+    polys = polys.filter((p, k) => !at.includes(k)).concat(kept);
+    cutAway.push(s.shape.c + " " + (before - km2Of(rewind(clipRect(kept.filter((poly) => boxHit(boxOf([poly]), zb)), zb)))).toFixed(1) + " km²");
   });
-  console.log("land: small territories' land added where the land left it out: " + (added.join(", ") || "none"));
-}
+  console.log(label + ": small territories' land added where the land left it out: " + (added.join(", ") || "none") + "; taken away beside a fitted coast: " + (cutAway.join(", ") || "none"));
+  return polys;
+};
+polys = fitSmallLand(polys, false, "land");
 const land = { type: "FeatureCollection", features: [{ type: "Feature", properties: {}, geometry: { type: "MultiPolygon", coordinates: polys } }] };
 const landTopo = (km, q) => {
   const t = server.topology({ land }, q);
@@ -6768,7 +6898,7 @@ writeFileSync(resolve(out, "land.json"), JSON.stringify({ hi: landTopo(0.6, 5e5)
   else {
     const detail = JSON.parse(readFileSync(detailPath, "utf8"));
     const fineGeom = client.merge({ ...prov, arcs: detail.arcs, transform: detail.transform }, prov.objects.provinces.geometries);
-    const fine = { type: "FeatureCollection", features: [{ type: "Feature", properties: {}, geometry: { type: "MultiPolygon", coordinates: fineGeom.coordinates.filter((poly) => d3.geoArea({ type: "Polygon", coordinates: poly }) * R_KM * R_KM > 4) } }] };
+    const fine = { type: "FeatureCollection", features: [{ type: "Feature", properties: {}, geometry: { type: "MultiPolygon", coordinates: fitSmallLand(fineGeom.coordinates.filter((poly) => d3.geoArea({ type: "Polygon", coordinates: poly }) * R_KM * R_KM > 4), true, "the finest land") } }] };
     const t = server.topology({ land: fine }, FINE_Q);
     writeFileSync(resolve(out, "land-detail.json"), JSON.stringify(client.quantize(stripZ(simplify.simplify(simplify.presimplify(t, simplify.sphericalTriangleArea), weightFor(FINE_KM))), FINE_Q)));
   }
