@@ -5801,7 +5801,7 @@
   // The rubber band: pulled past 34,000 BC or the present, the bar's years and its marker follow the pull at a
   // lessening rate, up to BAND_MAX px, and spring back when let go (over BAND_MS); a glide or a scroll that runs into
   // an end bounces a little. None of it with reduced motion.
-  var band = 0, bandRaf = 0, bandIdle = 0, wheelOver = 0, wheelLet = false, wheelStep = 0, wheelPrev = 0, wheelRun = 0, WHEEL_FADE = 4, BAND_MAX = 36, BAND_MS = 90;
+  var band = 0, bandRaf = 0, bandIdle = 0, wheelOver = 0, wheelLet = false, wheelGlide = false, wheelPrev = 0, wheelAt = 0, wheelSign = 0, wheelHist = [], WHEEL_FADE = 5, BAND_MAX = 36, BAND_MS = 90;
   function rubber(o) { return Math.sign(o) * BAND_MAX * (1 - 1 / (Math.abs(o) * 0.55 / BAND_MAX + 1)); }
   // How far, in px, the start `s` lies past an end: positive past the beginning, negative past the present.
   function pastEnd(s) { return (clampStart(s) - s) * tl.ppy; }
@@ -6326,25 +6326,36 @@
     e.preventDefault();
     var to = tl.start + d / tl.ppy, o = pastEnd(to);
     // Scrolling on past an end stretches the bar and holds it while the fingers keep scrolling; it springs back once
-    // they let go. A browser doesn't say when fingers leave a trackpad, and the trackpad glides on for up to a second
-    // after, so the glide is told by its shape: four steps in a row, each smaller than the one before, under 60% of the
-    // largest (WHEEL_FADE). A hand slowing down rarely does that; it then springs back at once, and the rest of the glide
-    // is let go without stretching again. Otherwise it springs back 90 ms after the scrolling stops.
+    // they let go, as a list does on a Mac or an iPhone. A browser doesn't say when fingers leave a trackpad, and the
+    // trackpad glides on for a second or two after, in whole pixels, so the glide is told by its shape, on every step
+    // (before an end is reached too): five steps in a row, none larger than the one before, that end under 92% of the
+    // step five back (WHEEL_FADE). Fingers are rarely that even, and it stays a glide until a step is larger again. The band then springs back at
+    // once and the rest of the glide is let go without stretching again; a glide that reaches an end only bounces off
+    // it. A step a quarter and half a pixel above the last is the fingers again. Otherwise the band springs back
+    // 90 ms after the scrolling stops.
+    var ts = performance.now(), ad = Math.abs(d), fresh = ts - wheelAt > 120 || Math.sign(d) !== wheelSign;
+    wheelAt = ts; wheelSign = Math.sign(d);
+    if (fresh || ad >= wheelPrev * 1.25 + 0.5) { wheelHist.length = 0; wheelLet = wheelGlide = false; }
+    else if (ad > wheelPrev) wheelHist.length = 0;
+    wheelPrev = ad;
+    wheelHist.push(ad);
+    if (wheelHist.length > WHEEL_FADE + 1) wheelHist.shift();
+    if (wheelHist.length > WHEEL_FADE && ad <= wheelHist[0] * 0.92) wheelGlide = true;
     if (o && (band || wheelLet || Math.abs(clampStart(to) - tl.start) < 1e-6)) {
       clearTimeout(bandIdle);
-      bandIdle = setTimeout(function () { wheelOver = 0; wheelLet = false; wheelStep = wheelPrev = wheelRun = 0; springBack(); }, 90);
+      bandIdle = setTimeout(function () { wheelOver = 0; springBack(); }, 90);
       if (wheelLet) return;
-      var ad = Math.abs(d);
-      wheelRun = ad < wheelPrev * 0.98 ? wheelRun + 1 : 0;
-      wheelPrev = ad;
-      wheelStep = Math.max(wheelStep, ad);
-      if (band && wheelRun >= WHEEL_FADE && ad < wheelStep * 0.6) { wheelLet = true; wheelOver = 0; springBack(); return; }
+      if (wheelGlide) {
+        wheelLet = true; wheelOver = 0;
+        if (band) springBack(); else if (ad > 2.5) bounce(rubber(Math.sign(o) * ad * 7.5));
+        return;
+      }
       wheelOver = band && Math.sign(o) !== Math.sign(wheelOver) ? 0 : wheelOver;
       wheelOver += o;
       setBand(rubber(wheelOver));
       return;
     }
-    wheelOver = 0; wheelLet = false; wheelStep = wheelPrev = wheelRun = 0;
+    wheelOver = 0;
     if (band) setBand(0);
     setWindow(to);
     markerInWindow();
