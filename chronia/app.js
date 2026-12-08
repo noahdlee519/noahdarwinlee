@@ -1947,7 +1947,7 @@
     if (layers.subdivisions && S >= DIV_FROM) { var dd = divDay(); if (dd !== null) div = divRegions(dd, true).map(function (r) { return divState(r, dd); }); }
     return {
       e: baseEpoch, snap: snap, L: L, land: landList, lakes: lakes ? lakesAt() : null, rivers: rivers, riverAt: geog ? stateOf(geog.riverTimes) : -1,
-      marsh: geog ? geog.marshes.map(function (m) { return inSpan(m.from, m.to) ? 1 : 0; }).join("") : "", div: div, hover: hoverId, sel: selected, lapse: lapse ? lapse.f : null,
+      marsh: geog ? geog.marshes.map(function (m) { return inSpan(m.from, m.to) ? 1 : 0; }).join("") : "", div: div, hover: hoverId + "|" + hoverPlace, sel: selected, lapse: lapse ? lapse.f : null,
       view: [view.lon, view.lat, view.zoom, view.roll, flat ? 1 : 0, canvas.width, canvas.height, dpr, W, H, cx, cy, baseR, baseK, freeT, freeB].join()
     };
   }
@@ -4456,6 +4456,11 @@
   ];
   var CITY_SMALL_CAPITAL = { size: 11.6, font: "400 ", ls: 0.1, ink: "city", halo: 2.4 };
   function cityCaps(name) { try { return name.toLocaleUpperCase(LANG); } catch (e) { return name.toUpperCase(); } }
+  // The city or town under the pointer is drawn a quarter larger, mark and name (Noah, 7 December 2026), on top of the places
+  // around it. It keeps the place the layout gave it at its usual size, so hovering never moves a name, and its label's box is
+  // the larger one, so the pointer stays on it over the larger name. hoverPlace is its key (placeKey).
+  var hoverPlace = "", hoverDraw = null, HOVER_GROW = 1.25;
+  function placeKey(city, name) { return city ? "c" + (city.id != null ? city.id : city.lon + "," + city.lat) : "n" + name; }
   function placeOne(placed, p, name, k, kind, held, ref, sel) {
     if (!sel && !(kind === 0 ? layers.capitals : layers.cities)) return false;
     var st = kind === 0 && !(ref && cityTierAt(ref.city, now) === 1) ? CITY_SMALL_CAPITAL : CITY_STYLE[kind], size = st.size * (k > 1 ? 1.05 : 1) * (sel ? 1.4 : 1);
@@ -4472,15 +4477,35 @@
       if (s < 2 * n && (!insideView(box) || (s < n && collides(placed, box)))) continue;
       if (mark) placed.push(mark);
       placed.push(box);
-      drawMark(p, k, kind, sel);
+      var city = ref && ref.city, G = !sel && hoverPlace && placeKey(city, name) === hoverPlace ? HOVER_GROW : 1, kk = k, sz = size, hh = h, ww = w;
+      if (G !== 1) {
+        // Grown about its mark, on the same side of it as the layout put the name.
+        var rg = rm * G, gg = rg + 3, si = s % n;
+        kk = k * G; sz = size * G; hh = h * G;
+        ctx.font = st.font + sz.toFixed(2) + "px " + SERIF;
+        ww = ctx.measureText(txt).width;
+        tx = si === 0 ? p[0] + gg : si === 1 ? p[0] - gg - ww : p[0] - ww / 2;
+        ty = si === 2 ? p[1] - rg - 2.5 - hh / 2 : si === 3 ? p[1] + rg + 2.5 + hh / 2 : p[1];
+        box = { x: tx - 1.5, y: ty - hh / 2 - 1.5, w: ww + 3, h: hh + 3 };
+      }
       ctx.textAlign = "left";
-      ctx.lineWidth = st.halo + (sel ? 1.2 : 0); ctx.strokeStyle = pal["city-halo"]; ctx.fillStyle = sel ? pal.select : pal[st.ink];
-      inkText(txt, tx, ty);
-      var lab = { name: name, x: p[0], y: p[1], size: size, kind: ["capital", "city", "town"][kind], box: box, ref: ref || null }, city = ref && ref.city;
+      ctx.lineWidth = st.halo + (sel ? 1.2 : 0) + (G !== 1 ? 0.5 : 0); ctx.strokeStyle = pal["city-halo"]; ctx.fillStyle = sel ? pal.select : pal[st.ink];
+      if (G !== 1) {
+        var font = ctx.font, lw = ctx.lineWidth, fc = ctx.fillStyle, ls = st.ls * G, dx = tx, dy = ty;
+        hoverDraw = function () {
+          drawMark(p, kk, kind, false);
+          ctx.textAlign = "left"; ctx.font = font; ctx.letterSpacing = ls + "px"; ctx.lineWidth = lw; ctx.strokeStyle = pal["city-halo"]; ctx.fillStyle = fc;
+          inkText(txt, dx, dy);
+        };
+      } else {
+        drawMark(p, k, kind, sel);
+        inkText(txt, tx, ty);
+      }
+      var lab = { name: name, x: p[0], y: p[1], size: sz, kind: ["capital", "city", "town"][kind], box: box, ref: ref || null };
       if (city) { lab.id = city.id; lab.qid = city.qid; lab.lon = city.lon; lab.lat = city.lat; }
       placedLabels.push(lab);
-      if (placeRec && placeLL) placeRec.push({ ll: placeLL, name: name, txt: txt, k: k, kind: kind, sel: !!sel, ref: ref || null, rm: mark ? rm : 0, dx: tx - p[0], dy: ty - p[1], w: w, h: h, size: size,
-        font: ctx.font, ls: st.ls, lw: ctx.lineWidth, hc: ctx.strokeStyle, fc: ctx.fillStyle });
+      if (placeRec && placeLL) placeRec.push({ ll: placeLL, name: name, txt: txt, k: kk, kind: kind, sel: !!sel, ref: ref || null, rm: mark ? rm : 0, dx: tx - p[0], dy: ty - p[1], w: ww, h: hh, size: sz,
+        font: ctx.font, ls: st.ls * G, lw: ctx.lineWidth, hc: ctx.strokeStyle, fc: ctx.fillStyle });
       return true;
     }
     return false;
@@ -4507,7 +4532,7 @@
   var placeRec = null, placeLL = null, labelFresh = false;
   function placesSig(S) {
     return [current ? current.key : "", now, flat ? 1 : 0, view.zoom.toFixed(5), W, H, layoutEpoch, layers.capitals ? 1 : 0, layers.cities ? 1 : 0, cities ? cities.rows.length : 0,
-      selCity ? (selCity.id || selCity.lon + "," + selCity.lat) : "", markSize(S), textSprites && !skip.sprites ? 1 : 0].join("|");
+      selCity ? (selCity.id || selCity.lon + "," + selCity.lat) : "", hoverPlace, markSize(S), textSprites && !skip.sprites ? 1 : 0].join("|");
   }
   function placesCarried(placed, rec) {
     ctx.textBaseline = "middle"; ctx.lineJoin = "round"; ctx.textAlign = "left";
@@ -4570,6 +4595,7 @@
         if (p && p[2] >= 0.25) placeOne(placed, p, cityShownNameL(c, now), k, list[i].tier <= 1 ? 1 : 2, false, { city: c });
       }
     }
+    if (hoverDraw) { var hd = hoverDraw; hoverDraw = null; hd(); }
     ctx.letterSpacing = "0px";
     ctx.textAlign = "center";
   }
@@ -5435,7 +5461,7 @@
   }
   canvas.addEventListener("pointerup", endPointer);
   canvas.addEventListener("pointercancel", endPointer);
-  canvas.addEventListener("pointerleave", function (e) { if (e.pointerType === "mouse" && !pointers.size) { setHover(-1); hideTip(); } });
+  canvas.addEventListener("pointerleave", function (e) { if (e.pointerType === "mouse" && !pointers.size) { setHover(-1); setHoverPlace(""); hideTip(); } });
   // No page zoom on a touch screen (see the note on touch-action in app.css): Safari's own pinch events are refused wherever they
   // begin, but on a page in the sheet. A Mac's trackpad, which sends them too, is left alone.
   if (navigator.maxTouchPoints > 0) ["gesturestart", "gesturechange", "gestureend"].forEach(function (type) {
@@ -5493,13 +5519,21 @@
     hoverRaf = requestAnimationFrame(function () {
       hoverRaf = 0;
       if (!hoverXY || drag) return;
-      var town = cityAt(hoverXY[0], hoverXY[1], false);
-      if (town) { setHover(-1); canvas.classList.add("is-over"); showCityTip(hoverXY[0], hoverXY[1], town); return; }
-      var p = polityAt(hoverXY[0], hoverXY[1]);
+      var town = cityAt(hoverXY[0], hoverXY[1], false), p = polityAt(hoverXY[0], hoverXY[1]);
+      // Over a city or town, the state it lies in keeps its hover shade (Noah, 7 December 2026; until then it went), and the
+      // place is drawn larger (hoverPlace).
+      setHoverPlace(town ? placeKey(town.ref && town.ref.city, town.name) : "");
+      if (town) { setHover(p ? p.id : -1); canvas.classList.add("is-over"); showCityTip(hoverXY[0], hoverXY[1], town); return; }
       setHover(p ? p.id : -1);
       canvas.classList.toggle("is-over", !!p);
       if (p) showTip(hoverXY[0], hoverXY[1], p); else hideTip();
     });
+  }
+  function setHoverPlace(key) {
+    if (key === hoverPlace) return;
+    hoverPlace = key;
+    labelCache.delete("places");
+    scheduleRender();
   }
   function setHover(id) {
     if (id === hoverId) return;
