@@ -235,10 +235,10 @@ body.ch-page {
   background-color: var(--bg);
 }
 
-/* The map's hover tip is the paper at 80%, so the map shows faintly through it; its text and border stay solid (Noah,
+/* The map's hover tip is the paper at 90% (80% at first), so the map shows faintly through it; its text and border stay solid (Noah,
    7 December 2026). */
 .ch-tip {
-  background-color: rgb(241 231 207 / 0.8);
+  background-color: rgb(241 231 207 / 0.9);
 }
 
 /* The note that asks to pause before clicking a state, on the atlas's paper under a brass rail, as the panels are. */

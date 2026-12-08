@@ -4456,10 +4456,11 @@
   ];
   var CITY_SMALL_CAPITAL = { size: 11.6, font: "400 ", ls: 0.1, ink: "city", halo: 2.4 };
   function cityCaps(name) { try { return name.toLocaleUpperCase(LANG); } catch (e) { return name.toUpperCase(); } }
-  // The city or town under the pointer is drawn a quarter larger, mark and name (Noah, 7 December 2026), on top of the places
+  // The city or town under the pointer is drawn an eighth larger, mark and name (Noah, 7 December 2026: a quarter at first, toned
+  // down the same day), on top of the places
   // around it. It keeps the place the layout gave it at its usual size, so hovering never moves a name, and its label's box is
   // the larger one, so the pointer stays on it over the larger name. hoverPlace is its key (placeKey).
-  var hoverPlace = "", hoverDraw = null, HOVER_GROW = 1.25;
+  var hoverPlace = "", hoverDraw = null, HOVER_GROW = 1.12;
   function placeKey(city, name) { return city ? "c" + (city.id != null ? city.id : city.lon + "," + city.lat) : "n" + name; }
   function placeOne(placed, p, name, k, kind, held, ref, sel) {
     if (!sel && !(kind === 0 ? layers.capitals : layers.cities)) return false;
@@ -4488,8 +4489,11 @@
         ty = si === 2 ? p[1] - rg - 2.5 - hh / 2 : si === 3 ? p[1] + rg + 2.5 + hh / 2 : p[1];
         box = { x: tx - 1.5, y: ty - hh / 2 - 1.5, w: ww + 3, h: hh + 3 };
       }
+      // The mark is drawn before the name's halo and ink are set, since drawMark leaves its own ink in them (a capital's ring is
+      // stroked in the cities' ink, which drawn round a name made it heavy and black; 7 December 2026).
+      if (G === 1) drawMark(p, k, kind, sel);
       ctx.textAlign = "left";
-      ctx.lineWidth = st.halo + (sel ? 1.2 : 0) + (G !== 1 ? 0.5 : 0); ctx.strokeStyle = pal["city-halo"]; ctx.fillStyle = sel ? pal.select : pal[st.ink];
+      ctx.lineWidth = st.halo + (sel ? 1.2 : 0) + (G !== 1 ? 0.3 : 0); ctx.strokeStyle = pal["city-halo"]; ctx.fillStyle = sel ? pal.select : pal[st.ink];
       if (G !== 1) {
         var font = ctx.font, lw = ctx.lineWidth, fc = ctx.fillStyle, ls = st.ls * G, dx = tx, dy = ty;
         hoverDraw = function () {
@@ -4497,10 +4501,7 @@
           ctx.textAlign = "left"; ctx.font = font; ctx.letterSpacing = ls + "px"; ctx.lineWidth = lw; ctx.strokeStyle = pal["city-halo"]; ctx.fillStyle = fc;
           inkText(txt, dx, dy);
         };
-      } else {
-        drawMark(p, k, kind, sel);
-        inkText(txt, tx, ty);
-      }
+      } else inkText(txt, tx, ty);
       var lab = { name: name, x: p[0], y: p[1], size: sz, kind: ["capital", "city", "town"][kind], box: box, ref: ref || null };
       if (city) { lab.id = city.id; lab.qid = city.qid; lab.lon = city.lon; lab.lat = city.lat; }
       placedLabels.push(lab);
