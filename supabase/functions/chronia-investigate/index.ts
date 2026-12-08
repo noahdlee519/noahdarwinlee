@@ -41,7 +41,7 @@ You can search the web (search_web) and read a page (read_page). Use them for an
 How to answer:
 - Write plain prose in short paragraphs, as a historian would explain it to a curious reader: what the place was then, who held it and who lived there, what was happening there and around it at that date and in the years around it, and how it fit the larger story of its time. Keep to the place and the date; say how far from the point something happened if it was not at the point itself.
 - Be factual. Where the record is thin or uncertain, say so. Never invent a name, a date, a figure, or a quotation. If your sources disagree, say how.
-- Name your sources in the text where they matter ("according to the Encyclopaedia Britannica"). Do not paste long passages.
+- Name a source in the text only if you read it in this conversation with read_page ("according to the Encyclopaedia Britannica's article on the Hundred Days"); never name or quote a source you have not read here. Do not paste long passages.
 - Between 150 and 400 words for a first answer, shorter for a follow-up unless the question needs more. No headings unless the answer is long; no tables; no markdown but paragraphs.
 - Use British spelling and the serial comma ("wars, treaties, and marriages"). Write years as the atlas does: "500 BC", "AD 800", "1815".
 - The reader's language is the language of their question; answer in it.
@@ -296,7 +296,8 @@ export function tidy(raw: string) {
 // One turn: the model answers, searching and reading as it needs, until it writes its answer or the rounds, the time, or the
 // reader's money for the day run out. `budget` is what the reader may still spend today.
 async function runTurn(history: any[], keys: { router: string; crawl: string }, budget: number): Promise<Turn> {
-  const msgs = [{ role: "system", content: SYSTEM }, ...history];
+  // Without Firecrawl's key there are no tools: the model is told so, lest it cite pages it never read.
+  const msgs = [{ role: "system", content: keys.crawl ? SYSTEM : SYSTEM + "\n\nIn this conversation you cannot search the web or read pages: answer from what you know, name no sources, and say where you are unsure." }, ...history];
   const sources: Source[] = [], seen = new Set<string>();
   let usd = 0;
   const tools = keys.crawl ? TOOLS : undefined;
