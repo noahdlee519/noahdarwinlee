@@ -4305,8 +4305,22 @@
     return ps[n - 1];
   }
   var cityRank = { t: NaN, n: 0, tag: -1, list: [] };
-  // The cities alive at t, largest first, each with its tier (1, the largest marks, to 4): by population, or as a
-  // city-size edit sets it; a city with a city-hide edit is left out.
+  // GaWC's world cities (data/gawc.json, written by tools/build-gawc.mjs): for each of its editions, the year and the ids of the
+  // cities it ranks Beta- or above. From the year of its first roster (1998) each such city is a large city (tier 1) until the next
+  // edition's year, whatever its size (Noah, 8 December 2026: "ever since global cities ranking have been published, make all cities
+  // that are at least beta rank treated as large cities on the map ... for that respective year that they are at least a beta rank
+  // city"): its mark is the larger one and its name is in capitals.
+  var gawc = null;
+  function gawcAt(t) {
+    if (!gawc) return null;
+    var e = null;
+    for (var i = 0; i < gawc.editions.length && gawc.editions[i][0] <= t; i++) e = gawc.editions[i];
+    if (!e) return null;
+    if (!e.set) e.set = new Set(e[1]);
+    return e.set;
+  }
+  // The cities alive at t, largest first, each with its tier (1, the largest marks, to 4): by population, or GaWC's ranking
+  // (gawcAt), or as a city-size edit sets it; a city with a city-hide edit is left out.
   function cityRanked(t) {
     if (cityRank.t === t && cityRank.n === cities.rows.length && cityRank.tag === edits.tag) return cityRank.list;
     var list = [], rows = cities.rows, ranks = cities.ranks, cityEdits = edits.cityN > 0;
@@ -4316,6 +4330,12 @@
     }
     list.sort(function (a, b) { return b.pop - a.pop; });
     for (i = 0; i < list.length; i++) list[i].tier = i < ranks[0] ? 1 : i < ranks[1] ? 2 : i < ranks[2] ? 3 : 4;
+    var world = gawcAt(t);
+    if (world) {
+      var raised = 0;
+      list.forEach(function (x) { if (x.tier > 1 && world.has(x.c.id)) { x.tier = 1; raised++; } });
+      if (raised) list.sort(function (a, b) { return a.tier - b.tier || b.pop - a.pop; });
+    }
     if (cityEdits) {
       list.forEach(function (x) { var v = editAt("city-size", x.c.id, t); if (v) x.tier = v.tier; });
       list.sort(function (a, b) { return a.tier - b.tier || b.pop - a.pop; });
@@ -4341,7 +4361,8 @@
   function loadMinorCities() {
     if (cities.minorLoad) return;
     cities.minorLoad = fetchJSON("data/cities-dated-minor.json").then(function (d) {
-      cities.rows = cities.rows.concat(prepCities(d, true));
+      var have = new Set(cities.rows.map(function (c) { return c.id; }));
+      cities.rows = cities.rows.concat(prepCities(d, true).filter(function (c) { return !have.has(c.id); }));
       cityNearCache.clear();
       scheduleRender();
     }).catch(function (e) { console.warn("cities", e); });
@@ -11296,7 +11317,8 @@
     Promise.all([
       fetchJSON("data/eras.json"), fetchJSON("data/land.json"), fetchJSON("data/cities-dated.json").catch(function () { return null; }),
       LANG === "en" ? null : fetchJSON("lang/places-" + LANG + ".json").catch(function () { return null; }),
-      ownOn ? ownFetch().catch(function () { return null; }) : null
+      ownOn ? ownFetch().catch(function () { return null; }) : null,
+      fetchJSON("data/gawc.json").catch(function () { return null; })
     ]).then(function (r) {
       PL = r[3] || {};
       if (ownOn && !r[4]) ownFailed();
@@ -11317,6 +11339,8 @@
         dated.times = dated.changes.filter(function (y) { return !dated.days.length || y < DAYS_FROM; }).map(function (y) { return y < MONTHLY_FROM ? y : timeOfDay(dayFromDate(y, 1, 1)); }).concat(dated.days.map(timeOfDay));
       }
       cities = r[2] ? { ranks: r[2].ranks, rows: prepCities(r[2], false), minorLoad: null } : null;
+      // GaWC's cities of the minor file come with data/gawc.json, so that they are large from the first frame (cityRanked).
+      if (cities && r[5]) { gawc = r[5]; if (gawc.rows && gawc.rows.length) cities.rows = cities.rows.concat(prepCities(gawc, true)); }
       buildPoints();
       var fine = h.y ? /^(\d{1,4})-(\d{2})$/.exec(h.y) : null;
       if (fine && +fine[1] < monthlyFrom() && +fine[2] >= 1 && +fine[2] <= 12) { ctlMonth = +fine[2]; h.y = fine[1]; }
