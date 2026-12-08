@@ -5433,3 +5433,58 @@ body.is-boxing .ch-globe {
   white-space: normal;
   text-align: center;
 }
+
+/* Recent investigations, kept in this browser: a fold in the point menu and at the top of the investigation's panel. */
+.ch-recent {
+  margin: 9px 0 0;
+  font-size: 14px;
+}
+.ch-recent[hidden] {
+  display: none;
+}
+.ch-recent-top {
+  margin: 0 34px 8px 0;
+}
+.ch-recent summary {
+  cursor: pointer;
+  color: var(--ch-muted);
+  font-size: 13.5px;
+}
+.ch-recent summary:hover {
+  color: var(--ink);
+}
+.ch-recent summary:focus-visible,
+.ch-recent-item:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+}
+.ch-recent-list {
+  margin: 5px 0 0;
+  padding: 0;
+  list-style: none;
+  max-height: 190px;
+  overflow-y: auto;
+  border-top: 1px solid var(--rule);
+}
+.ch-recent-item {
+  display: block;
+  width: 100%;
+  padding: 5px 2px;
+  border: 0;
+  border-bottom: 1px solid var(--rule);
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.25;
+  text-align: left;
+  cursor: pointer;
+}
+.ch-recent-item:hover {
+  background: rgb(255 255 255 / 0.35);
+}
+.ch-recent-item small {
+  display: block;
+  font-size: 12.5px;
+  color: var(--ch-muted);
+}

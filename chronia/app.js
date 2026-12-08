@@ -8644,6 +8644,7 @@
     var co = $("pin-coords");
     co.textContent = fmtLL(ll);
     co.classList.remove("is-copied");
+    syncRecent();
     pinMenu.hidden = false;
     pinPlace();
     invRefresh(false);
@@ -8725,13 +8726,20 @@
     if (lat < box.s || lat > box.n) return false;
     return box.w <= box.e ? lon >= box.w && lon <= box.e : lon >= box.w || lon <= box.e;
   }
+  // The box must hold the crosshair (Noah, 8 December 2026: "if the user creates their box outside the crosshair, prevent that
+  // please"): a box drawn beside it is refused, and the bar says why; while it is drawn, such a box shows red.
+  function boxHasPin(b) {
+    var p = invPin ? projectLL(invPin.lon, invPin.lat) : null;
+    return !!p && p[2] >= 0.05 && p[0] >= Math.min(b.x0, b.x1) && p[0] <= Math.max(b.x0, b.x1) && p[1] >= Math.min(b.y0, b.y1) && p[1] <= Math.max(b.y0, b.y1);
+  }
   function finishBox() {
     var b = boxDrag;
     boxDrag = null;
     if (!b) return;
     if (Math.abs(b.x1 - b.x0) < 8 || Math.abs(b.y1 - b.y0) < 8) { scheduleRender(); return; }
+    if (!boxHasPin(b)) { $("box-say").textContent = T("Draw the box round the crosshair"); scheduleRender(); return; }
     var box = boxOf(b.x0, b.y0, b.x1, b.y1);
-    if (!box) { $("box-say").textContent = T("Draw the box over the map"); scheduleRender(); return; }
+    if (!box || !inBox(box, invPin.lon, invPin.lat)) { $("box-say").textContent = T("Draw the box over the map"); scheduleRender(); return; }
     startInv(box);
   }
   // What the atlas shows in the box at the date: the states and peoples whose names stand in it, the largest first, its towns,
@@ -8771,11 +8779,13 @@
     if (!at0) return;
     invPin = { lon: at0.lon, lat: at0.lat };
     closeCard();
-    invo = { open: true, id: "", ticket: "", busy: false, box: box, ctx: invContext(box), turns: 0 };
+    invo = { open: true, id: "", ticket: "", busy: false, box: box, ctx: invContext(box), turns: 0, t: now, when: yearInput.value, msgs: [], lon: invPin.lon, lat: invPin.lat };
     var at = invo.ctx.at, place = at.city || (at.state ? polityNameL(polityAtLL([invPin.lon, invPin.lat]).id) : "");
-    $("inv-name").textContent = place ? T("Around {place}", { place: place }) : T("This location");
-    $("inv-where").textContent = fmtLL([invPin.lon, invPin.lat]) + " | " + yearInput.value;
+    invo.name = place ? T("Around {place}", { place: place }) : T("This location");
+    $("inv-name").textContent = invo.name;
+    $("inv-where").textContent = fmtLL([invPin.lon, invPin.lat]) + " | " + invo.when;
     invLog.textContent = "";
+    syncRecent();
     invQ.value = T("What was going on here?");
     invSend.disabled = false;
     invPanel.hidden = false;
@@ -8784,6 +8794,71 @@
     if (phoneQuery.matches) layout();
     invQ.focus();
     invQ.select();
+    scheduleRender();
+  }
+  // Recent investigations (Noah, 8 December 2026: "add it simply. and make it accessable when you right click as a dropdown option
+  // and at the top of the investigation blurb window"): each one that has an answer is kept in this browser (INV_STORE) with its
+  // place, date, box, messages, and the id and ticket that let it go on, for as long as chronia-investigate keeps the
+  // conversation (two days, less an hour: INV_KEEP_MS), the latest INV_MAX of them. The point menu and the top of the panel list
+  // them; picking one brings the map back to its place and date and opens it where it left off. It uses none of the day's
+  // investigations. Only this browser has them: another device does not.
+  var INV_STORE = "chronia-investigations", INV_KEEP_MS = 47 * 3600e3, INV_MAX = 20;
+  function invSaved() {
+    var list = [];
+    try { list = JSON.parse(localStorage.getItem(INV_STORE) || "[]"); } catch (e) {}
+    var t = Date.now();
+    return (Array.isArray(list) ? list : []).filter(function (r) { return r && typeof r.id === "string" && typeof r.ticket === "string" && t - r.made < INV_KEEP_MS && Array.isArray(r.msgs) && r.msgs.length; });
+  }
+  function invKeep(o) {
+    if (!o.id) return;
+    var list = invSaved().filter(function (r) { return r.id !== o.id; });
+    list.unshift({ id: o.id, ticket: o.ticket, made: o.made || (o.made = Date.now()), lon: o.lon, lat: o.lat, box: o.box, ctx: o.ctx, t: o.t, when: o.when, name: o.name, turns: o.turns, msgs: o.msgs });
+    try { localStorage.setItem(INV_STORE, JSON.stringify(list.slice(0, INV_MAX))); } catch (e) {}
+    syncRecent();
+  }
+  function syncRecent() {
+    var list = invSaved();
+    [["pin-recent", ""], ["inv-recent", invo && invo.open ? invo.id : ""]].forEach(function (pair) {
+      var el = $(pair[0]), ul = el.querySelector("ul"), mine = list.filter(function (r) { return r.id !== pair[1]; });
+      ul.textContent = "";
+      mine.forEach(function (r) {
+        var li = document.createElement("li"), b = document.createElement("button"), first = r.msgs[0] && r.msgs[0].me ? r.msgs[0].text : "";
+        b.type = "button";
+        b.className = "ch-recent-item";
+        var head = document.createElement("span"), sub = document.createElement("small");
+        head.textContent = r.name + " | " + r.when;
+        sub.textContent = first.length > 70 ? first.slice(0, 68) + "…" : first;
+        b.appendChild(head);
+        if (first) b.appendChild(sub);
+        b.addEventListener("click", function () { el.open = false; reopenInv(r); });
+        li.appendChild(b);
+        ul.appendChild(li);
+      });
+      el.hidden = !mine.length;
+      if (!mine.length) el.open = false;
+    });
+  }
+  function reopenInv(r) {
+    pinMenu.hidden = true;
+    setBoxing(false);
+    closeCard();
+    invPin = { lon: r.lon, lat: r.lat };
+    if (Math.abs(r.t - now) > 1e-9) { stopPlay(); setTime(r.t); }
+    flyTo(r.lon, r.lat, localScale());
+    invo = { open: true, id: r.id, ticket: r.ticket, made: r.made, busy: false, box: r.box, ctx: r.ctx, turns: r.turns, t: r.t, when: r.when, name: r.name, msgs: r.msgs.slice(), lon: r.lon, lat: r.lat };
+    $("inv-name").textContent = r.name;
+    $("inv-where").textContent = fmtLL([r.lon, r.lat]) + " | " + r.when;
+    invLog.textContent = "";
+    r.msgs.forEach(function (m) { invAdd(m.me ? "is-me" : "is-ai", m.text, m.sources); });
+    invQ.value = "";
+    invSend.disabled = r.turns <= 0;
+    invPanel.hidden = false;
+    syncRecent();
+    syncInvLeft();
+    if (phoneQuery.matches) layout();
+    var last = invLog.lastElementChild;
+    if (last) last.scrollIntoView({ block: "start" });
+    invQ.focus({ preventScroll: true });
     scheduleRender();
   }
   function closeInv() {
@@ -8853,13 +8928,24 @@
     wait.scrollIntoView({ block: "nearest" });
     var body = mine.id ? { action: "ask", id: mine.id, ticket: mine.ticket, question: q } : { action: "start", context: mine.ctx, question: q };
     invAsk(body).then(function (r) {
-      if (mine !== invo) return;
+      if (mine !== invo) {
+        // The reader moved to another investigation meanwhile: the answer is kept with its own.
+        if (r.status === 200 && r.body && typeof r.body.answer === "string") {
+          if (r.body.id) { mine.id = r.body.id; mine.ticket = r.body.ticket; }
+          if (typeof r.body.turns_left === "number") mine.turns = r.body.turns_left;
+          mine.msgs.push({ me: 1, text: q }, { text: r.body.answer, sources: r.body.sources || [] });
+          invKeep(mine);
+        }
+        return;
+      }
       wait.remove();
       if (r.status === 200 && r.body && typeof r.body.answer === "string") {
         if (r.body.id) { mine.id = r.body.id; mine.ticket = r.body.ticket; }
         if (typeof r.body.turns_left === "number") mine.turns = r.body.turns_left;
         if (typeof r.body.left === "number" && invStatus) { invStatus.left = r.body.left; invStatus.at = Date.now(); }
         var m = invAdd("is-ai", r.body.answer, r.body.sources);
+        mine.msgs.push({ me: 1, text: q }, { text: r.body.answer, sources: r.body.sources || [] });
+        invKeep(mine);
         m.scrollIntoView({ block: "start" });
         window.CH_TALLY && window.CH_TALLY("investigate");
       } else {
@@ -8899,8 +8985,9 @@
     ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.setLineDash([]);
     if (boxDrag) {
       var x = Math.min(boxDrag.x0, boxDrag.x1), y = Math.min(boxDrag.y0, boxDrag.y1), w = Math.abs(boxDrag.x1 - boxDrag.x0), h = Math.abs(boxDrag.y1 - boxDrag.y0);
-      ctx.fillStyle = "rgba(122, 82, 30, 0.10)"; ctx.fillRect(x, y, w, h);
-      ctx.setLineDash([6, 4]); ctx.lineWidth = 1.6; ctx.strokeStyle = "rgba(58, 42, 27, 0.85)"; ctx.strokeRect(x, y, w, h); ctx.setLineDash([]);
+      var ok = boxHasPin(boxDrag) || w < 8 || h < 8;
+      ctx.fillStyle = ok ? "rgba(122, 82, 30, 0.10)" : "rgba(168, 40, 28, 0.12)"; ctx.fillRect(x, y, w, h);
+      ctx.setLineDash([6, 4]); ctx.lineWidth = 1.6; ctx.strokeStyle = ok ? "rgba(58, 42, 27, 0.85)" : "rgba(150, 32, 22, 0.9)"; ctx.strokeRect(x, y, w, h); ctx.setLineDash([]);
     }
     if (invo.open && invo.box) {
       var bx = invo.box, e = bx.w <= bx.e ? bx.e : bx.e + 360, N = 32, pts = [], k;
