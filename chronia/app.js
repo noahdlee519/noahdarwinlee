@@ -8834,8 +8834,14 @@
         li.appendChild(b);
         ul.appendChild(li);
       });
-      el.hidden = !mine.length;
-      if (!mine.length) el.open = false;
+      // Always there, so it can be found before the first investigation (Noah, 8 December 2026: "i also want to be able to see
+      // recent investigations when i right click").
+      if (!mine.length) {
+        var none = document.createElement("li");
+        none.className = "ch-recent-none";
+        none.textContent = T(list.length ? "No other investigations on this device yet" : "No investigations on this device yet");
+        ul.appendChild(none);
+      }
     });
   }
   function reopenInv(r) {
