@@ -5062,6 +5062,9 @@
     st.inside.set(ri + "|" + current.key, hit);
     return hit;
   }
+  // The names of a state's subdivisions (Bavaria, Kentucky, a French département) are in italic capitals, set apart from the
+  // states' names (Noah, 8 December 2026: "please italicize state names. so like bavaria and kentucky etc ... on the map").
+  var DIV_STYLE = "italic 400 ";
   var divMeasure = new Map(), divLayout = { key: "", items: [] };
   function divText(name, f) {
     var key = name + "|" + f.toFixed(1), hit = divMeasure.get(key);
@@ -5085,7 +5088,7 @@
         var row = D.rows[st.rows[k]], lab = D.labels[row[3]];
         if (!lab || Math.max(lab[2], lab[6]) * kp < 7) continue;
         var f = Math.round(2 * Math.max(8, Math.min(11, 7 + Math.max(lab[2], lab[6]) * kp / 14))) / 2, sp = f * 0.2, lh = f * 1.15;
-        ctx.font = "400 " + f.toFixed(1) + "px " + SERIF;
+        ctx.font = DIV_STYLE + f.toFixed(1) + "px " + SERIF;
         ctx.letterSpacing = sp.toFixed(2) + "px";
         var opts = divText(divNameL(reg.key, row[0]), f), got = null;
         for (var c = 0; c < 2 && !got; c++) {
@@ -5121,7 +5124,7 @@
       var it = divLayout.items[k];
       placed.push(it.box);
       placedLabels.push({ name: it.name, shown: it.shown, x: it.x, y: it.y, size: it.f, kind: "division", box: it.box });
-      ctx.font = "400 " + it.f.toFixed(1) + "px " + SERIF;
+      ctx.font = DIV_STYLE + it.f.toFixed(1) + "px " + SERIF;
       ctx.letterSpacing = it.sp.toFixed(2) + "px";
       for (var j = 0; j < it.lines.length; j++) {
         var ly = it.y + (j - (it.lines.length - 1) / 2) * it.lh;
