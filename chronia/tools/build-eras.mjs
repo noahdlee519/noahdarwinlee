@@ -4315,7 +4315,8 @@ const naNations = (list) => {
   const NA_REGION_BOX = [NA_TABLE.REGION_BOX[0], NA_TABLE.REGION_BOX[1] - 2, NA_TABLE.REGION_BOX[2], NA_TABLE.REGION_BOX[3]];
   const states = list.filter((s) => !s.people && s.last >= NA_TABLE.NATIONS_FROM && s.polys.length && boxHit(s.box, NA_REGION_BOX)).map(wrap);
   const before = [], out = [];
-  let pieces = 0;
+  let pieces = 0, remnants = 0;
+  const REMNANT_KM2 = 2500;
   const place = (nat, first, last, src) => {
     const polys = nat.polys, whole = km2Of(polys), width = widthOf(polys), box = boxOf(polys), cells = cellsOf(polys);
     const wide = cells.size && cells.size <= SMALL_CELLS ? dilate(cells) : cells;
@@ -4326,6 +4327,11 @@ const naNations = (list) => {
       // pieces (keepRemnant): a small nation the colonies have half taken keeps the rest of its land.
       const kept = r.polys.filter((q) => !wetPiece(q) && (polyKm2(q) >= 0.6 * whole || (polyKm2(q) >= Math.min(SLIVER_KM2, 0.3 * whole) && (2 * polyKm2(q)) / ringKm(q[0]) >= Math.min(SLIVER_WIDTH_KM, 0.6 * width))));
       if (!kept.length) continue;
+      // A large nation the colonies have all but taken is left out, not drawn as a scrap of its own land (Noah, 7 December 2026: the
+      // Tsuut'ina's 440 km² in the Rockies from 1819 to 1870, left between British North America's shapes, read as a land of their
+      // own): what is left is under a tenth of its shape and under REMNANT_KM2.
+      const left = km2Of(kept);
+      if (left < 0.1 * whole && left < REMNANT_KM2) { remnants++; continue; }
       pieces++;
       out.push(withBox({ name: nat.name, ruler: "", part: nat.part || "", people: nat.state ? 0 : 1, b: 1, status: 0, wiki: nat.wiki || wikiFor(nat.name, 1600), src, nameSrc: "editors", first: r.first, last: r.last, polys: kept }));
     }
@@ -4346,6 +4352,7 @@ const naNations = (list) => {
     return false;
   });
   if (joins.length) list = reshape(list, joins, false).map((s) => (s.box ? s : withBox(s)));
+  console.log("nations: " + remnants + " scraps of nations the colonies had all but taken left out");
   console.log("nations: " + removed + " spans of the sources' peoples in North America taken out from " + NA_TABLE.NATIONS_FROM + ", " + iroquois.length + " of their Iroquois joined to the Haudenosaunee, " + crossing + " of Mexico's peoples cut at the border, " + joins.length + " pieces of the table joined to the states of their name; " + table.length + " spans of the table and " + base.length + " nations of the base drawn, in " + pieces + " spans" + (missing.length ? "; source shapes not found: " + missing.join(", ") : "") + (unnamed.length ? "; with no one name, left out: " + unnamed.join(", ") : "") + ", " + Math.round((Date.now() - t0) / 1000) + " s");
   return list.concat(own);
 };
