@@ -1,4 +1,4 @@
-// Names in their own language (3 December 2026): the View panel's option "Names in their own language" lays
+// Names in their own language (3 December 2026): the View panel's option "Use endonyms" (first labelled "Names in their own language") lays
 // lang/places-own.json over the reader's-language table for states, cities and capitals, and first-level divisions,
 // and never for peoples, lakes, rivers, or seas. This check does not read the real table: it stands in a small one of
 // its own for every request of lang/places-own.json, so it holds whatever the data file says.
@@ -90,7 +90,7 @@ const ALPS = [11.4, 48.8];
   const { ctx, page, sent } = await open();
   const o = await option(page);
   say(o && o.checked === false, "the option is there, off at first", o);
-  say(o && o.label === "Names in their own language", "it is labelled as asked", o && o.label);
+  say(o && o.label === "Use endonyms", "it is labelled as asked", o && o.label);
   say(o && /\bch-layer\b/.test(o.cls) && o.inLang, "it is a ch-layer row in the Language fieldset", o);
   // the minor towns load at a close zoom: loaded first, so the names before and after are of the same towns
   await at(page, 1900, [ALPS[0], ALPS[1], 40]);
