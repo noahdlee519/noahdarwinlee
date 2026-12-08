@@ -118,7 +118,7 @@
       while (g < DEEPEST && dev / Math.pow(2, g + 1) >= DOT_MIN) g++;
       for (; g > 0; g--) {
         var whole = Math.floor(dev / Math.pow(2, g)) * Math.pow(2, g);
-        if (dev - whole <= dev * 0.1) { dev = whole; break; }
+        if (dev - whole <= dev * 0.15) { dev = whole; break; }
       }
       return { base: dev / dpr, dpr: dpr, dot: Math.max(DOT_MIN, dev / Math.pow(2, g)) };
     }
