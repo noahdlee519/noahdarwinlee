@@ -120,7 +120,7 @@
     else if (!phone && yb.parentNode !== topRow) topRow.insertBefore(yb, topRow.firstChild);
     var timeH = $("time").getBoundingClientRect().height || 80;
     document.documentElement.style.setProperty("--ch-time-h", Math.round(timeH) + "px");
-    var cardH = phone && !$("card").hidden ? $("card").getBoundingClientRect().height : 0;
+    var cardH = phone && !$("card").hidden ? $("card").getBoundingClientRect().height : phone && $("inv") && !$("inv").hidden ? $("inv").getBoundingClientRect().height : 0;
     // The date sits under the top row on narrower screens, so the map starts below it there.
     var ybBottom = yb.parentNode === topRow ? topRow.offsetTop + yb.offsetTop + yb.offsetHeight + 10 : 0;
     // A banner under the top row (adsPlace, where the gaps beside the date are too narrow for two) pushes the map down too.
@@ -1934,6 +1934,7 @@
       drawRiverLabels(placed, S);
       drawDivisionLabels(placed, S);
     }
+    drawInvestigate();
     if (perf) pmark("labels");
     syncCardDivision();
   }
@@ -5369,10 +5370,25 @@
       var lab = devLabelAt(e.clientX, e.clientY);
       if (lab) { devDrag = lab; drag = null; downAt = null; return; }
     }
+    clearTimeout(holdTimer);
+    // Drawing the investigation's box: one pointer draws it (investigate, below), two pinch as ever.
+    if (invBoxing && pointers.size === 1 && e.button !== 2) {
+      boxDrag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x1: e.clientX, y1: e.clientY };
+      drag = null; downAt = null;
+      return;
+    }
     if (pointers.size === 1) {
       drag = { x: e.clientX, y: e.clientY, samples: [[e.timeStamp, e.clientX, e.clientY]], spin: !flat && (e.shiftKey || e.button === 2) ? Math.atan2(e.clientY - cy, e.clientX - cx) : null };
       downAt = { x: e.clientX, y: e.clientY, t: e.timeStamp, moved: false };
+      // A finger (or pen) held still opens the point menu, as the right button does.
+      if (e.pointerType !== "mouse" && !invBoxing) holdTimer = setTimeout(function () {
+        if (pointers.size !== 1 || !downAt || downAt.moved) return;
+        downAt.moved = true; drag = null;
+        openPin(downAt.x, downAt.y);
+        if (navigator.vibrate) try { navigator.vibrate(12); } catch (err) {}
+      }, INV_HOLD_MS);
     } else if (pointers.size === 2) {
+      boxDrag = null;
       var pts = Array.from(pointers.values());
       startPinch(pts);
       drag = null;
@@ -5385,6 +5401,7 @@
       return;
     }
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (boxDrag && boxDrag.id === e.pointerId) { boxDrag.x1 = e.clientX; boxDrag.y1 = e.clientY; scheduleRender(); return; }
     if (devDrag) {
       var ll = lonLatAt(e.clientX + devDrag.dx, e.clientY + devDrag.dy);
       if (ll) { devGhost = { target: devDrag.target, lon: ll[0], lat: ll[1], size: devDrag.size, angle: devDrag.angle }; labelCache.delete("layout"); scheduleRender(); }
@@ -5418,7 +5435,7 @@
       return;
     }
     if (!drag) return;
-    if (downAt && !downAt.moved && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 5) downAt.moved = true;
+    if (downAt && !downAt.moved && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 5) { downAt.moved = true; clearTimeout(holdTimer); }
     if (drag.spin !== null && drag.spin !== undefined) {
       // With Shift held, or the right button, a drag turns the globe about the centre of the screen.
       if (!downAt || downAt.moved) {
@@ -5440,6 +5457,8 @@
   function endPointer(e) {
     if (!pointers.has(e.pointerId)) return;
     pointers.delete(e.pointerId);
+    clearTimeout(holdTimer);
+    if (boxDrag && boxDrag.id === e.pointerId) { if (e.type === "pointerup") finishBox(); else { boxDrag = null; scheduleRender(); } drag = null; downAt = null; return; }
     if (pointers.size < 2) pinch = null;
     else if (pinch && pinch.ids.indexOf(e.pointerId) >= 0) { var two = Array.from(pointers.keys()).slice(0, 2); startPinch(two.map(function (k) { return pointers.get(k); }), two); }
     if (devDrag) {
@@ -5457,6 +5476,11 @@
     if (moving) { clearTimeout(settleTimer); settleTimer = setTimeout(settle, SETTLE_MS); }
     var clickLike = downAt && !downAt.moved && e.timeStamp - downAt.t < 600 && e.type === "pointerup";
     if (clickLike) {
+      // The right button, clicked rather than dragged: the point menu (investigate, below). A click elsewhere closes it
+      // and does nothing more; while an investigation is open, a click opens no card.
+      if (e.pointerType === "mouse" && (e.button === 2 || (e.ctrlKey && /Mac/.test(navigator.platform)))) { openPin(e.clientX, e.clientY); drag = null; downAt = null; return; }
+      if (!pinMenu.hidden) { closePin(); drag = null; downAt = null; return; }
+      if (invo.open || invBoxing) { drag = null; downAt = null; return; }
       if (reportPicking) { pickReport(e.clientX, e.clientY); drag = null; downAt = null; return; }
       if (devMode && devMode !== "label" && devClick(e.clientX, e.clientY)) { drag = null; downAt = null; return; }
       var town = cityAt(e.clientX, e.clientY, e.pointerType !== "mouse");
@@ -5504,8 +5528,9 @@
   // on a country, wanting its card, zoomed the map in instead; a finger has the pinch.
   var lastDownType = "mouse";
   canvas.addEventListener("dblclick", function (e) { if (lastDownType === "mouse") zoomAt(view.zoom * 2, e.clientX, e.clientY); });
-  // The right button turns the globe, so the canvas keeps its own menu to itself.
-  canvas.addEventListener("contextmenu", function (e) { if (!flat) e.preventDefault(); });
+  // The right button turns the globe when dragged and opens the point menu when clicked, so the canvas keeps its own menu to
+  // itself, on the flat map too (since 8 December 2026).
+  canvas.addEventListener("contextmenu", function (e) { e.preventDefault(); });
 
   // Turning: the buttons under Globe in the View panel and the keys [ and ] turn the globe TURN_STEP degrees, and N, the
   // compass, or the third button turns it back north up, over TURN_MS (at once when motion is reduced).
@@ -7163,6 +7188,7 @@
   var factsAsk = 0;
   function select(id) {
     if (id < 0) { closeCard(); return; }
+    closeInv();
     selected = id;
     selCity = null;
     cardClick = true;
@@ -7255,6 +7281,7 @@
     return null;
   }
   function openCity(l) {
+    closeInv();
     selected = -1;
     selCity = cityRef(l);
     selCity.ref = l.ref;
@@ -8540,6 +8567,375 @@
   });
   reportPick.addEventListener("click", function () { setReportPicking(!reportPicking); });
   $("pick-exit").addEventListener("click", function (e) { e.stopPropagation(); setReportPicking(false); reportPick.focus(); });
+
+  // Investigate this location (Noah, 8 December 2026: "right clicking (holding down on mobile) should put a temporary crosshair on
+  // the point clicked until deselected, and open a tooltip menu, not the country/city menu on the right ... the coordinates on the
+  // map of that point ... a button called 'Investigate this location' that allows the user to ask what was going on there. Then,
+  // the user can drag a box on the map for what the query should base off of"). The right button (a click, not a drag, which
+  // still turns the globe) or a finger held still for INV_HOLD_MS puts a crosshair on the point (invPin) and opens the point menu
+  // beside it; the menu follows the point as the map moves, and closing it takes the crosshair away. "Investigate this location"
+  // asks for a box: a drag on the map draws it (two fingers still pinch), or "Just this spot" takes a small one round the point.
+  // Then the investigation opens in the card's place: a conversation with chronia-investigate, the notes' model on OpenRouter
+  // with Firecrawl's search, about the place at the date the map shows. The function keeps the conversation under an id and a
+  // secret ticket (invo.id, invo.ticket), allows 5 investigations a day without Premium and 25 with it, and $2 a day of spending
+  // per reader. While the investigation is open, a click on the map opens no card; the crosshair and the box stay on the map
+  // until it is closed.
+  var INV_URL = "https://jvcmeuqlyygpwelmvxuv.supabase.co/functions/v1/chronia-investigate", INV_HOLD_MS = 550, INV_WAIT = 150000, INV_SPOT_PX = 120;
+  var invPin = null, pinMenu = $("pin-menu"), invBoxing = false, boxDrag = null, holdTimer = 0, invStatus = null;
+  var invo = { open: false, id: "", ticket: "", busy: false, box: null, ctx: null, turns: 0 };
+  var invPanel = $("inv"), invLog = $("inv-log"), invQ = $("inv-q"), invSend = $("inv-send");
+  function fmtLat(v) { return Math.abs(v).toFixed(4) + "° " + (v < 0 ? "S" : "N"); }
+  function fmtLon(v) { return Math.abs(v).toFixed(4) + "° " + (v < 0 ? "W" : "E"); }
+  function fmtLL(ll) { return fmtLat(ll[1]) + T(", ") + fmtLon(ll[0]); }
+  function invAsk(body) {
+    var paid = typeof premium === "object" && premium && premium.on;
+    var ctl = typeof AbortController === "function" ? new AbortController() : null, timer = ctl ? setTimeout(function () { ctl.abort(); }, INV_WAIT) : 0;
+    return (paid ? reportToken().catch(function () { return null; }) : Promise.resolve(null)).then(function (t) {
+      var headers = { "Content-Type": "application/json" };
+      if (t) headers.Authorization = "Bearer " + t;
+      return fetch(INV_URL, { method: "POST", headers: headers, body: JSON.stringify(body), signal: ctl ? ctl.signal : undefined });
+    }).then(function (r) {
+      return r.json().then(function (d) { return { status: r.status, body: d || {} }; }, function () { return { status: r.status, body: {} }; });
+    }, function () { return { status: 0, body: {} }; }).then(function (r) { clearTimeout(timer); return r; });
+  }
+  // What the point menu says about the day's investigations left (asked once a minute at most).
+  function invLeftText(st) {
+    if (!st || !st.cap) return "";
+    if (st.spent) return T("Today’s research budget is used up. You can investigate again tomorrow.");
+    return st.left === 1 ? T("1 investigation left today") : T("{n} investigations left today", { n: st.left });
+  }
+  function invRefresh(force) {
+    if (!force && invStatus && Date.now() - invStatus.at < 60000) { $("pin-left").textContent = invLeftText(invStatus); return; }
+    invAsk({ action: "status" }).then(function (r) {
+      if (r.status !== 200) return;
+      invStatus = r.body; invStatus.at = Date.now();
+      $("pin-left").textContent = invLeftText(invStatus);
+      syncInvLeft();
+    });
+  }
+  // The state, people, province, and town at a point, as the card would name them (English names: what the function is sent).
+  function invAt(ll) {
+    var out = {}, p = ll ? polityAtLL(ll) : null;
+    if (p) {
+      out.state = polityName(p.id);
+      if (p.ruler >= 0) out.ruler = polityName(p.ruler);
+      if (isPeopleId(p.id)) out.people = true;
+      if (layers.subdivisions) { var d = divisionAt(ll, p.id); if (d) out.division = d; }
+    }
+    if (cities && ll) {
+      var best = null, bd = Infinity, list = cityRanked(now);
+      for (var i = 0; i < list.length; i++) {
+        var c = list[i].c, dx = (c.lon - ll[0]) * Math.cos(ll[1] * D2R), dy = c.lat - ll[1], d2 = dx * dx + dy * dy;
+        if (d2 < bd) { bd = d2; best = c; }
+      }
+      if (best && bd < 0.3) out.city = cityShownName(best, now);
+    }
+    return out;
+  }
+  function openPin(x, y) {
+    var ll = lonLatAt(x, y);
+    if (!ll) return;
+    hideTip();
+    if (invo.open) closeInv();
+    setBoxing(false);
+    invPin = { lon: ll[0], lat: ll[1] };
+    var at = invAt(ll);
+    $("pin-place").textContent = at.state ? polityNameL(polityAtLL(ll).id) : "";
+    var co = $("pin-coords");
+    co.textContent = fmtLL(ll);
+    co.classList.remove("is-copied");
+    pinMenu.hidden = false;
+    pinPlace();
+    invRefresh(false);
+    $("pin-go").focus({ preventScroll: true });
+    scheduleRender();
+  }
+  function closePin() {
+    if (!invPin && pinMenu.hidden) return;
+    pinMenu.hidden = true;
+    if (!invBoxing && !invo.open) invPin = null;
+    scheduleRender();
+  }
+  // The menu beside the crosshair, on whichever side has room; hidden (but kept) while the point is behind the globe.
+  function pinPlace() {
+    if (pinMenu.hidden || !invPin) return;
+    var p = projectLL(invPin.lon, invPin.lat);
+    if (!p || p[2] < 0.05 || p[0] < 0 || p[1] < 0 || p[0] > W || p[1] > H) { pinMenu.classList.add("is-away"); return; }
+    pinMenu.classList.remove("is-away");
+    // Beside the point, to its right or else its left; where neither side has room (a phone), under it or else over it.
+    var w = pinMenu.offsetWidth, h = pinMenu.offsetHeight, x = p[0] + 18, y = p[1] - 18;
+    if (x + w > W - 8) x = p[0] - 18 - w;
+    if (x < 8) {
+      x = Math.max(8, Math.min(p[0] - w / 2, W - w - 8));
+      y = p[1] + 22 + h <= H - 8 ? p[1] + 22 : p[1] - 22 - h;
+    }
+    y = Math.max(8, Math.min(y, H - h - 8));
+    pinMenu.style.left = Math.round(x) + "px";
+    pinMenu.style.top = Math.round(y) + "px";
+  }
+  $("pin-close").addEventListener("click", closePin);
+  $("pin-coords").addEventListener("click", function () {
+    var co = $("pin-coords"), text = co.textContent;
+    var done = function () { co.classList.add("is-copied"); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, function () {});
+  });
+  $("pin-go").addEventListener("click", function () {
+    if (!invPin) return;
+    pinMenu.hidden = true;
+    setBoxing(true);
+  });
+  document.addEventListener("pointerdown", function (e) {
+    if (!pinMenu.hidden && !pinMenu.contains(e.target) && e.target !== canvas) closePin();
+  }, true);
+  function setBoxing(on) {
+    invBoxing = on;
+    boxDrag = null;
+    document.body.classList.toggle("is-boxing", on);
+    $("box-bar").hidden = !on;
+    if (on) { $("box-say").textContent = T(touchMap() ? "Drag a box over the area to look into, or pinch to zoom first" : "Drag a box over the area to look into"); closeCard(); }
+    else if (!invo.open && pinMenu.hidden) invPin = null;
+    scheduleRender();
+  }
+  $("box-exit").addEventListener("click", function (e) { e.stopPropagation(); setBoxing(false); });
+  $("box-spot").addEventListener("click", function (e) {
+    e.stopPropagation();
+    if (!invPin) return;
+    var p = projectLL(invPin.lon, invPin.lat);
+    var x = p ? p[0] : cx, y = p ? p[1] : cy, h = INV_SPOT_PX / 2;
+    var box = boxOf(x - h, y - h, x + h, y + h) || { w: invPin.lon - 0.5, s: invPin.lat - 0.5, e: invPin.lon + 0.5, n: invPin.lat + 0.5 };
+    startInv(box);
+  });
+  // A screen rectangle's extent on the map: west, south, east, north, from a grid of points in it; a box across the 180th
+  // meridian has a west greater than its east. Null where too little of it lies on the map.
+  function boxOf(x0, y0, x1, y1) {
+    var a = Math.min(x0, x1), b = Math.min(y0, y1), c = Math.max(x0, x1), d = Math.max(y0, y1), lons = [], s = 90, n = -90, N = 10;
+    for (var i = 0; i <= N; i++) for (var j = 0; j <= N; j++) {
+      var ll = lonLatAt(a + (c - a) * i / N, b + (d - b) * j / N);
+      if (!ll) continue;
+      lons.push(ll[0]); s = Math.min(s, ll[1]); n = Math.max(n, ll[1]);
+    }
+    if (lons.length < 6) return null;
+    lons.sort(function (p, q) { return p - q; });
+    var gap = 360 - (lons[lons.length - 1] - lons[0]), at = -1;
+    for (i = 1; i < lons.length; i++) if (lons[i] - lons[i - 1] > gap) { gap = lons[i] - lons[i - 1]; at = i; }
+    var r = function (v) { return Math.round(v * 1e4) / 1e4; };
+    return at < 0 ? { w: r(lons[0]), s: r(s), e: r(lons[lons.length - 1]), n: r(n) } : { w: r(lons[at]), s: r(s), e: r(lons[at - 1]), n: r(n) };
+  }
+  function inBox(box, lon, lat) {
+    if (lat < box.s || lat > box.n) return false;
+    return box.w <= box.e ? lon >= box.w && lon <= box.e : lon >= box.w || lon <= box.e;
+  }
+  function finishBox() {
+    var b = boxDrag;
+    boxDrag = null;
+    if (!b) return;
+    if (Math.abs(b.x1 - b.x0) < 8 || Math.abs(b.y1 - b.y0) < 8) { scheduleRender(); return; }
+    var box = boxOf(b.x0, b.y0, b.x1, b.y1);
+    if (!box) { $("box-say").textContent = T("Draw the box over the map"); scheduleRender(); return; }
+    startInv(box);
+  }
+  // What the atlas shows in the box at the date: the states and peoples whose names stand in it, the largest first, its towns,
+  // and its provinces, as the function's context.
+  function invContext(box) {
+    var ctxOut = { lon: Math.round(invPin.lon * 1e4) / 1e4, lat: Math.round(invPin.lat * 1e4) / 1e4, box: [box.w, box.s, box.e, box.n], at: invAt([invPin.lon, invPin.lat]) };
+    ctxOut.when = isMonthly(now) ? isoDay(dayOfTime(now)) : String(yearOf(now) || 1);
+    var states = [], seen = {};
+    if (current) {
+      var L = shapesOf(current), order = [];
+      for (var i = 0; i < current.polys.length; i++) {
+        var p = current.polys[i];
+        if (!p || !p.label || seen[p.id] || !inBox(box, p.label[0], p.label[1])) continue;
+        seen[p.id] = 1;
+        order.push({ name: polityName(p.id), a: L.area[i] || 0 });
+      }
+      order.sort(function (x, y) { return y.a - x.a; });
+      states = order.slice(0, 30).map(function (x) { return x.name; }).filter(Boolean);
+    }
+    if (ctxOut.at.state && states.indexOf(ctxOut.at.state) < 0) states.unshift(ctxOut.at.state);
+    ctxOut.states = states.slice(0, 30);
+    if (cities) {
+      ctxOut.cities = cityRanked(now).filter(function (x) { return inBox(box, x.c.lon, x.c.lat); }).slice(0, 25).map(function (x) { return cityShownName(x.c, now); });
+    }
+    var divs = [];
+    placedLabels.forEach(function (l) {
+      if (l.kind !== "division") return;
+      var ll = lonLatAt(l.x, l.y);
+      if (ll && inBox(box, ll[0], ll[1]) && divs.indexOf(l.name) < 0) divs.push(l.name);
+    });
+    if (divs.length) ctxOut.divisions = divs.slice(0, 30);
+    return ctxOut;
+  }
+  function startInv(box) {
+    var at0 = invPin;
+    setBoxing(false);
+    if (!at0) return;
+    invPin = { lon: at0.lon, lat: at0.lat };
+    closeCard();
+    invo = { open: true, id: "", ticket: "", busy: false, box: box, ctx: invContext(box), turns: 0 };
+    var at = invo.ctx.at, place = at.city || (at.state ? polityNameL(polityAtLL([invPin.lon, invPin.lat]).id) : "");
+    $("inv-name").textContent = place ? T("Around {place}", { place: place }) : T("This location");
+    $("inv-where").textContent = fmtLL([invPin.lon, invPin.lat]) + " | " + yearInput.value;
+    invLog.textContent = "";
+    invQ.value = T("What was going on here?");
+    invSend.disabled = false;
+    invPanel.hidden = false;
+    invPanel.scrollTop = 0;
+    syncInvLeft();
+    if (phoneQuery.matches) layout();
+    invQ.focus();
+    invQ.select();
+    scheduleRender();
+  }
+  function closeInv() {
+    if (!invo || !invo.open) return;
+    invo = { open: false, id: "", ticket: "", busy: false, box: null, ctx: null, turns: 0 };
+    invPanel.hidden = true;
+    if (pinMenu.hidden && !invBoxing) invPin = null;
+    if (phoneQuery.matches) layout();
+    scheduleRender();
+  }
+  $("inv-close").addEventListener("click", closeInv);
+  function syncInvLeft() {
+    var el = $("inv-left");
+    if (!invo.open) return;
+    el.textContent = invo.id ? (invo.turns > 0 ? T("{n} questions left in this investigation", { n: invo.turns }) : "") : invLeftText(invStatus);
+  }
+  function invAdd(cls, text, sources) {
+    var m = document.createElement("div");
+    m.className = "ch-inv-msg " + cls;
+    String(text).split(/\n{2,}/).forEach(function (para) {
+      if (!para.trim()) return;
+      var p = document.createElement("p");
+      p.textContent = para.trim();
+      m.appendChild(p);
+    });
+    if (sources && sources.length) {
+      var ul = document.createElement("ul");
+      ul.className = "ch-inv-src";
+      sources.forEach(function (s) {
+        var li = document.createElement("li"), a = document.createElement("a"), host = "";
+        try { host = new URL(s.url).hostname.replace(/^www\./, ""); } catch (e) { return; }
+        a.href = s.url; a.target = "_blank"; a.rel = "noopener noreferrer nofollow";
+        a.textContent = s.title || host;
+        li.appendChild(a);
+        if (s.title && host) { var sm = document.createElement("small"); sm.textContent = " | " + host; li.appendChild(sm); }
+        ul.appendChild(li);
+      });
+      if (ul.childNodes.length) m.appendChild(ul);
+    }
+    invLog.appendChild(m);
+    return m;
+  }
+  function invTrouble(r) {
+    var e = r.body && r.body.error;
+    if (r.status === 429 && e === "limit") return T("You have had today’s {n} investigations. You can start more tomorrow.", { n: r.body.cap || (premium.on ? 25 : 5) });
+    if (r.status === 429 && e === "spent") return T("Today’s research budget is used up. You can investigate again tomorrow.");
+    if (r.status === 429 && e === "site") return T("CHRONIA has done all the investigating it can today. Try again tomorrow.");
+    if (r.status === 429 && e === "turns") return T("This investigation has had all its questions. Start a new one from the map.");
+    if (r.status === 404) return T("This investigation has expired. Start a new one from the map.");
+    if (r.status === 502) return T("The assistant could not answer just now. Try again in a minute.");
+    return T("The investigation could not be reached just now. Try again in a minute.");
+  }
+  $("inv-form").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var q = invQ.value.trim();
+    if (!q || invo.busy || !invo.open) return;
+    var mine = invo;
+    mine.busy = true;
+    invSend.disabled = true;
+    invAdd("is-me", q);
+    invQ.value = "";
+    var wait = invAdd("is-quiet", "");
+    var wp = document.createElement("p");
+    wait.appendChild(wp);
+    loadingDots(wp, function () { return mine.busy && wait.isConnected; });
+    wp.textContent = T("Investigating") + "...";
+    wait.scrollIntoView({ block: "nearest" });
+    var body = mine.id ? { action: "ask", id: mine.id, ticket: mine.ticket, question: q } : { action: "start", context: mine.ctx, question: q };
+    invAsk(body).then(function (r) {
+      if (mine !== invo) return;
+      wait.remove();
+      if (r.status === 200 && r.body && typeof r.body.answer === "string") {
+        if (r.body.id) { mine.id = r.body.id; mine.ticket = r.body.ticket; }
+        if (typeof r.body.turns_left === "number") mine.turns = r.body.turns_left;
+        if (typeof r.body.left === "number" && invStatus) { invStatus.left = r.body.left; invStatus.at = Date.now(); }
+        var m = invAdd("is-ai", r.body.answer, r.body.sources);
+        m.scrollIntoView({ block: "start" });
+        window.CH_TALLY && window.CH_TALLY("investigate");
+      } else {
+        var bad = invAdd("is-quiet", invTrouble(r));
+        if (r.status === 429 && r.body && r.body.error === "limit" && !premium.on && PREMIUM_LIVE) {
+          var a = document.createElement("a");
+          a.href = "premium/"; a.className = "ch-premium-link";
+          a.textContent = T("Get CHRONIA Premium for 25 investigations a day");
+          var pp = document.createElement("p"); pp.appendChild(a); bad.appendChild(pp);
+        }
+        if (!mine.id && r.status !== 429) invQ.value = q;
+      }
+      mine.busy = false;
+      invSend.disabled = mine.id ? mine.turns <= 0 : false;
+      syncInvLeft();
+      invRefresh(true);
+    });
+  });
+  invQ.addEventListener("keydown", function (e) {
+    if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("inv-form").requestSubmit ? $("inv-form").requestSubmit() : $("inv-send").click(); }
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Escape") return;
+    if (invBoxing) { setBoxing(false); e.stopPropagation(); e.preventDefault(); return; }
+    if (!pinMenu.hidden) { closePin(); canvas.focus({ preventScroll: true }); e.stopPropagation(); e.preventDefault(); return; }
+    if (invo.open && !invo.busy) { closeInv(); e.stopPropagation(); e.preventDefault(); }
+  }, true);
+  // The map's context-menu key (or Shift+F10) opens the point menu at the middle of the view.
+  canvas.addEventListener("keydown", function (e) {
+    if (e.key === "ContextMenu" || (e.key === "F10" && e.shiftKey)) { e.preventDefault(); openPin(cx, cy); }
+  });
+  // Drawn over the map after the names: the crosshair, the box being drawn, and the investigated box. Not in saved images.
+  function drawInvestigate() {
+    if (!invo) return;
+    if (exporting || (!invPin && !boxDrag)) { pinPlace(); return; }
+    ctx.save();
+    ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.setLineDash([]);
+    if (boxDrag) {
+      var x = Math.min(boxDrag.x0, boxDrag.x1), y = Math.min(boxDrag.y0, boxDrag.y1), w = Math.abs(boxDrag.x1 - boxDrag.x0), h = Math.abs(boxDrag.y1 - boxDrag.y0);
+      ctx.fillStyle = "rgba(122, 82, 30, 0.10)"; ctx.fillRect(x, y, w, h);
+      ctx.setLineDash([6, 4]); ctx.lineWidth = 1.6; ctx.strokeStyle = "rgba(58, 42, 27, 0.85)"; ctx.strokeRect(x, y, w, h); ctx.setLineDash([]);
+    }
+    if (invo.open && invo.box) {
+      var bx = invo.box, e = bx.w <= bx.e ? bx.e : bx.e + 360, N = 32, pts = [], k;
+      for (k = 0; k <= N; k++) pts.push([bx.w + (e - bx.w) * k / N, bx.s]);
+      for (k = 0; k <= N; k++) pts.push([e, bx.s + (bx.n - bx.s) * k / N]);
+      for (k = 0; k <= N; k++) pts.push([e - (e - bx.w) * k / N, bx.n]);
+      for (k = 0; k <= N; k++) pts.push([bx.w, bx.n - (bx.n - bx.s) * k / N]);
+      ctx.setLineDash([6, 4]); ctx.lineWidth = 1.6; ctx.strokeStyle = "rgba(58, 42, 27, 0.8)";
+      ctx.beginPath();
+      var on = false, last = null;
+      pts.forEach(function (q) {
+        var pp = projectLL(q[0] > 180 ? q[0] - 360 : q[0], q[1]);
+        if (!pp || (last && Math.hypot(pp[0] - last[0], pp[1] - last[1]) > W / 2)) { on = false; last = pp; return; }
+        if (on) ctx.lineTo(pp[0], pp[1]); else ctx.moveTo(pp[0], pp[1]);
+        on = true; last = pp;
+      });
+      ctx.stroke(); ctx.setLineDash([]);
+    }
+    if (invPin) {
+      var p = projectLL(invPin.lon, invPin.lat);
+      if (p && p[2] >= 0.05) {
+        var cxp = p[0], cyp = p[1];
+        [[4.2, "rgba(247, 240, 222, 0.95)"], [1.6, "rgba(58, 42, 27, 0.95)"]].forEach(function (pass) {
+          ctx.lineWidth = pass[0]; ctx.strokeStyle = pass[1];
+          ctx.beginPath();
+          ctx.arc(cxp, cyp, 7, 0, TAU);
+          ctx.moveTo(cxp - 15, cyp); ctx.lineTo(cxp - 3, cyp); ctx.moveTo(cxp + 3, cyp); ctx.lineTo(cxp + 15, cyp);
+          ctx.moveTo(cxp, cyp - 15); ctx.lineTo(cxp, cyp - 3); ctx.moveTo(cxp, cyp + 3); ctx.lineTo(cxp, cyp + 15);
+          ctx.stroke();
+        });
+      }
+    }
+    ctx.restore();
+    pinPlace();
+  }
 
   // Typing on a phone (23 November 2026): the on-screen keyboard covered the field being typed in, the date in the
   // year bar above all, and the lower fields of the report and save panels. Android's Chrome shrinks the page for the

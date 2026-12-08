@@ -312,6 +312,22 @@
       <span>Tap the place on the map</span>
       <button type="button" class="ch-account-alt" id="pick-exit">Cancel</button>
     </div>
+    <!-- Right-click (or hold a finger on) the map: a crosshair on the point, and this menu beside it (Noah, 8 December 2026). -->
+    <div class="ch-pin-menu" id="pin-menu" role="dialog" aria-label="This point on the map" hidden>
+      <button type="button" class="ch-pin-close" id="pin-close" aria-label="Close"><svg class="ch-ico" width="16" height="16" viewBox="0 0 32 32" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M9.5 9.5l13 13M22.5 9.5l-13 13" /></svg></button>
+      <p class="ch-pin-place" id="pin-place"></p>
+      <button type="button" class="ch-pin-coords" id="pin-coords" data-tip="Copy"></button>
+      <button type="button" class="ch-follow-btn ch-pin-go" id="pin-go">
+        <svg class="ch-ico" width="15" height="15" viewBox="0 0 32 32" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="13.5" cy="13.5" r="8" /><path d="M19.5 19.5 27 27" /></svg>
+        <span>Investigate this location</span>
+      </button>
+      <p class="ch-pin-left" id="pin-left"></p>
+    </div>
+    <div class="ch-pickbar ch-boxbar" id="box-bar" role="status" hidden>
+      <span id="box-say">Drag a box over the area to look into</span>
+      <button type="button" class="ch-account-alt" id="box-spot">Just this spot</button>
+      <button type="button" class="ch-account-alt" id="box-exit">Cancel</button>
+    </div>
 
     <canvas
       id="globe"
@@ -363,6 +379,26 @@
         <h4 class="ch-cm-head" id="cm-head">Comments</h4>
         <div class="ch-cm-body" id="cm-body"></div>
       </section>
+    </section>
+
+    <!-- An investigation: a conversation with the atlas's research assistant about a place and its date (chronia-investigate). -->
+    <section class="ch-card ch-inv" id="inv" aria-labelledby="inv-name" hidden>
+      <button type="button" class="ch-card-close" id="inv-close" aria-label="Close">
+        <svg class="ch-ico" width="21" height="21" viewBox="0 0 32 32" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 9.5l13 13M22.5 9.5l-13 13" /><path class="h" d="M11 8.4l12.6 12.6M8.4 11l12.6 12.6" /></svg>
+      </button>
+      <p class="ch-card-kind">Investigation</p>
+      <h3 class="ch-card-name" id="inv-name"></h3>
+      <p class="ch-inv-where" id="inv-where"></p>
+      <div class="ch-inv-log" id="inv-log" aria-live="polite"></div>
+      <form class="ch-inv-form" id="inv-form">
+        <label class="ch-inv-label" for="inv-q">Your question</label>
+        <textarea class="ch-save-input ch-inv-q" id="inv-q" rows="3" maxlength="1000" spellcheck="true"></textarea>
+        <div class="ch-inv-row">
+          <button type="submit" class="ch-follow-btn" id="inv-send"><span>Ask</span></button>
+          <span class="ch-inv-left" id="inv-left"></span>
+        </div>
+      </form>
+      <p class="ch-inv-fine">Answers are written by an AI model from what it finds on the web, and can be wrong: check the sources.</p>
     </section>
 
     <!-- A comment's thread, every reply nested under it, in a window wider than the card (comments.js fills it). -->

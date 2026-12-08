@@ -44,7 +44,7 @@ const text = (page, sel) => page.evaluate((s) => { const e = document.querySelec
   say(!/The same video frame|Without Premium|With Premium/.test(all) && await page.evaluate(() => document.querySelectorAll("main img").length) === 0, "the comparison pictures are gone");
   say(/All your map error reports go to the top of the queue for our review team to fix\./.test(all), "the reports perk's new wording");
   say(!/top of the queue they.re read from/.test(all), "the reports perk's old wording is gone");
-  say(await page.evaluate(() => document.querySelectorAll(".pm-perks li").length) === 4, "the four perks are still there");
+  say(await page.evaluate(() => document.querySelectorAll(".pm-perks li").length) === 5, "the five perks are still there");
   say(asked.join() === "" || asked.every((a) => /status/.test(a)), "signed out, nothing is asked beyond the status", asked);
   // The button leads to the atlas's sign-in, which opens the account panel and says what comes next.
   await Promise.all([page.waitForURL(/\/chronia\/(\?.*)?(#.*)?$/, { timeout: 30000 }), page.click("#pm-go")]);
@@ -115,7 +115,7 @@ const text = (page, sel) => page.evaluate((s) => { const e = document.querySelec
   const dark = await page.evaluate(async (b64) => { const img = new Image(); img.src = "data:image/png;base64," + b64; await img.decode(); const c = document.createElement("canvas"); c.width = c.height = 4; const g = c.getContext("2d"); g.drawImage(img, 0, 0); const d = g.getImageData(1, 1, 1, 1).data; return 0.2126 * d[0] + 0.7152 * d[1] + 0.0722 * d[2]; }, shot.toString("base64"));
   say(dark < 90, "the plate looks filled in a picture of the page", dark);
   say(look.wide > 0.8, "the plate runs the width of the sheet's text", look.wide);
-  say(look.perks === 4, "the four features follow it", look.perks);
+  say(look.perks === 5, "the five features follow it", look.perks);
   const all = await page.evaluate(() => document.querySelector("main").innerText);
   say(!/Get Premium for|Please consider supporting|one-time payment/.test(all), "nothing on the page still asks them to buy");
   await ctx.close();
