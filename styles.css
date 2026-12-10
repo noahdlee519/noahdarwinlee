@@ -1594,22 +1594,17 @@ a[href="/cv/"]:active {
 
 
 .art-portfolio {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 12px;
+  display: block;
   margin: 0 0 30px;
   color: var(--ink);
   text-decoration: none;
-  text-align: right;
   -webkit-tap-highlight-color: transparent;
 }
 
-.art-portfolio-cover {
+.art-portfolio-card {
   position: relative;
   display: block;
   width: 100%;
-  aspect-ratio: 1920 / 1320;
   border-radius: 6px;
   overflow: hidden;
   box-shadow:
@@ -1618,6 +1613,44 @@ a[href="/cv/"]:active {
     0 0 22px 4px color-mix(in srgb, var(--accent) 22%, transparent);
   animation: art-portfolio-glow 2.8s ease-in-out infinite;
   transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.art-portfolio-banner {
+  display: flex;
+  width: max-content;
+  height: 22px;
+  align-items: center;
+  background: var(--accent);
+  color: #111111;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  animation: art-portfolio-marquee 16s linear infinite;
+}
+
+.art-portfolio-run {
+  display: flex;
+  flex: 0 0 auto;
+}
+
+.art-portfolio-run span {
+  padding-right: 2.2em;
+}
+
+.art-portfolio-run span::after {
+  content: "\2022";
+  margin-left: 2.2em;
+  opacity: 0.5;
+}
+
+.art-portfolio-cover {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 1920 / 1320;
+  overflow: hidden;
 }
 
 .art-portfolio-cover img {
@@ -1637,33 +1670,8 @@ a[href="/cv/"]:active {
   pointer-events: none;
 }
 
-.art-portfolio-text {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
-.art-portfolio-cta {
-  font-size: 16px;
-  font-weight: 400;
-  line-height: 1.25;
-}
-
-.art-portfolio-cta::after {
-  content: " \2192";
-  display: inline-block;
-  margin-left: 2px;
-  transition: transform 180ms ease;
-}
-
-.art-portfolio-meta {
-  font-size: 13px;
-  font-weight: 300;
-  opacity: 0.66;
-}
-
-.art-portfolio:hover .art-portfolio-cover,
-.art-portfolio:focus-visible .art-portfolio-cover {
+.art-portfolio:hover .art-portfolio-card,
+.art-portfolio:focus-visible .art-portfolio-card {
   transform: translateY(-3px) scale(1.02);
   animation-play-state: paused;
   box-shadow:
@@ -1672,22 +1680,31 @@ a[href="/cv/"]:active {
     0 0 26px 5px color-mix(in srgb, var(--accent) 32%, transparent);
 }
 
+.art-portfolio:hover .art-portfolio-banner,
+.art-portfolio:focus-visible .art-portfolio-banner {
+  animation-duration: 9s;
+}
+
 .art-portfolio:hover .art-portfolio-cover::after,
 .art-portfolio:focus-visible .art-portfolio-cover::after {
   transform: translateX(120%);
-}
-
-.art-portfolio:hover .art-portfolio-cta::after,
-.art-portfolio:focus-visible .art-portfolio-cta::after {
-  transform: translateX(3px);
 }
 
 .art-portfolio:focus-visible {
   outline: none;
 }
 
-.art-portfolio:active .art-portfolio-cover {
+.art-portfolio:active .art-portfolio-card {
   transform: scale(0.985);
+}
+
+@keyframes art-portfolio-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
 }
 
 @keyframes art-portfolio-glow {
@@ -1708,28 +1725,24 @@ a[href="/cv/"]:active {
 
 @media (max-width: 900px) {
   .art-portfolio {
-    flex-direction: row;
-    align-items: center;
-    gap: 18px;
-    margin: 6px 0 0;
-    padding: 0 4px;
-    text-align: left;
+    width: min(100%, 360px);
+    margin: 6px 0 0 4px;
   }
 
-  .art-portfolio-cover {
-    flex: 0 0 auto;
-    width: min(46%, 240px);
-  }
-
-  .art-portfolio-cta {
-    font-size: 17px;
+  .art-portfolio-banner {
+    height: 24px;
+    font-size: 13px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .art-portfolio-cover {
+  .art-portfolio-card {
     animation: none;
     transition: none;
+  }
+
+  .art-portfolio-banner {
+    animation: none;
   }
 
   .art-portfolio-cover::after {
