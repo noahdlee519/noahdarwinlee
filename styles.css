@@ -1538,12 +1538,12 @@ a[href="/cv/"]:active {
 
   .art-side {
     position: fixed;
-    top: calc(var(--page-top) + 6px - 32px);
+    top: calc(var(--page-top) + 56px - 32px);
     right: calc(var(--page-left) - 32px);
     width: 264px;
     padding: 32px;
     box-sizing: border-box;
-    max-height: calc(100vh - var(--page-top) + 10px);
+    max-height: calc(100vh - var(--page-top) - 40px);
     overflow-y: auto;
     scrollbar-width: none;
   }
