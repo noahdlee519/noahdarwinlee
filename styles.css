@@ -1626,6 +1626,10 @@ a[href="/cv/"]:active {
   animation: art-portfolio-marquee 18s linear infinite;
 }
 
+html[data-theme="light"] .art-portfolio-banner {
+  color: var(--bg);
+}
+
 .art-portfolio-run {
   display: flex;
   flex: 0 0 auto;
