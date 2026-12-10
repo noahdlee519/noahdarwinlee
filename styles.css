@@ -1730,14 +1730,10 @@ html[data-theme="light"] .art-portfolio-banner {
 
 @media (max-width: 900px) {
   .art-portfolio {
-    width: min(100%, 360px);
-    margin: 6px 0 0 4px;
+    width: min(60%, 216px);
+    margin: 6px auto 0;
   }
 
-  .art-portfolio-banner {
-    height: 24px;
-    font-size: 12px;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
