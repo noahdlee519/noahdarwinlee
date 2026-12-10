@@ -1600,10 +1600,8 @@ a[href="/cv/"]:active {
   position: relative;
   display: block;
   width: 100%;
-  border-radius: 6px;
   overflow: hidden;
   box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--accent) 70%, transparent),
     0 0 12px 2px color-mix(in srgb, var(--accent) 45%, transparent),
     0 0 22px 4px color-mix(in srgb, var(--accent) 22%, transparent);
   animation: art-portfolio-glow 2.8s ease-in-out infinite;
@@ -1680,7 +1678,6 @@ html[data-theme="light"] .art-portfolio-banner {
   transform: translateY(-3px) scale(1.02);
   animation-play-state: paused;
   box-shadow:
-    0 0 0 1px var(--accent),
     0 0 14px 3px color-mix(in srgb, var(--accent) 62%, transparent),
     0 0 26px 5px color-mix(in srgb, var(--accent) 32%, transparent);
 }
@@ -1716,13 +1713,11 @@ html[data-theme="light"] .art-portfolio-banner {
   0%,
   100% {
     box-shadow:
-      0 0 0 1px color-mix(in srgb, var(--accent) 70%, transparent),
       0 0 8px 1px color-mix(in srgb, var(--accent) 35%, transparent),
       0 0 18px 3px color-mix(in srgb, var(--accent) 16%, transparent);
   }
   50% {
     box-shadow:
-      0 0 0 1px color-mix(in srgb, var(--accent) 85%, transparent),
       0 0 14px 3px color-mix(in srgb, var(--accent) 55%, transparent),
       0 0 24px 5px color-mix(in srgb, var(--accent) 28%, transparent);
   }
