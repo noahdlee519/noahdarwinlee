@@ -1641,11 +1641,11 @@ html[data-theme="light"] .art-portfolio-banner {
 .art-portfolio-run span::after {
   content: "";
   display: inline-block;
-  width: 7px;
-  height: 7px;
+  width: 9px;
+  height: 9px;
   margin: 0 1.6em;
-  border: 1.25px solid currentColor;
-  background: radial-gradient(circle, currentColor 0 1.75px, transparent 2.25px);
+  background-color: currentColor;
+  background-image: radial-gradient(circle closest-side, var(--accent) calc(100% - 0.6px), transparent 100%);
 }
 
 .art-portfolio-cover {
