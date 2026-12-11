@@ -1543,17 +1543,27 @@ a[href="/cv/"]:active {
     width: 264px;
     padding: 32px;
     box-sizing: border-box;
-    max-height: calc(100vh - var(--page-top) - 40px);
-    overflow-y: auto;
-    scrollbar-width: none;
+    pointer-events: none;
   }
 
-  .art-side::-webkit-scrollbar {
-    display: none;
+  .art-side > * {
+    pointer-events: auto;
+  }
+
+  .art-portfolio,
+  .art-index {
+    will-change: transform;
   }
 
   .art-index {
     display: block;
+    max-height: calc(100vh - var(--page-top) - 80px);
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+
+  .art-index::-webkit-scrollbar {
+    display: none;
   }
 
   .art-index ul {

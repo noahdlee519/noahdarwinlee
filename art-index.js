@@ -39,8 +39,25 @@
     mark(found);
   }
 
+  var side = document.querySelector(".art-side");
+  var card = side ? side.querySelector(".art-portfolio") : null;
+
+  function slide() {
+    if (!side || !card) return;
+    if (getComputedStyle(side).position !== "fixed") {
+      card.style.transform = "";
+      list.style.transform = "";
+      return;
+    }
+    var y = Math.max(0, window.scrollY);
+    var gap = card.offsetHeight + (parseFloat(getComputedStyle(card).marginBottom) || 0);
+    card.style.transform = y ? "translateY(" + -Math.min(y, 4000) + "px)" : "";
+    list.style.transform = y ? "translateY(" + -Math.min(y, gap) + "px)" : "";
+  }
+
   var ticking = false;
   function onScroll() {
+    slide();
     if (ticking) return;
     ticking = true;
     requestAnimationFrame(function () {
@@ -64,6 +81,10 @@
 
   window.addEventListener("scroll", onScroll, { passive: true });
   window.addEventListener("resize", onScroll);
-  window.addEventListener("load", update);
+  window.addEventListener("load", function () {
+    slide();
+    update();
+  });
+  slide();
   update();
 })();
