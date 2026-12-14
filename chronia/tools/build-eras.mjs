@@ -70,7 +70,12 @@ const NA_ONLY = (() => {
 // The box reaches south to 1° N so that a fast build covers the Caribbean table's frame too (tools/caribbean.mjs: Trinidad, the Dutch
 // islands, the Mosquito Coast, and the Guianas, which reach 1.2° N); North America's own measure (tools/na-frame.mjs) reads only its
 // frame north of 24° N, so it is the same.
-const NA_BOX = [-180, 1, -10, 85], NA_DATED_FROM = 1400;
+const NA_DATED_FROM = 1400;
+// CHRONIA_BOX="-180,1,-10,85" (west, south, east, north) points a fast build at another region, here the Orenburg line (CHRONIA_BOX=45,44,82,60;
+// see tools/orenburg-line.test.mjs), and CHRONIA_STEPS="centralAsia" keeps on the tables of other regions it names (naStep, below). A full build
+// reads neither.
+const NA_BOX = NA_ONLY && process.env.CHRONIA_BOX ? process.env.CHRONIA_BOX.split(",").map(Number) : [-180, 1, -10, 85];
+const FAST_STEPS = new Set(NA_ONLY && process.env.CHRONIA_STEPS ? process.env.CHRONIA_STEPS.split(",") : []);
 const naKeep = (g) => {
   if (!NA_ONLY || !g) return true;
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
@@ -78,7 +83,7 @@ const naKeep = (g) => {
   walk(g.coordinates);
   return x1 >= NA_BOX[0] && x0 <= NA_BOX[2] && y1 >= NA_BOX[1] && y0 <= NA_BOX[3];
 };
-const naStep = (f) => (NA_ONLY ? (list) => list : f);
+const naStep = (f) => (NA_ONLY && !FAST_STEPS.has(f.name) ? (list) => list : f);
 const modules = resolve(process.argv[2] || "node_modules");
 const source = resolve(process.argv[3] || "historical-basemaps/geojson");
 const provincesPath = resolve(process.argv[4] || resolve(here, "../../uchronia/data/provinces.json"));
@@ -3301,6 +3306,43 @@ const caucasus = (list) => {
   return list.concat(cutSpans);
 };
 
+// The Orenburg line, 1749 to 1808 (Noah, 14 December 2026, of the map on 15 June 1782 between Orenburg and Orsk: slivers named "Central
+// Asian khanates" along the Ural and the Tobol, "please fix"). The map of 1783 of historical-basemaps draws one "central Asian khanates"
+// over all of today's Kazakhstan and the strip of Russia north of it, and the maps of 1783 and 1800 hold the years 1749 to 1807 (and
+// Cliopatria's Kazakh Khanate, which would have held the strip, was dropped from 1718 by CLIO_REDATE). Central Asia's mask cuts today's
+// Kazakhstan out of that shape and leaves its pieces in Russia, more than the keep rules of maskOut drop: 13,000 km2 round Orsk, 9,500
+// along the Ural below Orenburg, 5,000 on the Uy and the upper Tobol, and (to 1751) 27,000 round Omsk. That land was Russia's: the Orenburg
+// line of forts along the Yaik (Ural) stood from the 1730s and 1740s (Orsk 1735, Orenburg at its present site 1743), the Uy line above it
+// (Troitsk 1743), and Omsk from 1716. So the pieces north of 50 degrees N, in those years, are given to the Russian Empire's own shape of
+// the year (the largest that reaches them), as plain land of it, with no shape and no inner border of their own, and the name appears
+// nowhere on the map there. Before 1749 and from 1809 the sources draw Russia there already.
+const ORENBURG = { name: "Central Asian khanates", owner: "Russian Empire", from: 1749, to: 1808, south: 50, reach: 0.5 };
+const orenburgLine = (list) => {
+  const O = ORENBURG, russia = list.filter((s) => s.name === O.owner && !s.small && !s.people && s.last >= O.from && s.first <= O.to);
+  const edits = [];
+  let moved = 0;
+  for (const s of list) {
+    if (s.name !== O.name || s.small || s.last < O.from || s.first > O.to) continue;
+    const mine = s.polys.filter((p) => boxOf([p])[1] >= O.south);
+    if (!mine.length) continue;
+    const mb = boxOf(mine), near = [mb[0] - O.reach, mb[1] - O.reach, mb[2] + O.reach, mb[3] + O.reach];
+    let run = null;
+    const close = () => { if (run && run.to) { edits.push({ base: s, first: run.first, last: run.last, polys: mine, add: false }, { base: run.to, first: run.first, last: run.last, polys: mine, add: true }); moved += mine.length; } run = null; };
+    for (let y = Math.max(s.first, O.from); y <= Math.min(s.last, O.to); y++) {
+      let best = null, size = -1;
+      for (const r of russia) {
+        if (r.first > y || r.last < y || !boxHit(r.box, near)) continue;
+        const k = cellSum(r.cells || (r.cells = cellsOf(r.polys)));
+        if (k > size) { size = k; best = r; }
+      }
+      if (!best) { close(); console.log("orenburg: no " + O.owner + " beside the " + O.name + " in " + y + ", so its pieces there are kept"); continue; }
+      if (run && run.to === best && run.last === y - 1) run.last = y; else { close(); run = { to: best, first: y, last: y }; }
+    }
+    close();
+  }
+  console.log("orenburg: " + moved + " pieces of the " + O.name + " given to the " + O.owner + " in " + edits.length / 2 + " stretches");
+  return edits.length ? reshape(list, edits, false) : list;
+};
 const centralAsia = (list) => {
   const zonesPath = resolve(here, "central-asia-zones.json");
   if (!existsSync(zonesPath)) { console.log("centralasia: no tools/central-asia-zones.json, so Central Asia keeps its source shapes"); return list; }
@@ -3310,7 +3352,7 @@ const centralAsia = (list) => {
   const C = buildCentralAsia({ topo, client, rewind, polysOf, log: (m) => notes.push(m) });
   notes.forEach((m) => console.log("centralasia: " + m));
   const { list: cut, mb, dropped, cuts, shorn } = maskOut(list, C.mask, CA_FROM, CA_TO, { offKm2: CA_OFF_KM2, keepKm2: CA_KEEP_KM2, keepThickKm: CA_KEEP_THICK_KM });
-  list = cut;
+  list = orenburgLine(cut);
   const spans = C.spans.map(({ host, from, to, ...s }) => withBox({ ...s, src: "centralasia", host }));
   let hosted = 0;
   for (const t of spans) {
@@ -4364,6 +4406,57 @@ const africaCarry = (list) => peopleCarry(list, { region: AFRICA_BOX, inRegion: 
 // In a fast build of North America (NA_ONLY) the tables of other regions are left out (naStep), and so is the carrying of the Americas'
 // peoples, which reaches North America no more (it gives way to the nations) and took most of a fast build's time in Mexico.
 dated = fillSmallGaps(resolveOverlaps(caribbean(naStep(australia)(naStep(horn)(naStep(southern)(naStep(eastCentral)(naStep(guinea)(naStep(westAfrica)(naStep(centralAsia)(naStep(caucasus)(naStep(napoleonic)(naStep(medieval)(naStep(africaCarry)(naStep(nativeCarry)(naNations(britishAmerica(canada(northAmerica(naStep(southAsia)(colonies(naStep(redraw1886)(naStep(italy)(naStep(stages)(dated)))))))))))))))))))))), "from " + DATED_FROM + " to " + DATED_TO));
+// Crumbs of Cliopatria's and historical-basemaps' shapes in empty land (Noah, 14 December 2026, of 15 July 1815: in the Empty Quarter west
+// of Oman, "one small dark patch" named "Emirate of Diriyah", "same random diriyah patch here"). Cliopatria draws the Emirate of Diriyah
+// (later Nejd) from 1803 to 1845 with outposts as detached specks of 24 to 170 km2 where no state is drawn at all (at 55.0 E 20.0 N, 55.6 E 21.8 N; the specks at 55.8 E 23.4 N
+// and 43.2 E 31.2 N touch the Emirate's own land and Ottoman land, and stay, as enclaves do). A detached piece of a source span's shape is a crumb, and is dropped for the years it
+// is one, if it is under 400 km2 (CRUMB_KM2), the span has a larger piece (a state whose only shape is small is a real small state), the
+// piece lies on a mainland (the land is all round it, 8 km out: not an island), and no other span holds any point of that ring in the
+// year (it touches no state's land, its own state's too: the Empire's exclaves, the city-states, and the enclaves all do). Only the sources' own spans are
+// read (src "clio" and "hb"), not the tables of the regions, which draw real small places on purpose. tools/specks.test.mjs counts them.
+const CRUMB_KM2 = 400, CRUMB_RING_KM = 8, CRUMB_SRC = new Set(["clio", "hb"]);
+const dropCrumbs = (list, land) => {
+  const inRing = (x, y, r) => { let k = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) if ((r[i][1] > y) !== (r[j][1] > y) && x < r[i][0] + ((y - r[i][1]) * (r[j][0] - r[i][0])) / (r[j][1] - r[i][1])) k = !k; return k; };
+  const inPoly = (x, y, p, b) => x >= b[0] && x <= b[2] && y >= b[1] && y <= b[3] && inRing(x, y, p[0]) && !p.slice(1).some((h) => inRing(x, y, h));
+  const landIx = land.map((p) => ({ p, b: boxOf([p]) }));
+  const onLand = (pt) => landIx.some((l) => inPoly(pt[0], pt[1], l.p, l.b));
+  const boxes = new Map();
+  const polyBox = (p) => { if (!boxes.has(p)) boxes.set(p, boxOf([p])); return boxes.get(p); };
+  const holds = (o, pt) => o.polys.some((p) => inPoly(pt[0], pt[1], p, polyBox(p)));
+  const edits = [];
+  let pieces = 0;
+  for (const s of list) {
+    if (!CRUMB_SRC.has(s.src) || s.small || s.polys.length < 2 || s.last < DATED_FROM) continue;
+    const sizes = s.polys.map((p) => polyKm2(p));
+    if (!sizes.some((k) => k >= CRUMB_KM2)) continue;
+    s.polys.forEach((q, qi) => {
+      if (sizes[qi] >= CRUMB_KM2) return;
+      const b = polyBox(q), cx = (b[0] + b[2]) / 2, cy = (b[1] + b[3]) / 2, cosl = Math.max(0.05, Math.cos((cy * Math.PI) / 180)), ring = [];
+      for (let k = 0; k < 24; k++) {
+        const ux = Math.cos((k * Math.PI) / 12), uy = Math.sin((k * Math.PI) / 12);
+        let reach = 0;
+        for (const v of q[0]) reach = Math.max(reach, ((v[0] - cx) * cosl * KM_DEG) * ux + ((v[1] - cy) * KM_DEG) * uy);
+        const r = reach + CRUMB_RING_KM;
+        ring.push([cx + (r * ux) / KM_DEG / cosl, cy + (r * uy) / KM_DEG]);
+      }
+      if (!ring.every(onLand)) return;
+      const lim = boxOf([[ring.concat([ring[0]])]]);
+      const near = list.filter((o) => o !== s && o.polys && o.last >= s.first && o.first <= s.last && boxHit(o.box, lim));
+      const cuts = new Set([s.first, s.last + 1]);
+      for (const o of near) { if (o.first > s.first && o.first <= s.last) cuts.add(o.first); if (o.last + 1 > s.first && o.last + 1 <= s.last) cuts.add(o.last + 1); }
+      const bounds = [...cuts].sort((x, y) => x - y);
+      for (let k = 0; k + 1 < bounds.length; k++) {
+        const a = bounds[k], z = bounds[k + 1] - 1;
+        if (near.some((o) => o.first <= a && a <= o.last && ring.some((pt) => holds(o, pt)))) continue;
+        edits.push({ base: s, first: a, last: z, polys: [q], add: false });
+        pieces++;
+      }
+    });
+  }
+  console.log("crumbs: " + pieces + " stretches of detached pieces under " + CRUMB_KM2 + " km2 on empty mainland dropped from the sources' spans");
+  return edits.length ? reshape(list, edits, false) : list;
+};
+const KM_DEG = 111.195;
 const NE_ADMIN = { "Aland": "Finland", "Bosnia and Herzegovina": "Bosnia-Herzegovina", "Democratic Republic of the Congo": "DR Congo", "Republic of the Congo": "Congo", "Guinea Bissau": "Guinea-Bissau", "Hong Kong S.A.R.": "Hong Kong", "Macau S.A.R": "Macau", "The Bahamas": "Bahamas", "United Republic of Tanzania": "Tanzania", "United States of America": "United States", "S. Sudan": "South Sudan", "Ivory Coast": "Côte d'Ivoire" };
 {
   const detailPath = provincesPath.replace(/provinces\.json$/, "provinces-detail.json");
@@ -4371,6 +4464,7 @@ const NE_ADMIN = { "Aland": "Finland", "Bosnia and Herzegovina": "Bosnia-Herzego
   const geom = detail ? client.merge({ ...prov, arcs: detail.arcs, transform: detail.transform }, prov.objects.provinces.geometries) : client.merge(prov, prov.objects.provinces.geometries);
   const units = [];
   for (const f of neAll) for (const poly of polysOf(f.geometry)) units.push({ name: f.properties.admin, polys: [poly], box: boxOf([poly]) });
+  dated = dropCrumbs(dated, geom.coordinates);
   let { edits } = adoptIslands({ list: dated, land: geom.coordinates, from: DATED_FROM, to: DATED_TO, units, same: (unit, name) => lineageNames(NE_ADMIN[unit] || unit).includes(name) });
   // An island whose middle lies on land the Caribbean table leaves to nobody stays blank in those years (tools/caribbean.mjs).
   if (carBlank.length) {
