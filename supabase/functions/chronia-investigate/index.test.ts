@@ -112,6 +112,13 @@ Deno.test("a follow-up needs the ticket, and keeps the conversation", async () =
     if (url.endsWith("/rpc/chronia_investigate_open")) return body.p_ticket ? [{ status: "ok", messages: [{ role: "user", content: "ctx" }, { role: "assistant", content: "first" }], usd: 0.5 }] : [];
     if (url.endsWith("/rpc/chronia_investigate_save")) return null;
     if (url.includes("openrouter.ai")) {
+      // The model forgot its three questions: it is asked for them alone, from the question and the answer.
+      if (body.messages[0].content.startsWith("You suggest")) {
+        assertEquals(body.messages.length, 2);
+        assert(body.messages[1].content.includes("And in 1816?") && body.messages[1].content.includes("The occupation went on."));
+        assertEquals(body.tools, undefined);
+        return { choices: [{ finish_reason: "stop", message: { content: "1. Who led the occupation?\n2. When did it end?\n3. What did it cost France?" } }], usage: { cost: 0.0005 } };
+      }
       assertEquals(body.messages.length, 4);
       assertEquals(body.messages[3].content, "And in 1816?");
       return { choices: [{ finish_reason: "stop", message: { content: "The occupation went on." } }], usage: { cost: 0.002 } };
@@ -124,7 +131,9 @@ Deno.test("a follow-up needs the ticket, and keeps the conversation", async () =
     const out = await res.json();
     assertEquals(out.answer, "The occupation went on.");
     assertEquals(out.turns_left, 10);
-    assertEquals(out.next, []);
+    assertEquals(out.next, ["Who led the occupation?", "When did it end?", "What did it cost France?"]);
+    const save = m.calls.find((c) => c.url.endsWith("/rpc/chronia_investigate_save"))!;
+    assert(Math.abs(save.body.p_usd - 0.0025) < 1e-9);
     const bad = await handle(req({ action: "ask", id: "00000000-0000-4000-8000-000000000001", ticket: "zz", question: "x" }));
     assertEquals(bad.status, 400);
   } finally {
@@ -156,10 +165,13 @@ Deno.test("the three questions to ask next are split from the answer", () => {
 Deno.test("an investigation's last answer suggests no further questions", async () => {
   const msgs: unknown[] = [];
   for (let i = 0; i < 11; i++) msgs.push({ role: "user", content: "q" + i }, { role: "assistant", content: "a" + i });
-  const m = mock(({ url }) => {
+  const m = mock(({ url, body }) => {
     if (url.endsWith("/rpc/chronia_investigate_open")) return [{ status: "ok", messages: msgs, usd: 0.5 }];
     if (url.endsWith("/rpc/chronia_investigate_save")) return null;
-    if (url.includes("openrouter.ai")) return { choices: [{ finish_reason: "stop", message: { content: "The end.\n=== NEXT ===\nOne?\nTwo?\nThree?" } }], usage: { cost: 0.002 } };
+    if (url.includes("openrouter.ai")) {
+      assert(!body.messages[0].content.startsWith("You suggest"), "no questions are asked for after the last answer");
+      return { choices: [{ finish_reason: "stop", message: { content: "The end." } }], usage: { cost: 0.002 } };
+    }
     throw new Error("unexpected " + url);
   });
   try {
