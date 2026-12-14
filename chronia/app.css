@@ -5389,6 +5389,33 @@ body.is-boxing .ch-globe {
 .ch-inv-src small {
   color: var(--ch-muted);
 }
+.ch-inv-next {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+.ch-inv-next p {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--ch-muted);
+}
+.ch-inv-ask {
+  max-width: 100%;
+  padding: 7px 10px;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  background: rgb(255 255 255 / 0.35);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14.5px;
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+}
+.ch-inv-ask:hover {
+  background: rgb(255 255 255 / 0.65);
+}
 .ch-inv-form {
   margin: 14px 0 0;
 }
@@ -5454,6 +5481,7 @@ body.is-boxing .ch-globe {
   color: var(--ink);
 }
 .ch-recent summary:focus-visible,
+.ch-inv-ask:focus-visible,
 .ch-recent-item:focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: 1px;

@@ -8856,6 +8856,7 @@
     $("inv-where").textContent = fmtLL([r.lon, r.lat]) + " | " + r.when;
     invLog.textContent = "";
     r.msgs.forEach(function (m) { invAdd(m.me ? "is-me" : "is-ai", m.text, m.sources); });
+    invNext(invLastNext(invo));
     invQ.value = "";
     invSend.disabled = r.turns <= 0;
     invPanel.hidden = false;
@@ -8907,6 +8908,43 @@
     invLog.appendChild(m);
     return m;
   }
+  // Three questions to ask next, under the latest answer (Noah, 14 December 2026: "after an investigation, suggest three
+  // prompts"). chronia-investigate sends them with each answer (`next`); pressing one asks it as the reader's own question,
+  // which uses one of the investigation's questions as typing it would. They are kept with the answer, so a reopened
+  // investigation shows its last three again. None are shown while a question is being answered, or once the
+  // investigation has no questions left.
+  function invLastNext(o) {
+    var last = o && o.msgs && o.msgs[o.msgs.length - 1];
+    return last && !last.me ? last.next : null;
+  }
+  function invNext(list) {
+    var old = invLog.querySelector(".ch-inv-next");
+    if (old) old.remove();
+    if (!invo.open || !invo.id || invo.turns <= 0 || !Array.isArray(list)) return;
+    var qs = list.filter(function (q) { return typeof q === "string" && q.trim() && q.length <= 200; }).slice(0, 3);
+    if (!qs.length) return;
+    var box = document.createElement("div"), head = document.createElement("p");
+    box.className = "ch-inv-next";
+    box.setAttribute("role", "group");
+    box.setAttribute("aria-labelledby", "inv-next-head");
+    head.id = "inv-next-head";
+    head.textContent = T("You might ask next");
+    box.appendChild(head);
+    qs.forEach(function (q) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "ch-inv-ask";
+      b.textContent = q.trim();
+      b.addEventListener("click", function () {
+        if (invo.busy || !invo.open) return;
+        invQ.value = b.textContent;
+        var f = $("inv-form");
+        if (f.requestSubmit) f.requestSubmit(); else invSend.click();
+      });
+      box.appendChild(b);
+    });
+    invLog.appendChild(box);
+  }
   function invTrouble(r) {
     var e = r.body && r.body.error;
     if (r.status === 429 && e === "limit") return T("You have had today’s {n} investigations. You can start more tomorrow.", { n: r.body.cap || (premium.on ? 25 : 5) });
@@ -8924,6 +8962,7 @@
     var mine = invo;
     mine.busy = true;
     invSend.disabled = true;
+    invNext(null);
     invAdd("is-me", q);
     invQ.value = "";
     var wait = invAdd("is-quiet", "");
@@ -8939,7 +8978,7 @@
         if (r.status === 200 && r.body && typeof r.body.answer === "string") {
           if (r.body.id) { mine.id = r.body.id; mine.ticket = r.body.ticket; }
           if (typeof r.body.turns_left === "number") mine.turns = r.body.turns_left;
-          mine.msgs.push({ me: 1, text: q }, { text: r.body.answer, sources: r.body.sources || [] });
+          mine.msgs.push({ me: 1, text: q }, { text: r.body.answer, sources: r.body.sources || [], next: r.body.next || [] });
           invKeep(mine);
         }
         return;
@@ -8950,8 +8989,9 @@
         if (typeof r.body.turns_left === "number") mine.turns = r.body.turns_left;
         if (typeof r.body.left === "number" && invStatus) { invStatus.left = r.body.left; invStatus.at = Date.now(); }
         var m = invAdd("is-ai", r.body.answer, r.body.sources);
-        mine.msgs.push({ me: 1, text: q }, { text: r.body.answer, sources: r.body.sources || [] });
+        mine.msgs.push({ me: 1, text: q }, { text: r.body.answer, sources: r.body.sources || [], next: r.body.next || [] });
         invKeep(mine);
+        invNext(r.body.next);
         m.scrollIntoView({ block: "start" });
         window.CH_TALLY && window.CH_TALLY("investigate");
       } else {
@@ -8963,6 +9003,8 @@
           var pp = document.createElement("p"); pp.appendChild(a); bad.appendChild(pp);
         }
         if (!mine.id && r.status !== 429) invQ.value = q;
+        // The question failed: the last answer's three come back, unless it used up the investigation.
+        if (r.status !== 404 && !(r.status === 429 && r.body && r.body.error === "turns")) invNext(invLastNext(mine));
       }
       mine.busy = false;
       invSend.disabled = mine.id ? mine.turns <= 0 : false;

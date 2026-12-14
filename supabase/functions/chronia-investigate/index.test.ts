@@ -8,7 +8,7 @@ Deno.env.set("SUPABASE_URL", "https://db.test");
 Deno.env.set("SUPABASE_SERVICE_ROLE_KEY", "service");
 Deno.env.set("OPENROUTER_API_KEY", "or-key");
 Deno.env.set("FIRECRAWL_API_KEY", "fc-key");
-const { handle, parseContext, safeUrl, tidy, question } = await import("./index.ts");
+const { handle, parseContext, safeUrl, tidy, question, splitNext } = await import("./index.ts");
 
 const CTX = { lon: 2.35, lat: 48.86, box: [2, 48.5, 2.7, 49.1], when: "1815-07-15", at: { state: "Kingdom of France", division: "Seine", city: "Paris" }, states: ["Kingdom of France"], cities: ["Paris", "Versailles"] };
 
@@ -69,7 +69,7 @@ Deno.test("an investigation searches, reads, answers, and counts its cost", asyn
         assert(!tool.content.includes("127.0.0.1"));
         return { choices: [{ finish_reason: "tool_calls", message: { content: "", tool_calls: [{ id: "b", type: "function", function: { name: "read_page", arguments: JSON.stringify({ url: "https://en.wikipedia.org/wiki/Paris_in_1815" }) } }] } }], usage: { cost: 0.002 } };
       }
-      return { choices: [{ finish_reason: "stop", message: { content: "In July 1815 Paris was **occupied** by the Allied armies after Waterloo." } }], usage: { cost: 0.003 } };
+      return { choices: [{ finish_reason: "stop", message: { content: "In July 1815 Paris was **occupied** by the Allied armies after Waterloo.\n\n=== NEXT ===\nWho commanded the Allied armies in Paris?\nWhat became of Napoleon after Waterloo?\nHow did Parisians live under the occupation?" } }], usage: { cost: 0.003 } };
     }
     throw new Error("unexpected " + url);
   });
@@ -80,9 +80,11 @@ Deno.test("an investigation searches, reads, answers, and counts its cost", asyn
     assertEquals(out.answer, "In July 1815 Paris was occupied by the Allied armies after Waterloo.");
     assertEquals(out.sources, [{ url: "https://en.wikipedia.org/wiki/Paris_in_1815", title: "Paris in 1815" }]);
     assertEquals(out.left, 4);
+    assertEquals(out.next, ["Who commanded the Allied armies in Paris?", "What became of Napoleon after Waterloo?", "How did Parisians live under the occupation?"]);
     assertEquals(out.ticket.length, 48);
     const save = m.calls.find((c) => c.url.endsWith("/rpc/chronia_investigate_save"))!;
     assertEquals(save.body.p_messages.length, 2);
+    assertEquals(save.body.p_messages[1].content, "In July 1815 Paris was occupied by the Allied armies after Waterloo.");
     assert(Math.abs(save.body.p_usd - (0.006 + 3 * Number(Deno.env.get("FIRECRAWL_CREDIT_USD") || "0.0054"))) < 1e-9);
     const start = m.calls.find((c) => c.url.endsWith("/rpc/chronia_investigate_start"))!;
     assertEquals(start.body.p_cap, 5);
@@ -122,6 +124,7 @@ Deno.test("a follow-up needs the ticket, and keeps the conversation", async () =
     const out = await res.json();
     assertEquals(out.answer, "The occupation went on.");
     assertEquals(out.turns_left, 10);
+    assertEquals(out.next, []);
     const bad = await handle(req({ action: "ask", id: "00000000-0000-4000-8000-000000000001", ticket: "zz", question: "x" }));
     assertEquals(bad.status, 400);
   } finally {
@@ -132,4 +135,40 @@ Deno.test("a follow-up needs the ticket, and keeps the conversation", async () =
 Deno.test("other sites may not ask", async () => {
   const res = await handle(new Request("https://fn.test/", { method: "POST", headers: { origin: "https://evil.example" }, body: "{}" }));
   assertEquals(res.status, 403);
+});
+
+Deno.test("the three questions to ask next are split from the answer", () => {
+  const three = ["Who ruled here then?", "What happened in 1816?", "How did people live?"];
+  assertEquals(splitNext("The answer.\n\nMore of it.\n\n=== NEXT ===\n" + three.join("\n")), { answer: "The answer.\n\nMore of it.", next: three });
+  // Numbers, bullets, quotation marks, and bold are taken off, and the marker may be dressed up.
+  assertEquals(splitNext("The answer.\n**NEXT:**\n1. Who ruled here then?\n- What happened in 1816?\n* “How did people live?”").next, three);
+  // No marker, or the word in a sentence: no questions, and the answer whole.
+  assertEquals(splitNext("The answer. What came next was war."), { answer: "The answer. What came next was war.", next: [] });
+  assertEquals(splitNext("The next year\nNEXT to nothing is known."), { answer: "The next year\nNEXT to nothing is known.", next: [] });
+  // At most three, none repeated, none long, none with an address in it, and never a line of markup.
+  const many = splitNext("A.\n=== NEXT ===\nOne?\nOne?\n" + "x".repeat(150) + "?\nSee https://evil.example/ now?\nGo to www.evil.example?\n<b>Two?</b>\nThree?\nFour?\nFive?");
+  assertEquals(many.next, ["One?", "Two?", "Three?"]);
+  // The last marker counts, and an answer that is only questions is kept as the answer.
+  assertEquals(splitNext("A.\n=== NEXT ===\nB.\n=== NEXT ===\nWhy?").answer, "A.\n=== NEXT ===\nB.");
+  assertEquals(splitNext("=== NEXT ===\nWhy?"), { answer: "=== NEXT ===\nWhy?", next: [] });
+});
+
+Deno.test("an investigation's last answer suggests no further questions", async () => {
+  const msgs: unknown[] = [];
+  for (let i = 0; i < 11; i++) msgs.push({ role: "user", content: "q" + i }, { role: "assistant", content: "a" + i });
+  const m = mock(({ url }) => {
+    if (url.endsWith("/rpc/chronia_investigate_open")) return [{ status: "ok", messages: msgs, usd: 0.5 }];
+    if (url.endsWith("/rpc/chronia_investigate_save")) return null;
+    if (url.includes("openrouter.ai")) return { choices: [{ finish_reason: "stop", message: { content: "The end.\n=== NEXT ===\nOne?\nTwo?\nThree?" } }], usage: { cost: 0.002 } };
+    throw new Error("unexpected " + url);
+  });
+  try {
+    const res = await handle(req({ action: "ask", id: "00000000-0000-4000-8000-000000000001", ticket: "a".repeat(48), question: "Last?" }));
+    const out = await res.json();
+    assertEquals(out.answer, "The end.");
+    assertEquals(out.turns_left, 0);
+    assertEquals(out.next, []);
+  } finally {
+    m.restore();
+  }
 });
