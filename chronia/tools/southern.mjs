@@ -14,6 +14,8 @@
 // Names shared with tools/east-central.mjs (Kwanyama, the Lozi and the Kololo, Undi, Lundu, Kilwa, the Makua, the Makonde, the Yao)
 // are the same polities, and keep the same names, wikis, and overlords there and here.
 
+import { entryOf, isPartitioned, PARTITION_TO } from "./africa-partition.mjs";
+
 export const SAF_FROM = 1445, SAF_TO = 1885, SAF_OFF_KM2 = 10000, SAF_KEEP_KM2 = 5000, SAF_KEEP_THICK_KM = 15;
 const START = "1445-01-01", END = "1885-12-31";
 const BY_DAY_FROM = "1648-01-01";
@@ -107,6 +109,9 @@ const D = {
   ROZVI_FALL: "1834-01-01",       // the Nguni invasions
   NDEBELE: "1838-01-01",          // Mzilikazi north of the Limpopo
   NDEBELE_MID: "1850-01-01",
+  // The partition (sample of 17 December 2026).
+  BSAC: "1889-10-29",             // the British South Africa Company's royal charter
+  NDEBELE_FALL: "1893-11-04",     // the Company's columns in Bulawayo, which Lobengula had burnt and left
   // Mozambique.
   ANGOCHE: "1485-01-01",
   KITEVE: "1500-01-01",
@@ -123,6 +128,9 @@ const D = {
   IBO: "1791-01-01",
   GAZA: "1824-01-01",             // Soshangane's Gaza
   GAZA_N: "1835-01-01",           // Gaza north to the Save and the Pungwe
+  // The partition (sample of 17 December 2026, tools/africa-partition.mjs).
+  GAZA_CLAIM: "1891-06-11",       // the Anglo-Portuguese treaty puts Gaza in Portugal's sphere
+  GAZA_FALL: "1895-12-29",        // the day after Gungunhana was taken at Chaimite (28 December 1895)
   UNDI: "1500-01-01",
   MUZURA: "1622-01-01",
   MARAVI_END: "1720-01-01",
@@ -185,6 +193,9 @@ own("GRIQWEST", [[D.GW_BRITISH, colony("Griqualand West", "Griqualand West", UK)
 own("BRTRANSVAAL", [[D.BR_TRANSVAAL, colony("British Transvaal", "First Boer War", UK)]]);
 own("BRBECH", [[D.BR_BECH, colony("British Bechuanaland", "British Bechuanaland", UK)]]);
 own("BECHPROT", [[D.BECH_PROT, { name: "Bechuanaland Protectorate", wiki: "Bechuanaland Protectorate", ruler: UK, status: 2, people: 0 }]]);
+// The British South Africa Company's land, as the rows of 1886 on name it from 1889 (CShapes' "Southern Rhodesia"; sample of 17
+// December 2026).
+own("BSAC", [[D.BSAC, colony("Southern Rhodesia", "Company rule in Rhodesia", UK)]]);
 own("GSWA", [[D.GSWA, { name: "German South West Africa", wiki: "German South West Africa", ruler: "German Empire", status: 2, people: 0 }]]);
 
 // The African kingdoms of South Africa, Lesotho, and Eswatini.
@@ -356,17 +367,21 @@ add(ZWE("DANDE"), tl("1445 SHONA", D.MUTAPA + " MUTAPA", D.MUTAPA_SPLIT + " SHON
 add(ZWE("MASHONA"), tl("1445 SHONA", D.MUTAPA + " MUTAPA", D.ROZVI_N + " ROZVI", D.ROZVI_FALL + " SHONA"));
 add(ZWE("MANICA"), tl("1445 SHONA", D.MANYIKA + " MANYIKA"));
 add(ZWE("MASVINGO"), tl("1445 ZIMBABWE", D.MUTAPA + " SHONA", D.ROZVI + " ROZVI", D.ROZVI_FALL + " SHONA"));
-add(ZWE("MIDLANDS"), tl("1445 SHONA", D.MUTAPA + " BUTUA", D.ROZVI + " ROZVI", D.ROZVI_FALL + " SHONA", D.NDEBELE_MID + " NDEBELE"));
-add(ZWE("MATABELE"), tl("1445 KALANGA", D.MUTAPA + " BUTUA", D.ROZVI + " ROZVI", D.ROZVI_FALL + " KALANGA", D.NDEBELE + " NDEBELE"));
+// The Ndebele Kingdom (sample of 17 December 2026): Lobengula's own, under the Company's claim from its charter (29 October 1889),
+// until its columns took Bulawayo on 4 November 1893.
+add(ZWE("MIDLANDS"), tl("1445 SHONA", D.MUTAPA + " BUTUA", D.ROZVI + " ROZVI", D.ROZVI_FALL + " SHONA", D.NDEBELE_MID + " NDEBELE", D.BSAC + " NDEBELE claim:BSAC", D.NDEBELE_FALL + " BSAC"));
+add(ZWE("MATABELE"), tl("1445 KALANGA", D.MUTAPA + " BUTUA", D.ROZVI + " ROZVI", D.ROZVI_FALL + " KALANGA", D.NDEBELE + " NDEBELE", D.BSAC + " NDEBELE claim:BSAC", D.NDEBELE_FALL + " BSAC"));
 
 // Mozambique.
 add(MOZ("LMARQUES"), tl("1445 TSONGA", D.DUTCH_DB + " DUTCHDB", D.DUTCH_DB_END + " TSONGA", D.LMARQUES + " PTMOZ"));
 add([MOZ("TEMBE"), MOZ("CHOPI")], tl("1445 " + "TSONGA"));
-add([MOZ("RONGA"), MOZ("GAZA")], tl("1445 TSONGA", D.GAZA + " GAZA"));
+// The Gaza Empire (sample of 17 December 2026): Gungunhana's own, under Portugal's claim from the Anglo-Portuguese treaty of 11 June
+// 1891, until he was taken at Chaimite on 28 December 1895.
+add([MOZ("RONGA"), MOZ("GAZA")], tl("1445 TSONGA", D.GAZA + " GAZA", D.GAZA_CLAIM + " GAZA claim:PTMOZ", D.GAZA_FALL + " PTMOZ"));
 add(MOZ("INHAMBANE"), tl("1445 TSONGA", D.INHAMBANE + " PTMOZ"));
-add([MOZ("INHAMB_N"), MOZ("NDAU")], tl("1445 NDAU", D.GAZA_N + " GAZA"));
+add([MOZ("INHAMB_N"), MOZ("NDAU")], tl("1445 NDAU", D.GAZA_N + " GAZA", D.GAZA_CLAIM + " GAZA claim:PTMOZ", D.GAZA_FALL + " PTMOZ"));
 add(MOZ("SOFALA"), tl("1445 KILWA", D.SOFALA + " PTMOZ"));
-add(MOZ("KITEVE"), tl("1445 NDAU", D.KITEVE + " KITEVE", D.GAZA_N + " GAZA"));
+add(MOZ("KITEVE"), tl("1445 NDAU", D.KITEVE + " KITEVE", D.GAZA_N + " GAZA", D.GAZA_CLAIM + " GAZA claim:PTMOZ", D.GAZA_FALL + " PTMOZ"));
 add([MOZ("GORONGOSA"), MOZ("BARWE")], tl("1445 SHONA", D.BARWE + " BARWE"));
 add(MOZ("MANYIKA"), tl("1445 SHONA", D.MANYIKA + " MANYIKA"));
 add([MOZ("SENA"), MOZ("TETE")], tl("1445 SENA_P", D.SENA + " PTMOZ"));
@@ -420,12 +435,14 @@ const attrAt = (key, d) => { const out = {}; for (const [from, a] of O[key]) { i
 
 export function saRows() {
   return LAND.map(([zones, t]) => {
-    const per = t.split(";").map((e) => e.trim()).filter(Boolean).map((e) => { const [d, k] = e.split(/\s+/); return { a: toDay(dateOf(d)), k }; });
+    // Entries are read by tools/africa-partition.mjs, which keeps a claim (sample of 17 December 2026).
+    const per = t.split(";").map((e) => e.trim()).filter(Boolean).map(entryOf);
     per.forEach((p, i) => {
       if (!O[p.k]) throw new Error("southern: no owner " + p.k + " for " + zones[0]);
       if (toDay(O[p.k][0][0]) > p.a) throw new Error("southern: " + p.k + " has no name on " + isoOf(p.a) + " for " + zones[0]);
       if (i && p.a <= per[i - 1].a) throw new Error("southern: the dates for " + zones[0] + " are out of order at " + isoOf(p.a));
-      p.b = i + 1 < per.length ? per[i + 1].a - 1 : toDay(END);
+      // A row of the partition runs on past 1885 (sample of 17 December 2026).
+      p.b = i + 1 < per.length ? per[i + 1].a - 1 : isPartitioned(per) ? toDay(PARTITION_TO) : toDay(END);
     });
     if (per[0].a !== toDay(START)) throw new Error("southern: " + zones[0] + " does not start on " + START);
     return { zones, per };

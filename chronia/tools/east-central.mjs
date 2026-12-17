@@ -16,6 +16,8 @@
 // peoples (hatched), as Noah decided for Africa on 23 November 2026. The zones follow today's units, so every line here is dotted (b 1).
 // Mozambique, South Sudan, the Central African Republic, Cameroon, and Equatorial Guinea keep their sources for now.
 
+import { entryOf, isPartitioned, PARTITION_TO } from "./africa-partition.mjs";
+
 export const EC_FROM = 1445, EC_TO = 1885, EC_OFF_KM2 = 10000, EC_KEEP_KM2 = 5000, EC_KEEP_THICK_KM = 15;
 const START = "1445-01-01", END = "1885-12-31";
 const BY_DAY_FROM = "1648-01-01";
@@ -113,6 +115,8 @@ const D = {
   KAZEMBE: "1740-01-01",
   LUBA_E: "1800-01-01",           // Kumwimba Ngombe's Luba on Lake Tanganyika
   YEKE: "1856-01-01",             // Msiri at Bunkeya
+  MSIRI: "1891-12-21",            // the day after Msiri was killed at Bunkeya (sample of 17 December 2026)
+  LUBA_CFS: "1906-01-01",         // the Luba under the Free State: a placeholder (sample of 17 December 2026)
   // Zambia and Malawi.
   MARAVI: "1480-01-01",
   UNDI: "1500-01-01",
@@ -423,13 +427,17 @@ cod(COD("NGOMBE"), "1445 NGOMBE");
 cod(COD("MONGO"), "1445 MONGO");
 
 // Katanga.
-cod(COD("LUBA"), "1445 LUBA_P", D.LUBA + " LUBA");
-cod(COD("LUBA_N"), "1445 HEMBA", D.LUBA_N + " LUBA");
-cod(COD("LUBA_E"), "1445 TABWA", D.LUBA_E + " LUBA");
+// The partition (sample of 17 December 2026, tools/africa-partition.mjs): the Luba's own, under the Congo Free State's claim from its
+// proclamation, to the end of 1905; the Free State's from 1906 (a placeholder: the date of control is still to be settled).
+add(COD("LUBA"), tl("1445 LUBA_P", D.LUBA + " LUBA", D.CFS + " LUBA claim:CFS", D.LUBA_CFS + " CFS"));
+add(COD("LUBA_N"), tl("1445 HEMBA", D.LUBA_N + " LUBA", D.CFS + " LUBA claim:CFS", D.LUBA_CFS + " CFS"));
+add(COD("LUBA_E"), tl("1445 TABWA", D.LUBA_E + " LUBA", D.CFS + " LUBA claim:CFS", D.LUBA_CFS + " CFS"));
 cod(COD("LUNDA"), "1445 LUNDA_P", D.LUNDA + " LUNDA");
 cod(COD("LUNDA_E"), "1445 LUNDA_P", D.LUNDA_W + " LUNDA");
 cod(COD("KAZEMBE"), "1445 SHILA", D.KAZEMBE + " KAZEMBE");
-cod(COD("YEKE"), "1445 SANGA", D.YEKE + " YEKE");
+// The partition (sample of 17 December 2026): Msiri's own, under the Congo Free State's claim from its proclamation, until he was
+// killed at Bunkeya by Stairs's expedition on 20 December 1891; the Free State's from the next day.
+add(COD("YEKE"), tl("1445 SANGA", D.YEKE + " YEKE", D.CFS + " YEKE claim:CFS", D.MSIRI + " CFS"));
 
 // The Republic of the Congo and Gabon.
 add(COG("LOANGO"), tl("1445 VILI", D.LOANGO + " LOANGO"));
@@ -526,12 +534,14 @@ const attrAt = (key, d) => { const out = {}; for (const [from, a] of O[key]) { i
 
 export function ecRows() {
   return LAND.map(([zones, t]) => {
-    const per = t.split(";").map((e) => e.trim()).filter(Boolean).map((e) => { const [d, k] = e.split(/\s+/); return { a: toDay(dateOf(d)), k }; });
+    // Entries are read by tools/africa-partition.mjs, which keeps a claim (sample of 17 December 2026).
+    const per = t.split(";").map((e) => e.trim()).filter(Boolean).map(entryOf);
     per.forEach((p, i) => {
       if (!O[p.k]) throw new Error("east-central: no owner " + p.k + " for " + zones[0]);
       if (toDay(O[p.k][0][0]) > p.a) throw new Error("east-central: " + p.k + " has no name on " + isoOf(p.a) + " for " + zones[0]);
       if (i && p.a <= per[i - 1].a) throw new Error("east-central: the dates for " + zones[0] + " are out of order at " + isoOf(p.a));
-      p.b = i + 1 < per.length ? per[i + 1].a - 1 : toDay(END);
+      // A row of the partition runs on past 1885 (sample of 17 December 2026).
+      p.b = i + 1 < per.length ? per[i + 1].a - 1 : isPartitioned(per) ? toDay(PARTITION_TO) : toDay(END);
     });
     if (per[0].a !== toDay(START)) throw new Error("east-central: " + zones[0] + " does not start on " + START);
     return { zones, per };

@@ -419,7 +419,7 @@ export function mendFaces(topo, spans, people, opt) {
 
 // What mendFaces needs to know of a file's rows: each row's first and last day (counted from 1 January 1886, as the page counts
 // them, with the file's dated changes), whether it is a people, and whether its border is approximate.
-const DAY0 = Date.UTC(1886, 0, 1), MONTHLY_FROM = 1648;
+const DAY0 = Date.UTC(1886, 0, 1), MONTHLY_FROM = 1648, DATED_LAST = 1885;
 const dayOf = (y, m, d) => { const dt = new Date(0); dt.setUTCFullYear(y, m - 1, d); return Math.round((dt.getTime() - DAY0) / 86400000); };
 // A change of days from mendFaces' timeFixes written back to a file: the row's years, and its entry in the file's dated changes.
 export function applyTimeFixes(file, modern, fixes) {
@@ -445,7 +445,11 @@ export function mendInfo(file, modern) {
     for (const x of file.days || []) {
       const r = rows[x[0]];
       if (x[1] !== null && !(r[2] === file.from && x[1] > first)) spans[x[0]][0] = x[1];
-      if (x[2] !== null && !(r[3] === file.to && x[2] < last)) spans[x[0]][1] = x[2];
+      // As the page reads it (app.js): a row that ends in a file's last year runs on into the next file, so its last day there is
+      // not its end; but the last file (to DATED_LAST, 1885) has no next one. Without the second test a row of 1885 that ends
+      // before 31 December (the Orange Free State's of 1884, split in time at the London Convention, to 25 February 1885) was read
+      // as lasting the year, and its twin of 1885 lost Philippolis and the Caledon to it (the partition of Africa, 17 December 2026).
+      if (x[2] !== null && !(r[3] === file.to && file.to < DATED_LAST && x[2] < last)) spans[x[0]][1] = x[2];
     }
   }
   return { spans, people: rows.map((r) => (r[7] ? 1 : 0)), soft: rows.map((r) => (r[9] <= 1 ? 1 : 0)), id: rows.map((r) => r[0]), named: rows.map((r) => (r[6] ? 1 : 0)), from: dayOf(file.from, 1, 1), to: dayOf(file.to, 12, 31), step: 1 };

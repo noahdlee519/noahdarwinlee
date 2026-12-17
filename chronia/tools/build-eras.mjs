@@ -18,11 +18,12 @@ import { makeSoften } from "./soften.mjs";
 import { TAGS, tagsJSON } from "./country-tags.mjs";
 import { buildCaucasus, CAUCASUS_FROM, CAUCASUS_TO } from "./caucasus.mjs";
 import { buildCentralAsia, CA_FROM, CA_TO, CA_OFF_KM2, CA_KEEP_KM2, CA_KEEP_THICK_KM } from "./central-asia.mjs";
-import { buildWestAfrica, WA_FROM, WA_TO, WA_OFF_KM2, WA_KEEP_KM2, WA_KEEP_THICK_KM } from "./west-africa.mjs";
-import { buildGuinea, GU_FROM, GU_TO, GU_OFF_KM2, GU_KEEP_KM2, GU_KEEP_THICK_KM } from "./guinea.mjs";
-import { buildEastCentral, EC_FROM, EC_TO, EC_OFF_KM2, EC_KEEP_KM2, EC_KEEP_THICK_KM } from "./east-central.mjs";
-import { buildSouthern, SAF_FROM, SAF_TO, SAF_OFF_KM2, SAF_KEEP_KM2, SAF_KEEP_THICK_KM } from "./southern.mjs";
-import { buildHorn, HORN_FROM, HORN_TO, HORN_OFF_KM2, HORN_KEEP_KM2, HORN_KEEP_THICK_KM } from "./horn.mjs";
+import { westAfricaRows, westAfricaOwners, WA_FROM, WA_TO, WA_OFF_KM2, WA_KEEP_KM2, WA_KEEP_THICK_KM } from "./west-africa.mjs";
+import { guineaRows, guineaOwners, GU_FROM, GU_TO, GU_OFF_KM2, GU_KEEP_KM2, GU_KEEP_THICK_KM } from "./guinea.mjs";
+import { ecRows, ecOwners, EC_FROM, EC_TO, EC_OFF_KM2, EC_KEEP_KM2, EC_KEEP_THICK_KM } from "./east-central.mjs";
+import { saRows, saOwners, SAF_FROM, SAF_TO, SAF_OFF_KM2, SAF_KEEP_KM2, SAF_KEEP_THICK_KM } from "./southern.mjs";
+import { hornRows, hornOwners, HORN_FROM, HORN_TO, HORN_OFF_KM2, HORN_KEEP_KM2, HORN_KEEP_THICK_KM } from "./horn.mjs";
+import { tableSpans, lateRuns, checkRows, PARTITION_TO } from "./africa-partition.mjs";
 import { buildCaribbean, CAR_FROM, CAR_TO, CAR_OFF_KM2, CAR_KEEP_KM2, CAR_KEEP_THICK_KM } from "./caribbean.mjs";
 import { buildAustralia, COLONIES as AUS_COLONIES, AUSTRALIA_FROM, AUSTRALIA_TO, AUSTRALIA_BOX, AUSTRALIA_OLD } from "./australia.mjs";
 import { buildItaly, ITALY_FROM, ITALY_TO, LATIN_LEAGUE, LEAGUE_FROM, LEAGUE_TO } from "./italy-early.mjs";
@@ -91,6 +92,15 @@ const cshapesPath = resolve(process.argv[5] || "cshapes_2_gw.topojson");
 const clioPath = resolve(process.argv[6] || "cliopatria.geojson");
 const nePath = resolve(process.argv[7] || "ne_10m_admin_1_states_provinces.geojson");
 const out = NA_ONLY ? NA_ONLY.out : resolve(here, "../data");
+// A fast build that goes on past 1885 (CHRONIA_MODERN=1 with CHRONIA_NA and CHRONIA_BOX; the partition of Africa, 17 December 2026)
+// writes modern.json for its box too, and reads what a build reads from the build before it (the shapes of 1 January 1886 for
+// BACKDATE, africa1885, and the pieces of umbrellas) from data/, since its own folder has none. A full build reads them from data/,
+// which is `out`, as before.
+// CHRONIA_MODERN=page goes on to the end, as a full build does (the colours, the full eras.json, the land, and the tidying of the lines), so
+// that a copy of the page can be pointed at it.
+const FAST_MODERN = !!NA_ONLY && (process.env.CHRONIA_MODERN === "1" || process.env.CHRONIA_MODERN === "page");
+const FAST_EXIT = FAST_MODERN && process.env.CHRONIA_MODERN === "1";
+const prevOut = FAST_MODERN ? resolve(here, "../data") : out;
 const require = createRequire(resolve(modules, "x.js"));
 const server = require("topojson-server");
 const client = require("topojson-client");
@@ -2586,14 +2596,17 @@ function withinHost(d, shape, a, list) {
 function addDisputes(list) {
   if (!disputedUnits) return list;
   const hosted = new Map();
+  // A fast build (CHRONIA_MODERN) draws only the disputes in its box.
+  const inFast = (d) => !FAST_MODERN || disputedUnits.some((f) => d.units.includes(String(f.properties.BRK_NAME).replace(/^\uFEFF/, "")) && naKeep(f.geometry)) || (d.ne && neAll.some((f) => f.properties.adm0_a3 === d.ne.adm0 && d.ne.units.includes(f.properties.name) && naKeep(f.geometry)));
   for (const d of DISPUTES) {
-    if (!d.ne || !d.ne.within) continue;
+    if (!d.ne || !d.ne.within || !inFast(d)) continue;
     const feats = disputedUnits.filter((f) => d.units.includes(String(f.properties.BRK_NAME).replace(/^\uFEFF/, "")));
     const neFeats = neAll.filter((f) => f.properties.adm0_a3 === d.ne.adm0 && d.ne.units.includes(f.properties.name));
     const shape = rewind(clip.union(...feats.concat(neFeats).map((f) => polysOf(f.geometry))));
     for (const [from] of d.periods) hosted.set(d.name + "|" + from, withinHost(d, shape, Math.max(0, dayOf(from)), list));
   }
   for (const d of DISPUTES) {
+    if (!inFast(d)) continue;
     const feats = disputedUnits.filter((f) => d.units.includes(String(f.properties.BRK_NAME).replace(/^\uFEFF/, "")));
     const neFeats = d.ne ? neAll.filter((f) => f.properties.adm0_a3 === d.ne.adm0 && d.ne.units.includes(f.properties.name)) : [];
     if (d.ne && neFeats.length !== d.ne.units.length) throw new Error("DISPUTES: Natural Earth units missing for " + d.name);
@@ -3365,6 +3378,31 @@ const centralAsia = (list) => {
   console.log("centralasia: " + spans.length + " spans on " + C.zones + " zones in " + C.rows + " rows, " + cuts + " cuts, " + dropped + " spans dropped whole, " + shorn + " spans cleared of pieces on its land, " + quiet + " source spans left with no name beside the table's, " + hosted + " pieces of larger states unlabelled, " + Math.round((Date.now() - t0) / 1000) + " s");
   return list.concat(cutSpans);
 };
+// The partition of Africa, 1880 to 1914 (Noah, 16 and 17 December 2026: "the transition between 1885 and 1886 in africa needs to be
+// smoother and more accurate", and "a colony claimed but did not yet control should show the claim as well (for example hatched)";
+// docs/superpowers/specs/2026-12-17-chronia-africa-partition-design.md). The five tables of Africa are built by the machinery they share
+// (tools/africa-partition.mjs), which gives each span its claimant, if any. A row whose timeline runs on past 1885 or carries a claim
+// is the partition's: its zones (PART.mask, all five tables' together) are left alone by the Berlin step of 1885 (africa1885), by
+// BACKDATE, and by the carry of Africa's own states and peoples from 1886, and from 1886 its African owner is laid over CShapes until
+// the entry that hands it to a colony (addPartition). Every other row behaves as before.
+const PART = { tables: [], mask: [], box: null };
+const PART_FRINGE_KM2 = 1500;
+const africaTable = (env, T) => {
+  const bad = checkRows(T.rows, T.owners, T.label);
+  if (bad.length) throw new Error("partition: " + bad.join("; "));
+  const C = tableSpans(env, T);
+  if (C.partition.rows.length) {
+    PART.tables.push({ label: T.label, src: T.src, O: T.owners, partition: C.partition });
+    PART.mask = PART.mask.length ? rewind(tryClip(clip.union, PART.mask, C.partition.mask) || PART.mask.concat(C.partition.mask)) : C.partition.mask;
+    PART.box = boxOf(PART.mask);
+    console.log("partition: " + T.label + ": " + C.partition.rows.length + " rows run on past 1885 or carry a claim (" + Math.round(km2Of(C.partition.mask)) + " km²)");
+  }
+  return C;
+};
+// What is left of `polys` off the partition's land. The pieces the cut parts from a body and that are smaller than both
+// PART_FRINGE_KM2 and the land the cut took from it (the strips between today's units and the lines the other source drew;
+// dispute-fringe.mjs) go with the cut, and are dropped here.
+const offPartition = (polys) => (PART.mask.length && polys.length && boxHit(boxOf(polys), PART.box) ? rewind(cutFringe(polys, PART.mask, fringeOps, PART_FRINGE_KM2).rest).filter((q) => polyKm2(q) >= 0.5) : polys);
 // The Central Sudan and the Bight of Benin, 1445 to 1885, from its own table (tools/west-africa.mjs; Noah, 2 December 2026), as Central
 // Asia's is.
 const westAfrica = (list) => {
@@ -3373,7 +3411,7 @@ const westAfrica = (list) => {
   const t0 = Date.now();
   const topo = JSON.parse(readFileSync(zonesPath, "utf8"));
   const notes = [];
-  const C = buildWestAfrica({ topo, client, rewind, polysOf, log: (m) => notes.push(m) });
+  const C = africaTable({ topo, client, rewind, polysOf, log: (m) => notes.push(m) }, { rows: westAfricaRows(), owners: westAfricaOwners(), label: "west-africa", src: "westafrica" });
   notes.forEach((m) => console.log("westafrica: " + m));
   const { list: cut, mb, dropped, cuts, shorn } = maskOut(list, C.mask, WA_FROM, WA_TO, { offKm2: WA_OFF_KM2, keepKm2: WA_KEEP_KM2, keepThickKm: WA_KEEP_THICK_KM });
   list = cut;
@@ -3398,7 +3436,7 @@ const guinea = (list) => {
   const t0 = Date.now();
   const topo = JSON.parse(readFileSync(zonesPath, "utf8"));
   const notes = [];
-  const C = buildGuinea({ topo, client, rewind, polysOf, log: (m) => notes.push(m) });
+  const C = africaTable({ topo, client, rewind, polysOf, log: (m) => notes.push(m) }, { rows: guineaRows(), owners: guineaOwners(), label: "guinea", src: "guinea" });
   notes.forEach((m) => console.log("guinea: " + m));
   const { list: cut, mb, dropped, cuts, shorn } = maskOut(list, C.mask, GU_FROM, GU_TO, { offKm2: GU_OFF_KM2, keepKm2: GU_KEEP_KM2, keepThickKm: GU_KEEP_THICK_KM });
   list = cut;
@@ -3423,7 +3461,7 @@ const eastCentral = (list) => {
   const t0 = Date.now();
   const topo = JSON.parse(readFileSync(zonesPath, "utf8"));
   const notes = [];
-  const C = buildEastCentral({ topo, client, rewind, polysOf, log: (m) => notes.push(m) });
+  const C = africaTable({ topo, client, rewind, polysOf, log: (m) => notes.push(m) }, { rows: ecRows(), owners: ecOwners(), label: "east-central", src: "eastcentral" });
   notes.forEach((m) => console.log("eastcentral: " + m));
   const { list: cut, mb, dropped, cuts, shorn } = maskOut(list, C.mask, EC_FROM, EC_TO, { offKm2: EC_OFF_KM2, keepKm2: EC_KEEP_KM2, keepThickKm: EC_KEEP_THICK_KM });
   list = cut;
@@ -3447,7 +3485,7 @@ const southern = (list) => {
   const t0 = Date.now();
   const topo = JSON.parse(readFileSync(zonesPath, "utf8"));
   const notes = [];
-  const C = buildSouthern({ topo, client, rewind, polysOf, log: (m) => notes.push(m) });
+  const C = africaTable({ topo, client, rewind, polysOf, log: (m) => notes.push(m) }, { rows: saRows(), owners: saOwners(), label: "southern", src: "southern" });
   notes.forEach((m) => console.log("southern: " + m));
   const { list: cut, mb, dropped, cuts, shorn } = maskOut(list, C.mask, SAF_FROM, SAF_TO, { offKm2: SAF_OFF_KM2, keepKm2: SAF_KEEP_KM2, keepThickKm: SAF_KEEP_THICK_KM });
   list = cut;
@@ -3516,7 +3554,7 @@ const horn = (list) => {
   const t0 = Date.now();
   const topo = JSON.parse(readFileSync(zonesPath, "utf8"));
   const notes = [];
-  const C = buildHorn({ topo, client, rewind, polysOf, log: (m) => notes.push(m) });
+  const C = africaTable({ topo, client, rewind, polysOf, log: (m) => notes.push(m) }, { rows: hornRows(), owners: hornOwners(), label: "horn", src: "horn" });
   notes.forEach((m) => console.log("horn: " + m));
   const { list: cut, mb, dropped, cuts, shorn } = maskOut(list, C.mask, HORN_FROM, HORN_TO, { offKm2: HORN_OFF_KM2, keepKm2: HORN_KEEP_KM2, keepThickKm: HORN_KEEP_THICK_KM });
   list = cut;
@@ -3611,6 +3649,83 @@ function addSouthAsia(list) {
     n++;
   }
   console.log("southasia: " + n + " spans laid over CShapes from 1886");
+  return list;
+}
+// The partition of Africa from 1886 (tools/africa-partition.mjs). Each run of a partitioned row from 1 January 1886 to PARTITION_TO
+// whose owner is not a state CShapes draws (`csNames`, with its lineages: a colony such as the Congo Free State, Mozambique, or
+// Southern Rhodesia, or a state such as the Orange Free State) is laid over the spans from 1886, as South Asia's princely states are:
+// the African state or people, with its claimant if it has one. The strips the cut parts from the spans under it (where today's units,
+// which the zones follow, and CShapes' lines disagree) go with it as pieces of its own (dispute-fringe.mjs's rule, up to
+// PART_FRINGE_KM2), so no sliver of a colony is left between a zone and the land beyond. Small territories keep their land. A run
+// whose owner is such a state lays nothing: the zone is that state's own shape in CShapes from the run's first day, with no line of its
+// own, and where CShapes' shape of the state does not reach the zone (land CShapes gives to no one), the rest of the zone is laid as a
+// piece of the state's span, so it is the state's plain land and not a fill's or nobody's.
+function addPartition(list, csNames, endDay) {
+  if (!PART.tables.length) return list;
+  const t0 = Date.now(), last = new Map(LAST_NAME.map(([a, b]) => [a, b])), nm = (n) => (n && last.get(n)) || n || "";
+  const backNames = new Set(CS_BACK.flatMap((b) => b.names.map((x) => x[1])));
+  const stateOf = (n) => lineageNames(n).some((m) => csNames.has(m) || backNames.has(m));
+  const smalls = list.filter((x) => x.small);
+  const laid = [], held = [];
+  for (const T of PART.tables) for (const r of lateRuns(T.partition, T.O)) {
+    const name = nm(r.at.name), polys = T.partition.shapeOf(r.items);
+    if (!polys.length) continue;
+    // A zone's last run, from the day of control, goes on with the state's own spans to the end of the data (endDay), so the land
+    // CShapes leaves to no one there stays the state's (and its successors', by lineage or by CShapes' code) after PARTITION_TO.
+    if (stateOf(name)) { held.push({ name, polys, box: boxOf(polys), first: r.first, last: r.last >= dayOf(PARTITION_TO) ? endDay : r.last }); continue; }
+    const claimant = r.claimant ? nm(r.claimant.name) : "";
+    if (claimant && !stateOf(claimant)) console.warn("partition: " + T.label + ": " + name + " is claimed by " + claimant + ", which CShapes does not draw");
+    let pieces = [withBox({ name, wiki: r.at.wiki || r.at.name, ruler: nm(r.at.ruler), part: "", people: r.at.people ? 1 : 0, b: 1, status: r.at.ruler ? r.at.status || 0 : 0,
+      first: r.first, last: r.last, polys, src: T.src, ...(claimant ? { claimant } : {}) })];
+    for (const x of smalls) if (x.first <= r.last && r.first <= x.last && boxHit(x.box, pieces[0].box)) pieces = carve(pieces, x).map((p) => withBox({ ...p }));
+    laid.push(...pieces);
+  }
+  let fringeKm2 = 0, pieces = 0;
+  for (const sm of laid) {
+    const fringe = [], others = list.filter((x) => !x.small);
+    list = carve(others, sm, fringe, PART_FRINGE_KM2).concat(smalls);
+    list.push(sm);
+    for (const f of fringe) { list.push(withBox({ ...sm, piece: true, noLabel: true, first: f.first, last: f.last, polys: f.polys })); fringeKm2 += km2Of(f.polys); pieces++; }
+  }
+  // The zones of a state CShapes draws: the part of the zone that no CShapes span holds goes to the state's own span, for each stretch on
+  // which the CShapes spans there stand still.
+  let rest = 0, restKm2 = 0, missing = new Set();
+  // The CShapes shapes over a zone stand still for many stretches (a span cut in time keeps its shape), so what they leave of the
+  // zone is worked out once for each set of shapes, and stretches that leave the same land to the same span are one piece.
+  const shapeNo = new WeakMap();
+  let shapes = 0;
+  const noOf = (polys) => { if (!shapeNo.has(polys)) shapeNo.set(polys, ++shapes); return shapeNo.get(polys); };
+  for (const h of held) {
+    let gw = null;
+    const memo = new Map(), made = [];
+    const cs = list.filter((x) => x.cs && !x.piece && x.first <= h.last && h.first <= x.last && boxHit(x.box, h.box));
+    const cuts = [...new Set([h.first, h.last + 1, ...cs.flatMap((x) => [x.first, x.last + 1])])].filter((d) => d >= h.first && d <= h.last + 1).sort((a, b) => a - b);
+    for (let k = 0; k + 1 < cuts.length; k++) {
+      const a = cuts[k], b = cuts[k + 1] - 1, on = cs.filter((x) => x.first <= a && a <= x.last);
+      const own = on.find((x) => lineageNames(h.name).includes(x.name)) || on.find((x) => gw && String(x.cs.p.gwcode) === gw);
+      // After PARTITION_TO the pieces follow the state only as long as its lineage or its code goes on (Southern Rhodesia's ends
+      // with the Federation of 1953, and the land is then what the other steps make it).
+      if (!own && a > dayOf(PARTITION_TO)) break;
+      if (!own) { missing.add(h.name + " from " + yearOfDay(a)); continue; }
+      gw = String(own.cs.p.gwcode);
+      const key = on.map((x) => noOf(x.polys)).sort((x, y) => x - y).join(",");
+      if (!memo.has(key)) memo.set(key, rewind(subtract(h.polys, on.map((x) => x.polys)).filter((q) => polyKm2(q) >= 1)));
+      const left = memo.get(key);
+      if (!left.length) continue;
+      const prev = made[made.length - 1];
+      if (prev && prev.key === key && prev.own === own.cs && prev.last === a - 1) { prev.last = b; continue; }
+      made.push({ key, own: own.cs, span: own, first: a, last: b, polys: left });
+    }
+    for (const m of made) {
+      const piece = withBox({ ...m.span, piece: true, noLabel: true, first: m.first, last: m.last, polys: m.polys });
+      list = carve(list.filter((x) => !x.small), piece).concat(list.filter((x) => x.small));
+      list.push(piece);
+      rest++; restKm2 += km2Of(m.polys);
+    }
+  }
+  if (missing.size) console.warn("partition: zones handed to a state CShapes does not draw there on those days: " + [...missing].join("; "));
+  console.log("partition: " + laid.length + " spans of Africa's states and peoples laid over the spans from 1886 (" + laid.filter((x) => x.claimant).length + " of them claimed), "
+    + pieces + " strips of the spans under them given to them (" + Math.round(fringeKm2) + " km²), " + rest + " pieces of zones handed to a state that CShapes leaves to no one given to it (" + Math.round(restKm2) + " km²), " + Math.round((Date.now() - t0) / 1000) + " s");
   return list;
 }
 
@@ -4405,7 +4520,10 @@ const nativeCarry = (list) => peopleCarry(list, { region: AMERICAS, inRegion: in
 const africaCarry = (list) => peopleCarry(list, { region: AFRICA_BOX, inRegion: inAfrica, first: AFRICA_FROM, maps: AFRICA_MAPS, blankets: /^$/, notYet: /^$/, label: "Africa's", recast: AFRICA_RECAST, skip: (name, box) => name === "Sotho" && box[3] > 0 });
 // In a fast build of North America (NA_ONLY) the tables of other regions are left out (naStep), and so is the carrying of the Americas'
 // peoples, which reaches North America no more (it gives way to the nations) and took most of a fast build's time in Mexico.
-dated = fillSmallGaps(resolveOverlaps(caribbean(naStep(australia)(naStep(horn)(naStep(southern)(naStep(eastCentral)(naStep(guinea)(naStep(westAfrica)(naStep(centralAsia)(naStep(caucasus)(naStep(napoleonic)(naStep(medieval)(naStep(africaCarry)(naStep(nativeCarry)(naNations(britishAmerica(canada(northAmerica(naStep(southAsia)(colonies(naStep(redraw1886)(naStep(italy)(naStep(stages)(dated)))))))))))))))))))))), "from " + DATED_FROM + " to " + DATED_TO));
+// A fast build with CHRONIA_MODERN whose box does not reach the Americas leaves out their steps too (naHere), which took a fast build of
+// Africa some minutes and drew nothing in it.
+const naHere = (f) => (FAST_MODERN && !boxHit(NA_BOX, [-170, 1, -10, 85]) ? (list) => list : f);
+dated = fillSmallGaps(resolveOverlaps(naHere(caribbean)(naStep(australia)(naStep(horn)(naStep(southern)(naStep(eastCentral)(naStep(guinea)(naStep(westAfrica)(naStep(centralAsia)(naStep(caucasus)(naStep(napoleonic)(naStep(medieval)(naStep(africaCarry)(naStep(nativeCarry)(naHere(naNations)(naHere(britishAmerica)(naHere(canada)(naHere(northAmerica)(naStep(southAsia)(naHere(colonies)(naStep(redraw1886)(naStep(italy)(naStep(stages)(dated)))))))))))))))))))))), "from " + DATED_FROM + " to " + DATED_TO));
 // Crumbs of Cliopatria's and historical-basemaps' shapes in empty land (Noah, 14 December 2026, of 15 July 1815: in the Empty Quarter west
 // of Oman, "one small dark patch" named "Emirate of Diriyah", "same random diriyah patch here"). Cliopatria draws the Emirate of Diriyah
 // (later Nejd) from 1803 to 1845 with outposts as detached specks of 24 to 170 km2 where no state is drawn at all (at 55.0 E 20.0 N, 55.6 E 21.8 N; the specks at 55.8 E 23.4 N
@@ -4687,9 +4805,9 @@ const BACKDATE = [
   ["Emirate of Nejd", 1871, "", 0, ["Emirate of Nejd"]], ["Emirate of Afghanistan", 1881, "", 0, ["Emirate of Afghanistan"]]
 ];
 const backdate = (list) => {
-  const mPath = resolve(out, "modern.json"), hPath = resolve(out, "modern-hi.json");
+  const mPath = resolve(prevOut, "modern.json"), hPath = resolve(prevOut, "modern-hi.json");
   if (!existsSync(mPath) || !existsSync(hPath)) { console.log("backdate: no earlier build of 1886 to read, left out"); return list; }
-  const m = JSON.parse(readFileSync(mPath, "utf8")), hi = JSON.parse(readFileSync(hPath, "utf8")).hi, names = JSON.parse(readFileSync(resolve(out, "eras.json"), "utf8")).polities.map((p) => (Array.isArray(p) ? p[0] : p.n));
+  const m = JSON.parse(readFileSync(mPath, "utf8")), hi = JSON.parse(readFileSync(hPath, "utf8")).hi, names = JSON.parse(readFileSync(resolve(prevOut, "eras.json"), "utf8")).polities.map((p) => (Array.isArray(p) ? p[0] : p.n));
   const geoms = client.feature(hi, hi.objects.p).features;
   let made = 0, cut = 0;
   // A seventh item names the state's other names on 1 January 1886 in the build before (Oman, until CS_NAMES named it Muscat and Oman).
@@ -4697,7 +4815,9 @@ const backdate = (list) => {
     const polys = [];
     m.rows.forEach((r, i) => { if ((names[r[0]] === name || was.includes(names[r[0]])) && r[2] <= 0 && (r[3] >= 0 || r[3] === -1) && geoms[i].geometry) polys.push(...rewind(polysOf(geoms[i].geometry))); });
     if (!polys.length) { console.log("backdate: no " + name + " on 1 January 1886"); continue; }
-    const shape = rewind(clip.union(...polys.map((q) => [q]))), sm = { first, last: DATED_TO, polys: shape, box: boxOf(shape) };
+    // Not on the partition's land, which the tables draw through 1885 (PART.mask).
+    const shape = offPartition(rewind(clip.union(...polys.map((q) => [q])))), sm = { first, last: DATED_TO, polys: shape, box: boxOf(shape) };
+    if (!shape.length) { console.log("backdate: " + name + " lies wholly on the partition's land"); continue; }
     const given = [];
     list = list.flatMap((s) => {
       if (!replaces.includes(s.name) || s.last < first || s.src === "centralasia") return [s];
@@ -5070,6 +5190,11 @@ const LAST_NAME = [
   ["French Senegal", "Senegal"], ["British Gold Coast", "Gold Coast"], ["Colony of Natal", "Natal"], ["Colony of Fiji", "Fiji"],
   ["Belize", "British Honduras", 1862], // the settlement was declared the colony of British Honduras in 1862
   ["British Cape Colony", "Cape Colony"],
+  // The tables' Portuguese colonies, which CShapes names Angola and Mozambique from 1886 (the partition of Africa, 17 December 2026),
+  // and France's Gabon, which it names Gabon.
+  ["Portuguese Angola", "Angola"], ["Portuguese Mozambique", "Mozambique"], ["French Gabon", "Gabon"], ["German South West Africa", "South West Africa"],
+  // And the Guinea coast's and the Bight of Benin's: Germany's protectorate in Togo, and the Colony of Lagos.
+  ["Togoland", "German Togoland"], ["Lagos Colony", "Lagos"],
   // Tripolitania, an Ottoman province under direct rule from 1835, which Cliopatria draws as a state of its own from 1840 and CShapes
   // as part of the Empire: a fourth item is the Wikipedia title of a span that joins another state (it loses its capital too).
   ["Ottoman Tripolitania", "Ottoman Empire", null, "Ottoman Empire"]
@@ -5104,15 +5229,15 @@ const lastWord = (list) => {
   let renamed = 0, cut = 0, ruled = 0, parted = 0;
   let out = [];
   for (const s0 of list) {
-    const cuts = [...new Set([s0.name, s0.ruler, s0.part, ...(s0.claims || [])].map((n) => (n && names.has(n) ? names.get(n)[1] : null)).filter((y) => y !== null && y > s0.first && y <= s0.last))].sort((a, b) => a - b);
+    const cuts = [...new Set([s0.name, s0.ruler, s0.part, s0.claimant, ...(s0.claims || [])].map((n) => (n && names.has(n) ? names.get(n)[1] : null)).filter((y) => y !== null && y > s0.first && y <= s0.last))].sort((a, b) => a - b);
     const bounds = [s0.first, ...cuts];
     cut += cuts.length;
     bounds.forEach((a, k) => {
       let s = cuts.length ? { ...s0, first: a, last: k + 1 < bounds.length ? bounds[k + 1] - 1 : s0.last, uid: k ? uidNext++ : s0.uid } : s0;
-      const name = to(s.name, a), ruler = to(s.ruler, a), part = to(s.part, a), claims = s.claims ? s.claims.map((n) => to(n, a)) : s.claims;
-      if (name !== s.name || ruler !== s.ruler || part !== s.part || (claims && claims.some((n, i) => n !== s.claims[i]))) {
+      const name = to(s.name, a), ruler = to(s.ruler, a), part = to(s.part, a), claims = s.claims ? s.claims.map((n) => to(n, a)) : s.claims, claimant = to(s.claimant, a);
+      if (name !== s.name || ruler !== s.ruler || part !== s.part || claimant !== s.claimant || (claims && claims.some((n, i) => n !== s.claims[i]))) {
         const joins = names.has(s.name) && name !== s.name ? names.get(s.name)[2] : null;
-        s = { ...s, name, ruler, part, claims, name0: s.name0 || s.name, wiki: joins || s.wiki || s.name, ...(joins ? { cap: null } : {}) };
+        s = { ...s, name, ruler, part, claims, ...(claimant ? { claimant } : {}), name0: s.name0 || s.name, wiki: joins || s.wiki || s.name, ...(joins ? { cap: null } : {}) };
         renamed++;
       }
       out.push(s);
@@ -5148,7 +5273,7 @@ const prev1886 = (() => {
   let memo;
   return () => {
     if (memo !== undefined) return memo;
-    const mPath = resolve(out, "modern.json"), hPath = resolve(out, "modern-hi.json"), ePath = resolve(out, "eras.json");
+    const mPath = resolve(prevOut, "modern.json"), hPath = resolve(prevOut, "modern-hi.json"), ePath = resolve(prevOut, "eras.json");
     if (!existsSync(mPath) || !existsSync(hPath) || !existsSync(ePath)) return (memo = null);
     const m = JSON.parse(readFileSync(mPath, "utf8")), hi = JSON.parse(readFileSync(hPath, "utf8")).hi, eras = JSON.parse(readFileSync(ePath, "utf8")), pol = eras.polities;
     // A row of CShapes' own (its source key "cs|…"), as against one the builder carried or filled.
@@ -5269,7 +5394,21 @@ const africa1885 = (list) => {
       inside.push(...rewind(a).filter((q) => polyKm2(q) >= 0.5));
       outside.push(...rewind(b).filter((q) => polyKm2(q) >= 0.5));
     }
-    return { inside, outside, failed };
+    // The partition's land (PART.mask) is not the Berlin step's: what lies on it stays with the span as its land outside the ring,
+    // so the tables' spans there go on through 1885 as the tables draw them (tools/africa-partition.mjs).
+    if (!PART.mask.length || !inside.length || !boxHit(boxOf(inside), PART.box)) return { inside, outside, failed, parted: 0 };
+    const kept = [];
+    let parted = 0;
+    for (const q of inside) {
+      if (!boxHit(boxOf([q]), PART.box)) { kept.push(q); continue; }
+      const a = tryClip(clip.difference, [q], PART.mask), b = tryClip(clip.intersection, [q], PART.mask);
+      if (!a || !b) { failed++; kept.push(q); continue; }
+      kept.push(...rewind(a).filter((x) => polyKm2(x) >= 0.5));
+      const on = rewind(b).filter((x) => polyKm2(x) >= 0.5);
+      outside.push(...on);
+      parted += on.length;
+    }
+    return { inside: kept, outside, failed, parted };
   };
   const res = [], csNames = new Set(rows.filter((r) => r.cs).map((r) => r.name));
   let cut = 0, gone = 0, failed = 0, ended = 0, kept = 0;
@@ -5279,7 +5418,10 @@ const africa1885 = (list) => {
     if (!boxHit(r.box, mbox)) continue;
     const sp = split(r.polys);
     failed += sp.failed;
-    if (sp.inside.length) rowIn.push({ r, inside: sp.inside, box: boxOf(sp.inside) });
+    // A row cut by the partition's land loses the strips the cut parts from it too (offPartition): left to it, each would be a
+    // sliver of the colony between a zone of the partition and the land beyond.
+    const inside = sp.parted ? offPartition(sp.inside) : sp.inside;
+    if (inside.length) rowIn.push({ r, inside, box: boxOf(inside) });
   }
   for (const s of list) {
     if (s.last < 1885 || !s.polys || !boxHit(s.box || boxOf(s.polys), mbox)) { res.push(s); continue; }
@@ -5304,7 +5446,9 @@ const africa1885 = (list) => {
     // the day of that state's own last change of 1885 (the Ottoman Empire's: Bulgaria and Eastern Rumelia, 18 September), and
     // Libya went blank from February to September.
     if (rest.length) { res.push(withBox({ ...s, first: 1885, polys: rest, geoHash: undefined, also: [...(s.also || []), BERLIN_1885], dayFrom: [1885, dayOf(BERLIN_DAY)] })); kept++; }
-    if (sp.outside.length) { res.push(withBox({ ...s, first: 1885, polys: sp.outside, geoHash: undefined })); cut++; } else if (!rest.length) gone++;
+    // A span with land on the partition's and land off it keeps the partition's from the Conference's day (its whole shape ends
+    // the day before, as the spans that end with 1884 do, below), not from 1 January 1885.
+    if (sp.outside.length) { res.push(withBox({ ...s, first: 1885, polys: sp.outside, geoHash: undefined, ...(sp.parted && s.first < 1885 ? { dayFrom: [1885, dayOf(BERLIN_DAY)], also: [...(s.also || []), BERLIN_1885] } : {}) })); cut++; } else if (!rest.length) gone++;
   }
   for (let i = 0; i < res.length; i++) {
     const s = res[i];
@@ -5493,6 +5637,9 @@ for (let n = 0; n < CHUNK_STARTS.length; n++) {
     if (s.people) entry.kind = kindOf(s.name);
     const row = [id, s.ruler ? catId(s.ruler) : -1, s.first, s.last, s.status, s.cap || null, s.noLabel ? null : label, s.people ? kindOf(s.name) : 0, s.part ? catId(s.part) : -1, precisionOf(s)];
     if (s.claims) row.push(s.claims.map(catId));
+    // The colony that claims the land and does not yet hold it (the partition of Africa, tools/africa-partition.mjs): a twelfth item,
+    // its polity's number, after an eleventh of 0 where the row has no claimants of its own.
+    if (s.claimant) { if (!s.claims) row.push(0); row.push(catId(s.claimant)); }
     return row;
   });
   const dayOfRow = new Set((dayRows || []).map((r) => r[0]));
@@ -5549,7 +5696,7 @@ for (let n = 0; n < CHUNK_STARTS.length; n++) {
 console.log("dated files written, " + Math.round(process.memoryUsage().rss / 1e6) + " MB in use, " + Math.round(process.uptime()) + " s");
 // A fast build of North America stops here, with what tools/na-frame.mjs reads: the dated files, their list and the polities' names
 // (as the full eras.json gives them), and the land the page tests a point against.
-if (NA_ONLY) {
+if (NA_ONLY && !FAST_MODERN) {
   writeFileSync(resolve(out, "eras.json"), JSON.stringify({ first: DATED_FROM, na: [NA_ONLY.from, NA_ONLY.to], dated: { from: DATED_FROM, to: DATED_TO, chunks: datedChunks.map((c) => [c.from, c.file]) }, polities: catalogue.map((e) => [e.n]) }));
   copyFileSync(resolve(here, "../data/land.json"), resolve(out, "land.json"));
   console.log("North America alone: written to " + out + ", " + Math.round(process.uptime()) + " s");
@@ -5693,7 +5840,11 @@ const CARRY = {
   "Algeria": [["1886-01-01", "French Algeria"], ["1962-07-05", "Algeria"]],
   "Netherlands Antilles": [["1886-01-01", "Curaçao and Dependencies"], ["1954-12-15", "Netherlands Antilles"]],
   "Kanem-Bornu": [["1886-01-01", "Bornu Empire"]],
-  "Tukular Caliphate": [["1886-01-01", "Toucouleur Empire"]]
+  "Tukular Caliphate": [["1886-01-01", "Toucouleur Empire"]],
+  // historical-basemaps' maps of 1880 and 1900 fill Africa's blank land from 1886 under other names for the tables' states of 1885
+  // (the partition of Africa, 17 December 2026: the measure of 31 December 1885 and 1 January 1886, tools/africa-frame.mjs).
+  "Lozi": [["1886-01-01", "Lozi Kingdom"]], "Barotse": [["1886-01-01", "Lozi Kingdom"]], "Ndebele": [["1886-01-01", "Ndebele Kingdom"]],
+  "Buganda": [["1886-01-01", "Kingdom of Buganda"]], "Bunyoro": [["1886-01-01", "Bunyoro-Kitara"]], "Futa Jalon": [["1886-01-01", "Imamate of Futa Jallon"]]
 };
 const carryAt = (name, day) => {
   const steps = name ? CARRY[name] : null;
@@ -6029,6 +6180,8 @@ const csWithExtras = (rows) => {
   }
   for (const [code, until, to, shapeOf] of CS_MOVE) {
     const shape = shapeOf();
+    // A fast build has no shapes of Europe's seams (EUPEN, MEMEL, NORTH_BANK), and its box need not reach them.
+    if ((!shape || !shape.length) && FAST_MODERN) continue;
     if (!shape || !shape.length) throw new Error("CS_MOVE: no shape for " + code);
     const next = [];
     for (const r of list) {
@@ -6249,7 +6402,12 @@ const csOccupy = (rows) => {
   console.log("occupations: " + OCC_MAP.length + " zones, " + (made - joined) + " spans of occupied land (" + joined + " joined to the span before, unchanged)");
   return kept;
 };
-for (const r of csOccupy(csZones(csRedraw(csWithExtras(csRaw))))) {
+const csAll = csOccupy(csZones(csRedraw(csWithExtras(csRaw))));
+// A fast build keeps only the shapes whose box meets its own (CHRONIA_BOX), and those of the states that rule them, whose names the
+// rows' owners are read from.
+const csRulers = FAST_MODERN ? new Set(csAll.filter((r) => naKeep(r.geometry)).map((r) => String(r.p.owner))) : null;
+for (const r of csAll) {
+  if (FAST_MODERN && !naKeep(r.geometry) && !csRulers.has(String(r.p.gwcode))) continue;
   const p = r.p, start = dayOf(p.start), end = p.end >= CS_TO ? -1 : dayOf(p.end);
   const cuts = (CS_NAMES[p.country_name] || []).map(([d]) => dayOf(d)).filter((d) => d > start && (end < 0 || d <= end));
   const bounds = [start, ...cuts];
@@ -6288,6 +6446,7 @@ for (const r of csOccupy(csZones(csRedraw(csWithExtras(csRaw))))) {
   let backs = 0;
   for (const bk of CS_BACK) {
     const rows = csOnly.filter((x) => String(x.cs.p.gwcode) === bk.gw).sort((a, b) => a.first - b.first);
+    if (!rows.length && FAST_MODERN) continue;
     if (!rows.length) throw new Error("CS_BACK: no CShapes span for " + bk.gw);
     const polys = rows[0].polys, whole = km2Of(polys), box = boxOf(polys), width = widthOf(polys);
     bk.names.forEach(([from, name, status, ruler, wiki], k) => {
@@ -6349,7 +6508,8 @@ for (const r of csOccupy(csZones(csRedraw(csWithExtras(csRaw))))) {
       // A span of 1885 from a row of 1886 (src "seam") goes on too: from the second build on, the carried spans' own rows of 1886
       // come back that way (prev1886), and the land africa1885 left them is the rest.
       if (s.first > 1885 || s.last < 1885 || !s.polys || !africaCarries(s, names)) continue;
-      const polys = s.polys.filter((q) => { const pt = innerPoint(q); return pt && ringHas(AFRICA, pt[0], pt[1]); });
+      // Not on the partition's land (PART.mask), which addPartition draws from 1886, below.
+      const polys = offPartition(s.polys.filter((q) => { const pt = innerPoint(q); return pt && ringHas(AFRICA, pt[0], pt[1]); }));
       if (!polys.length) continue;
       const whole = km2Of(polys), box = boxOf(polys), width = widthOf(polys);
       // Cut by the shapes themselves, not by the cells they touch: a small people's every cell meets a colony's, and the cells' rule
@@ -6370,7 +6530,8 @@ for (const r of csOccupy(csZones(csRedraw(csWithExtras(csRaw))))) {
   }
   {
     const axisPath = resolve(here, "control/ww2-axis.json");
-    if (!existsSync(axisPath)) console.warn("WW2: no " + axisPath + " (run build-control.mjs first), so the wartime borders are left out");
+    if (FAST_MODERN) console.log("WW2: left out of a fast build");
+    else if (!existsSync(axisPath)) console.warn("WW2: no " + axisPath + " (run build-control.mjs first), so the wartime borders are left out");
     else {
       list = applyWW2({ list, clip, csRaw, neAll, carve, withBox, rewind, polysOf, km2Of, polyKm2, boxOf, dayOf, turfBuf, endDay, axisFile: JSON.parse(readFileSync(axisPath, "utf8")) });
       console.log("WW2 done, " + Math.round(process.memoryUsage().rss / 1e6) + " MB in use, " + Math.round(process.uptime()) + " s");
@@ -6379,15 +6540,17 @@ for (const r of csOccupy(csZones(csRedraw(csWithExtras(csRaw))))) {
   list = carryNames(list);
   const activeName = (name, day) => list.some((x) => x.name === name && x.first <= day && day <= x.last);
   const rulerFor = (name, day) => (!name || activeName(name, day) ? name : lineageNames(name).find((n) => activeName(n, day)) || name);
-  list = fillSmallGaps(addSouthAsia(addDisputes(resolveOverlaps(list, "from 1886"))));
+  list = fillSmallGaps(addPartition(addSouthAsia(addDisputes(resolveOverlaps(list, "from 1886"))), csNames, endDay));
   {
     const detailPath = provincesPath.replace(/provinces\.json$/, "provinces-detail.json");
     const detail = existsSync(detailPath) ? JSON.parse(readFileSync(detailPath, "utf8")) : null;
     const geom = detail ? client.merge({ ...prov, arcs: detail.arcs, transform: detail.transform }, prov.objects.provinces.geometries) : client.merge(prov, prov.objects.provinces.geometries);
-    const land = geom.coordinates.filter((poly) => d3.geoArea({ type: "Polygon", coordinates: poly }) * R_KM * R_KM > 4);
+    // A fast build adopts only the land in its box (CHRONIA_BOX).
+    const inFast = (poly) => !FAST_MODERN || naKeep({ type: "Polygon", coordinates: poly });
+    const land = geom.coordinates.filter((poly) => inFast(poly) && d3.geoArea({ type: "Polygon", coordinates: poly }) * R_KM * R_KM > 4);
     const units = [];
     // A unit drawn whole as a disputed region (REGION_OF) gives its pieces to the region.
-    for (const f of neAll) for (const poly of polysOf(f.geometry)) units.push({ name: f.properties.admin, region: regionOfUnit(f), polys: [poly], box: boxOf([poly]) });
+    for (const f of neAll) for (const poly of polysOf(f.geometry)) if (inFast(poly)) units.push({ name: f.properties.admin, region: regionOfUnit(f), polys: [poly], box: boxOf([poly]) });
     const same = (unit, name) => lineageNames(NE_ADMIN[unit] || unit).includes(name);
     const { edits } = adoptLand({ list, land, clip, endDay, units, same });
     // Land the geography adds for some years only (DATED_LAND): given, for each stretch of those years, to the span that
@@ -6421,7 +6584,9 @@ for (const r of csOccupy(csZones(csRedraw(csWithExtras(csRaw))))) {
     // had settled: dotted, as before 1886, where the same sources' outlines are dotted. Only a span that ends before 1933 (LOOSE_TO:
     // the Kingdom of Hejaz and Nejd, the last such state, became Saudi Arabia in September 1932): the fills of later maps are
     // island states, or a state of today drawn for the few days between two of CShapes' dates.
-    csParts.push({ p: { gwcode: "x:" + x.name, status: claims ? "disputed" : owner ? STATUS_NAME[x.status] : "independent" }, name: x.name, owner, claims, people: x.people ? 1 : 0, b: x.loose && !owner && !claims && x.last < LOOSE_TO ? 1 : x.b, noLabel: !!x.noLabel || !!x.piece, piece: !!x.piece, wiki: x.wiki, keep: !!x.keep, start: x.first, end: x.last >= endDay ? -1 : x.last, geometry, srcCode: srcOf(x, false, true) });
+    // The colony that claims an African state's land and does not yet hold it (the partition of Africa, addPartition).
+    const claimant = x.claimant ? rulerFor(x.claimant, x.first) : null;
+    csParts.push({ p: { gwcode: "x:" + x.name, status: claims ? "disputed" : owner ? STATUS_NAME[x.status] : "independent" }, name: x.name, owner, claims, claimant, people: x.people ? 1 : 0, b: x.loose && !owner && !claims && x.last < LOOSE_TO ? 1 : x.b, noLabel: !!x.noLabel || !!x.piece, piece: !!x.piece, wiki: x.wiki, keep: !!x.keep, start: x.first, end: x.last >= endDay ? -1 : x.last, geometry, srcCode: srcOf(x, false, true) });
   }
   console.log("from 1886: " + Math.round(process.memoryUsage().heapUsed / 1e6) + " MB heap, " + fills.length + " spans filled from Cliopatria (" + twins + " of them under the CShapes name of the same state, from CLIO_TWIN), " + list.filter((x) => x.small).length + " small territories");
 }
@@ -6472,12 +6637,34 @@ const csRows = csParts.map((r, i) => {
     if (c) { cap = capitalOf(CAP_NAME[c[0]] || c[0], c[1], c[2]); csCapsAdded++; }
   }
   if (r.people) entry.kind = kindOf(r.name);
-  return [id, owner ? catId(owner) : -1, r.start, r.end, CS_STATUS[r.p.status] ?? 0, cap, label, String(r.p.gwcode), r.claims ? r.claims.map(catId) : null, r.b !== undefined && r.b <= 1 ? 1 : 0, r.people ? kindOf(r.name) : 0];
+  return [id, owner ? catId(owner) : -1, r.start, r.end, CS_STATUS[r.p.status] ?? 0, cap, label, String(r.p.gwcode), r.claims ? r.claims.map(catId) : null, r.b !== undefined && r.b <= 1 ? 1 : 0, r.people ? kindOf(r.name) : 0, r.claimant ? catId(r.claimant) : -1];
 });
 console.log("capitals from 1886: " + csCapsAdded + " shapes CShapes gives no capital took one from Wikidata or Wikipedia");
 csHi.objects.p.geometries.forEach((g) => { delete g.properties; });
 csLo.objects.p.geometries.forEach((g) => { delete g.properties; });
 const csChanges = [...new Set(csRows.map((r) => r[2]).concat(csRows.filter((r) => r[3] >= 0).map((r) => r[3] + 1)))].sort((a, b) => a - b);
+// A row of modern.json: [id, owner, first day, last day, status, capital, label], then, as far as needed, its claimants (or 0), 1 for
+// dotted lines (or 0), its people's kind (or 0), and the polity number of the colony that claims it and does not yet hold it (the
+// partition of Africa, since 17 December 2026).
+const modernRow = (r) => {
+  const tail = [r[8] || 0, r[9] ? 1 : 0, r[10] || 0, r[11] >= 0 ? r[11] : -1];
+  let n = tail.length;
+  while (n && (tail[n - 1] === 0 || tail[n - 1] === -1)) n--;
+  return r.slice(0, 7).concat(tail.slice(0, n));
+};
+const writeModern = () => {
+  writeFileSync(resolve(out, "modern.json"), JSON.stringify({ from: CS_FROM, to: CS_TO, rows: csRows.map(modernRow), src: csParts.map((r) => r.srcCode ?? srcOf(r.p && !String(r.p.gwcode).startsWith("x:") ? { cs: r, name: r.name, first: r.start, last: r.end } : { ...r, first: r.start, last: r.end }, false, true)), lo: csLo }));
+  writeFileSync(resolve(out, "modern-hi.json"), JSON.stringify({ hi: csHi }));
+};
+// A fast build with CHRONIA_MODERN stops here, with what tools/africa-frame.mjs reads: the dated files, modern.json, and a short eras.json
+// (the polities' names, the sources' keys, and the files' lists), with no colours and no tidying of the lines.
+if (FAST_EXIT) {
+  writeModern();
+  writeFileSync(resolve(out, "eras.json"), JSON.stringify({ first: DATED_FROM, na: [NA_ONLY.from, NA_ONLY.to], box: NA_BOX, srcKeys: SRC_KEYS, modern: { file: "modern.json", from: CS_FROM, to: CS_TO, changes: csChanges }, dated: { from: DATED_FROM, to: DATED_TO, chunks: datedChunks.map((c) => [c.from, c.file]), changes: datedChanges, days: datedDays }, polities: catalogue.map((e) => [e.n]) }));
+  copyFileSync(resolve(here, "../data/land.json"), resolve(out, "land.json"));
+  console.log("fast build with the years from 1886: written to " + out + ", " + Math.round(process.uptime()) + " s");
+  process.exit(0);
+}
 
 const nameKey = new Map();
 const gwKey = new Map();
@@ -6931,8 +7118,7 @@ const entries = catalogue.map((e, id) => {
   if (years) row.push(years);
   return row;
 });
-writeFileSync(resolve(out, "modern.json"), JSON.stringify({ from: CS_FROM, to: CS_TO, rows: csRows.map((r) => (r[10] ? r.slice(0, 7).concat([r[8] || 0, r[9] ? 1 : 0, r[10]]) : r[9] ? r.slice(0, 7).concat([r[8] || 0, 1]) : r[8] ? r.slice(0, 7).concat([r[8]]) : r.slice(0, 7))), src: csParts.map((r) => r.srcCode ?? srcOf(r.p && !String(r.p.gwcode).startsWith("x:") ? { cs: r, name: r.name, first: r.start, last: r.end } : { ...r, first: r.start, last: r.end }, false, true)), lo: csLo }));
-writeFileSync(resolve(out, "modern-hi.json"), JSON.stringify({ hi: csHi }));
+writeModern();
 // The treaty borders before 1886 and the unsettled ones after, by polity number (see FIRM and VAGUE).
 const pairIds = (names, what) => names.map((n) => { const i = idOf.get(n); if (i === undefined) console.warn(what + ": no polity named " + n); return i; }).filter((i) => i !== undefined);
 const firmPairs = FIRM.map(([a, b, y0, y1]) => [pairIds(a, "FIRM"), pairIds(b, "FIRM"), y0, y1]).filter(([a, b]) => a.length && b.length);
