@@ -54,7 +54,7 @@ test("Zanzibar and Kilwa", () => {
   assert.equal(ownerOn("TZA/KILWA", "1600-07-01"), "KILWA");
   assert.equal(ownerOn("TZA/KILWA", "1800-07-01"), "OMANI");
   assert.equal(ownerOn("TZA/PEMBA", "1800-07-01"), "MAZRUI");
-  assert.equal(ownerOn("TZA/USAGARA", "1885-07-01"), "GEA");
+  assert.equal(ownerOn("TZA/USAGARA", "1885-07-01"), "LUGURU");   // claimed by the charter of 27 February 1885, controlled from 1 January 1891
 });
 
 test("the Great Lakes: Buganda's growth at Bunyoro's cost, Toro from 1830 to 1876", () => {
@@ -94,7 +94,7 @@ test("the savanna: Luba, Lunda, Kazembe, Msiri, and the Lozi with the Kololo fro
   assert.equal(ownerOn("ZMB/BULOZI", "1850-07-01"), "KOLOLO");
   assert.equal(ownerOn("ZMB/BULOZI", "1870-07-01"), "LOZI");
   assert.equal(ownerOn("COD/KUBA", "1700-07-01"), "KUBA");
-  assert.equal(ownerOn("COD/KUBA", "1885-07-01"), "CFS");
+  assert.equal(ownerOn("COD/KUBA", "1885-07-01"), "KUBA");   // claimed by the Free State from its proclamation, controlled from 1900
 });
 
 test("the Pool, Gabon, and Malawi", () => {
@@ -107,4 +107,110 @@ test("the Pool, Gabon, and Malawi", () => {
   assert.equal(attrOn("LUNDU", "1650-07-01").ruler, "Maravi");
   assert.equal(ownerOn("MWI/MZIMBA", "1870-07-01"), "MBELWA");
   assert.equal(ownerOn("MWI/SHIRE", "1870-07-01"), "YAO");
+});
+
+// The partition of Africa (17 December 2026): every row runs on to the day a colony took control of its land.
+const COLONIES = new Set(["GEA", "CFS", "BELCONGO", "ZNZ", "BEA", "UGA", "NYASA", "BSAC", "NWR", "NER", "NRH", "ANGOLA", "FRCONGO", "FRGABON"]);
+const entryOn = (zone, iso) => {
+  const row = ecRows().find((r) => r.zones.includes(zone));
+  assert.ok(row, "no row for " + zone);
+  const d = day(iso);
+  return row.per.find((p) => p.a <= d && d <= p.b);
+};
+const holds = (zone, iso, k, claimant) => {
+  const p = entryOn(zone, iso);
+  assert.equal(p.k, k, zone + " on " + iso);
+  assert.equal(p.c || null, claimant || null, zone + " claim on " + iso);
+};
+
+test("every row reaches a colony by 1 January 1921, and none stops in 1885 on an African owner", () => {
+  for (const r of ecRows()) {
+    const last = r.per[r.per.length - 1];
+    assert.ok(COLONIES.has(last.k), r.zones[0] + " ends on " + last.k);
+    assert.ok(last.a <= day("1920-12-31"), r.zones[0]);
+    assert.ok(!last.c, r.zones[0] + " ends on a claim");
+  }
+});
+
+test("claims come before control, name a colony, and never follow it", () => {
+  for (const r of ecRows()) {
+    let controlled = false;
+    r.per.forEach((p, i) => {
+      if (p.a < day("1880-01-01")) return;   // the table's own early colonies (Luanda, the Dutch, Fort Jesus) are not the partition's
+      assert.ok(!controlled, r.zones[0] + " goes on after control at " + p.a);
+      if (p.c) assert.ok(COLONIES.has(p.c), r.zones[0] + " claimant " + p.c);
+      if (COLONIES.has(p.k) && !p.c) controlled = true;
+    });
+  }
+});
+
+test("dated facts: who holds the zone, and who claims it", () => {
+  holds("COD/YEKE", "1891-12-20", "YEKE", "CFS");
+  holds("COD/YEKE", "1891-12-21", "CFS");
+  holds("TZA/HEHE", "1894-10-29", "HEHE", "GEA");
+  holds("TZA/HEHE", "1894-10-30", "GEA");
+  holds("TZA/ZANZIBAR", "1890-06-30", "OMANI");
+  holds("TZA/ZANZIBAR", "1890-07-01", "ZNZ");
+  holds("UGA/BUGANDA", "1894-06-17", "BUGANDA", "BEA");
+  holds("UGA/BUGANDA", "1894-06-18", "UGA");
+  holds("UGA/BUNYORO", "1899-04-08", "BUNYORO", "BEA");
+  holds("UGA/BUNYORO", "1899-04-09", "UGA");
+  holds("COD/KUSU", "1893-04-21", "KUSU", "CFS");
+  holds("COD/KUSU", "1893-04-22", "CFS");
+  holds("AGO/KWANYAMA", "1917-02-05", "KWANYAMA", "ANGOLA");
+  holds("AGO/KWANYAMA", "1917-02-06", "ANGOLA");
+  holds("KEN/KALENJIN", "1905-10-18", "KALENJIN", "BEA");
+  holds("KEN/KALENJIN", "1905-10-19", "BEA");
+  holds("MWI/NGONDE", "1895-12-02", "NGONDE", "NYASA");
+  holds("MWI/NGONDE", "1895-12-03", "NYASA");
+  holds("ZMB/BULOZI", "1900-01-28", "LOZI", "BSAC");
+  holds("ZMB/BULOZI", "1900-01-29", "NWR");
+  holds("BDI/NKOMA", "1902-12-31", "BURUNDI", "GEA");
+  holds("BDI/NKOMA", "1903-01-01", "GEA");
+  holds("RWA/RWANDA", "1906-12-31", "RWANDA", "GEA");
+  holds("RWA/RWANDA", "1907-01-01", "GEA");
+  holds("TZA/USAGARA", "1885-07-01", "LUGURU", "GEA");
+  holds("TZA/USAGARA", "1890-12-31", "LUGURU", "GEA");
+  holds("TZA/USAGARA", "1891-01-01", "GEA");
+  holds("TZA/CHAGGA", "1892-12-31", "CHAGGA", "GEA");
+  holds("TZA/CHAGGA", "1893-01-01", "GEA");
+  holds("ZMB/CHIPATA", "1897-12-31", "MPEZENI", "BSAC");
+  holds("ZMB/CHIPATA", "1898-01-01", "BSAC");
+  holds("COD/KUBA", "1899-12-31", "KUBA", "CFS");
+  holds("COD/KUBA", "1900-01-01", "CFS");
+  holds("GAB/FANG", "1904-12-31", "FANG", "FRGABON");
+  holds("GAB/FANG", "1905-01-01", "FRGABON");
+  holds("MWI/MZIMBA", "1903-12-31", "MBELWA", "NYASA");
+  holds("MWI/MZIMBA", "1904-01-01", "NYASA");
+  holds("AGO/BAILUNDO", "1902-12-31", "BAILUNDO", "ANGOLA");
+  holds("AGO/BAILUNDO", "1903-01-01", "ANGOLA");
+  holds("KEN/MOMBASA", "1888-10-14", "OMANI", "BEA");
+  holds("KEN/MOMBASA", "1888-10-15", "BEA");
+  holds("TZA/KILWA", "1890-10-19", "OMANI", "GEA");
+  holds("TZA/KILWA", "1890-10-20", "GEA");
+  holds("TZA/NYAMWEZI", "1892-12-31", "NYAMWEZI", "GEA");
+  holds("TZA/NYAMWEZI", "1893-01-01", "GEA");
+  holds("COD/KONGO", "1885-07-01", "CFS");
+  holds("COD/MBUTI", "1908-11-14", "MBUTI", "CFS");
+  holds("COD/MBUTI", "1908-11-15", "MBUTI", "BELCONGO");
+  holds("COG/BRAZZAVILLE", "1881-07-01", "FRCONGO");
+  holds("COG/AKA", "1890-01-01", "AKA", "FRCONGO");
+});
+
+test("no day from 1880 to 1920 moves more than a sixth of the zones (the five busiest are printed)", () => {
+  const rows = ecRows(), limit = rows.reduce((n, r) => n + r.zones.length, 0) / 6, count = new Map();
+  for (const r of rows) {
+    r.per.forEach((p, i) => {
+      if (!i || p.a < day("1880-01-01")) return;
+      const q = r.per[i - 1];
+      if (p.k === q.k && (p.c || null) === (q.c || null)) return;
+      count.set(p.a, (count.get(p.a) || 0) + r.zones.length);
+    });
+  }
+  const top = [...count].sort((x, y) => y[1] - x[1]).slice(0, 5);
+  console.log("busiest days: " + top.map(([d, n]) => new Date(d * 86400000).toISOString().slice(0, 10) + " " + n).join(", ") + " (limit " + Math.floor(limit) + ")");
+  // Two real events: the Congo Free State's proclamation (1 July 1885: every Congo zone takes its claim that day) and the Anglo-German
+  // agreement of 1 July 1890 (the British sphere over Uganda and the German sphere over the west of Tanganyika, Rwanda, and Burundi).
+  const EVENTS = [day("1885-07-01"), day("1890-07-01")];
+  for (const [d, n] of top) if (!EVENTS.includes(d)) assert.ok(n <= limit, "too many zones change on " + d);
 });

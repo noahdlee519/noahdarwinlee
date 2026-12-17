@@ -115,8 +115,7 @@ const D = {
   KAZEMBE: "1740-01-01",
   LUBA_E: "1800-01-01",           // Kumwimba Ngombe's Luba on Lake Tanganyika
   YEKE: "1856-01-01",             // Msiri at Bunkeya
-  MSIRI: "1891-12-21",            // the day after Msiri was killed at Bunkeya (sample of 17 December 2026)
-  LUBA_CFS: "1906-01-01",         // the Luba under the Free State: a placeholder (sample of 17 December 2026)
+  MSIRI: "1891-12-21",            // the day after Msiri was killed at Bunkeya (20 December 1891)
   // Zambia and Malawi.
   MARAVI: "1480-01-01",
   UNDI: "1500-01-01",
@@ -219,6 +218,19 @@ own("ORUNGU", [[D.ORUNGU, state("Orungu", "Orungu people")]]);
 own("FRCONGO", [[D.BRAZZAVILLE, colony("French Congo", "French Congo", "French Third Republic")]]);
 own("CFS", [[D.CFS, state("Congo Free State")]]);
 
+// The colonies of the partition, named as CShapes names them from 1886 (the guide, section 3), each from the day the table first needs it.
+const UK = "United Kingdom";
+const pcol = (name, wiki, ruler, status = 2) => ({ name, wiki, ruler, status, people: 0 });
+own("BEA", [["1886-11-01", pcol("British East Africa", "East Africa Protectorate", UK)]]);   // the Anglo-German agreement of 1 November 1886 gives Britain its sphere
+own("UGA", [["1894-06-18", pcol("Uganda", "Uganda Protectorate", UK)]]);                   // the protectorate over Buganda, 18 June 1894
+own("ZNZ", [["1890-07-01", pcol("Zanzibar", "Zanzibar Protectorate", UK)]]);              // the Heligoland–Zanzibar treaty, 1 July 1890
+own("NYASA", [["1889-09-21", pcol("Nyasaland", "British Central Africa Protectorate", UK)]]); // the Shire Highlands protectorate; the whole protectorate from 14 May 1891
+own("BSAC", [["1889-10-29", colony("Southern Rhodesia", "Company rule in Rhodesia", UK)]]);   // the Company's charter, as southern.mjs has it
+own("NWR", [["1900-01-29", pcol("Northwestern Rhodesia", "North-Western Rhodesia", UK)]]);
+own("NER", [["1900-01-29", pcol("Northeastern Rhodesia", "North-Eastern Rhodesia", UK)]]);
+own("NRH", [["1911-08-18", pcol("Northern Rhodesia", "Northern Rhodesia", UK, 1)]]);
+own("BELCONGO", [["1908-11-15", colony("Belgian Congo", "Belgian Congo", "Belgium")]]);     // Belgium annexes the Free State, 15 November 1908
+
 // The savanna.
 own("KUBA", [[D.KUBA, state("Kuba Kingdom")]]);
 own("LUBA", [[D.LUBA, state("Luba Empire")]]);
@@ -284,8 +296,8 @@ for (const [k, name, wiki] of [
 const LAND = [];
 const add = (zones, tl) => LAND.push([[].concat(zones), tl]);
 const tl = (...parts) => parts.join("; ");
-// The Congo's land is the Congo Free State's from its proclamation.
-const cod = (zones, ...parts) => add(zones, tl(...parts, D.CFS + " CFS"));
+// The Congo's zones start as the table has always had them; the partition section at the end of the rows gives each its claim and its control.
+const cod = (zones, ...parts) => add(zones, tl(...parts));
 const Z = (c) => (z) => c + "/" + z;
 const KEN = Z("KEN"), TZA = Z("TZA"), UGA = Z("UGA"), RWA = Z("RWA"), BDI = Z("BDI"), COD = Z("COD"), COG = Z("COG"), GAB = Z("GAB"), AGO = Z("AGO"),
   ZMB = Z("ZMB"), MWI = Z("MWI");
@@ -319,8 +331,9 @@ add([TZA("KILWA")], tl("1445 KILWA", D.KILWA_PT + " PTKILWA", D.KILWA_FREE + " K
 add([TZA("MAFIA"), TZA("LINDI_C")], tl("1445 KILWA", D.KILWA_OMAN + " OMANI"));
 add(TZA("USAMBARA"), tl("1445 SHAMBAA_P", D.SHAMBAA + " SHAMBAA"));
 add(TZA("BONDEI"), tl("1445 SHAMBAA_P", D.KIMWERI + " SHAMBAA", D.KIMWERI_END + " SHAMBAA_P"));
-add(TZA("ZIGUA"), tl("1445 ZIGUA", D.GEA + " GEA"));
-add(TZA("USAGARA"), tl("1445 LUGURU", D.GEA + " GEA"));
+// Peters's charter covered Usagara, Nguru, Useguha, and Ukami: a claim from 27 February 1885, control when the Reich took over (partition section).
+add(TZA("ZIGUA"), tl("1445 ZIGUA", D.GEA + " ZIGUA claim:GEA"));
+add(TZA("USAGARA"), tl("1445 LUGURU", D.GEA + " LUGURU claim:GEA"));
 add(TZA("ZARAMO"), tl("1445 ZARAMO"));
 add(TZA("POGORO"), tl("1445 POGORO"));
 add(TZA("MWERA"), tl("1445 MWERA"));
@@ -389,7 +402,8 @@ cod(COD("NGOYO"), "1445 NGOYO");
 cod(COD("YOMBE"), "1445 YOMBE");
 add(AGO("YOMBE"), tl("1445 YOMBE"));
 cod(COD("KINSHASA"), "1445 TIO");
-add(COG("TIO"), tl("1445 TIO"));
+// The Makoko's treaty of 10 September 1880 was ratified on 30 November 1882: from then France governed the Teke as its own (the table drew a protectorate to then).
+add(COG("TIO"), tl("1445 TIO", "1882-11-30 FRCONGO"));
 add(COG("BRAZZAVILLE"), tl("1445 TIO", D.BRAZZAVILLE + " FRCONGO"));
 cod(COD("TEKE"), "1445 TEKE");
 add([COG("TEKE_W"), GAB("TEKE")], tl("1445 TEKE"));
@@ -427,20 +441,19 @@ cod(COD("NGOMBE"), "1445 NGOMBE");
 cod(COD("MONGO"), "1445 MONGO");
 
 // Katanga.
-// The partition (sample of 17 December 2026, tools/africa-partition.mjs): the Luba's own, under the Congo Free State's claim from its
-// proclamation, to the end of 1905; the Free State's from 1906 (a placeholder: the date of control is still to be settled).
-add(COD("LUBA"), tl("1445 LUBA_P", D.LUBA + " LUBA", D.CFS + " LUBA claim:CFS", D.LUBA_CFS + " CFS"));
-add(COD("LUBA_N"), tl("1445 HEMBA", D.LUBA_N + " LUBA", D.CFS + " LUBA claim:CFS", D.LUBA_CFS + " CFS"));
-add(COD("LUBA_E"), tl("1445 TABWA", D.LUBA_E + " LUBA", D.CFS + " LUBA claim:CFS", D.LUBA_CFS + " CFS"));
+// The Luba's three zones: claim and control in the partition section below (tools/africa-partition.mjs).
+add(COD("LUBA"), tl("1445 LUBA_P", D.LUBA + " LUBA"));
+add(COD("LUBA_N"), tl("1445 HEMBA", D.LUBA_N + " LUBA"));
+add(COD("LUBA_E"), tl("1445 TABWA", D.LUBA_E + " LUBA"));
 cod(COD("LUNDA"), "1445 LUNDA_P", D.LUNDA + " LUNDA");
 cod(COD("LUNDA_E"), "1445 LUNDA_P", D.LUNDA_W + " LUNDA");
 cod(COD("KAZEMBE"), "1445 SHILA", D.KAZEMBE + " KAZEMBE");
-// The partition (sample of 17 December 2026): Msiri's own, under the Congo Free State's claim from its proclamation, until he was
+// The partition: Msiri's own, under the Congo Free State's claim from its proclamation, until he was
 // killed at Bunkeya by Stairs's expedition on 20 December 1891; the Free State's from the next day.
 add(COD("YEKE"), tl("1445 SANGA", D.YEKE + " YEKE", D.CFS + " YEKE claim:CFS", D.MSIRI + " CFS"));
 
 // The Republic of the Congo and Gabon.
-add(COG("LOANGO"), tl("1445 VILI", D.LOANGO + " LOANGO"));
+add(COG("LOANGO"), tl("1445 VILI", D.LOANGO + " LOANGO", D.LOANGO_FR + " FRCONGO"));  // the treaty with the Ma Loango, 12 March 1883
 add(COG("KONGO_P"), tl("1445 KONGO_P"));
 add(COG("MBOCHI"), tl("1445 MBOCHI"));
 add(COG("KOTA"), tl("1445 KOTA"));
@@ -523,6 +536,257 @@ add(MWI("LUNDU"), tl("1445 LUNDU", D.MAKOLOLO + " MAKOLOLO"));
 add(MWI("MANGOCHI"), tl("1445 CHEWA", D.MARAVI + " MARAVI", D.MARAVI_END + " MANGANJA", D.YAO + " YAO"));
 add(MWI("SHIRE"), tl("1445 MANGANJA", D.YAO + " YAO"));
 
+// ---------------------------------------------------------------------------------------------------------------------------------
+// The partition of Africa (Noah, 16 and 17 December 2026; tools/africa-partition.mjs, docs/superpowers/specs/2026-12-17-chronia-africa-
+// partition-design.md). Each zone's timeline runs on from 1885: the African state or people keeps the land, with the claimant colony named,
+// from the day a power claimed it (a charter, a treaty with the ruler, an agreement between powers) to the day the power took control (its
+// post, troops, or administrator governed there, or its protectorate was enforced); from that day the land is the colony's own. Dates are
+// from the agents' memory, not looked up (the ledger says so); where a book gives only a year the day is 1 January of it, and where a
+// zone could not be dated it has its district's general date with the words "date uncertain". The notes file lists the weakest.
+const rowOf = (zone) => { const r = LAND.find(([zs]) => zs.includes(zone)); if (!r) throw new Error("east-central: no row for " + zone); return r; };
+// A zone that shares its row with others in the early timeline gets a row of its own, so that it may part from them.
+const alone = (zone) => {
+  const r = rowOf(zone);
+  if (r[0].length === 1) return r;
+  r[0].splice(r[0].indexOf(zone), 1);
+  const n = [[zone], r[1]];
+  LAND.push(n);
+  return n;
+};
+// The entries that carry a zone's timeline on past 1885: a claim (the owner with the claimant named, as the guide writes it), then control (`DATE COLONY`). Written out one
+// zone at a time, with the event behind the day; the Congo Free State's claim is its proclamation, 1 July 1885, and Belgium's from
+// 15 November 1908 takes over the claim on land still uncontrolled then.
+const later = (zone, ...entries) => { const r = alone(zone); r[1] += "; " + entries.join("; "); };
+// Kenya. The Company's claim on the Sultan's coast is the concession of 24 May 1888, on the rest the British sphere of the agreement of
+// 1 November 1886; control is the Company's administration (CShapes begins British East Africa on 15 October 1888) or a post.
+later("KEN/MOMBASA", "1888-05-24 OMANI claim:BEA", "1888-10-15 BEA");   // the Company took over the strip, October 1888
+later("KEN/LAMU", "1888-05-24 OMANI claim:BEA", "1888-10-15 BEA");   // the Company took over the strip, October 1888
+later("KEN/MALINDI", "1888-05-24 MIJIKENDA claim:BEA", "1888-10-15 BEA");   // the Company took over the strip, October 1888
+later("KEN/MIJIKENDA", "1886-11-01 MIJIKENDA claim:BEA", "1895-07-01 BEA");   // the protectorate, 1 July 1895; date uncertain for the posts before it
+later("KEN/TAITA", "1886-11-01 TAITA claim:BEA", "1895-07-01 BEA");   // the protectorate, 1 July 1895; date uncertain for the posts before it
+later("KEN/POKOMO", "1886-11-01 POKOMO claim:BEA", "1895-07-01 BEA");   // the protectorate, 1 July 1895; date uncertain for the posts before it
+later("KEN/MAASAI", "1886-11-01 MAASAI claim:BEA", "1895-07-01 BEA");   // the protectorate, 1 July 1895; date uncertain for the posts before it
+later("KEN/KAMBA", "1886-11-01 KAMBA claim:BEA", "1889-01-01 BEA");   // Machakos, 1889 (date uncertain)
+later("KEN/KIKUYU", "1886-11-01 KIKUYU claim:BEA", "1890-01-01 BEA");   // Dagoretti and the Kikuyu posts, from 1890
+later("KEN/MERU", "1886-11-01 MERU claim:BEA", "1908-01-01 BEA");   // the Meru district, 1908 (date uncertain)
+later("KEN/KALENJIN", "1886-11-01 KALENJIN claim:BEA", "1905-10-19 BEA");   // the Nandi: Koitalel killed, 19 October 1905
+later("KEN/LUO", "1886-11-01 LUO claim:BEA", "1901-01-01 BEA");   // Kisumu and the railway, 1901 (date uncertain)
+later("KEN/GUSII", "1886-11-01 GUSII claim:BEA", "1908-01-01 BEA");   // the Gusii, 1905 to 1908; control at the end (date uncertain)
+later("KEN/LUHYA", "1886-11-01 LUHYA claim:BEA", "1894-01-01 BEA");   // Mumias, 1894 (date uncertain)
+later("KEN/BORANA", "1886-11-01 BORANA claim:BEA", "1910-01-01 BEA");   // Marsabit, 1910 (date uncertain)
+later("KEN/SAMBURU", "1886-11-01 SAMBURU claim:BEA", "1910-01-01 BEA");   // the northern frontier posts, 1910 (date uncertain)
+later("KEN/SOMALI", "1886-11-01 SOMALI claim:BEA", "1912-01-01 BEA");   // Wajir and the north-east, 1912 (date uncertain)
+later("KEN/TURKANA", "1886-11-01 TURKANA claim:BEA", "1918-01-01 BEA");   // Turkana not until after 1910; Lodwar, 1918 (date uncertain)
+
+// Uganda. The claim is the British sphere of the agreement of 1 July 1890 (and Lugard's treaty at Mengo, 26 December 1890); the protectorate
+// of 18 June 1894 is control where the ruler stayed in place, as CShapes draws Uganda from then.
+later("UGA/BUGANDA", "1890-07-01 BUGANDA claim:BEA", "1894-06-18 UGA");   // the protectorate over Buganda
+later("UGA/GOMBA", "1890-07-01 BUGANDA claim:BEA", "1894-06-18 UGA");   // the protectorate over Buganda
+later("UGA/SINGO", "1890-07-01 BUGANDA claim:BEA", "1894-06-18 UGA");   // the protectorate over Buganda
+later("UGA/BUDDU", "1890-07-01 BUGANDA claim:BEA", "1894-06-18 UGA");   // the protectorate over Buganda
+later("UGA/BWERA", "1890-07-01 BUGANDA claim:BEA", "1894-06-18 UGA");   // the protectorate over Buganda
+later("UGA/TORO", "1890-07-01 BUNYORO claim:BEA", "1894-06-18 UGA");   // Toro restored under Britain in 1891; the protectorate of 1894 covers it
+later("UGA/BUNYORO", "1890-07-01 BUNYORO claim:BEA", "1899-04-09 UGA");   // Bunyoro invaded 1894; Kabarega taken, 9 April 1899
+later("UGA/NKORE", "1890-07-01 NKORE claim:BEA", "1901-01-01 UGA");   // Ankole's agreement, 1901
+later("UGA/MPORORO", "1890-07-01 HORORO claim:BEA", "1901-01-01 UGA");   // Mpororo with Ankole, 1901 (date uncertain)
+later("UGA/KIGA", "1890-07-01 KIGA claim:BEA", "1908-01-01 UGA");   // Kigezi, 1908 (date uncertain)
+later("UGA/SOGA", "1890-07-01 SOGA claim:BEA", "1895-01-01 UGA");   // Busoga, 1895
+later("UGA/LUHYA", "1890-07-01 LUHYA claim:BEA", "1900-01-01 UGA");   // Bukedi, 1900 (date uncertain)
+later("UGA/PADHOLA", "1890-07-01 PADHOLA claim:BEA", "1900-01-01 UGA");   // date uncertain
+later("UGA/GISU", "1890-07-01 GISU claim:BEA", "1900-01-01 UGA");   // Bugisu, Kakungulu at Mbale, 1900 (date uncertain)
+later("UGA/ITESO", "1890-07-01 ITESO claim:BEA", "1900-01-01 UGA");   // Teso, 1900 (date uncertain)
+later("UGA/LANGO", "1890-07-01 LANGO claim:BEA", "1902-01-01 UGA");   // date uncertain
+later("UGA/SEBEI", "1890-07-01 KALENJIN claim:BEA", "1910-01-01 UGA");   // date uncertain
+later("UGA/ACHOLI", "1890-07-01 ACHOLI claim:BEA", "1910-01-01 UGA");   // the north from 1910
+later("UGA/KARAMOJA", "1890-07-01 KARAMOJONG claim:BEA", "1912-01-01 UGA");   // the north from 1910 (date uncertain)
+// The West Nile: Egypt's Equatoria ended when Emin Pasha left with Stanley, 10 April 1889; the Congo Free State leased the Lado Enclave
+// from 12 May 1894 to 1910; the land then went to Uganda (1914, date uncertain).
+later("UGA/MADI", "1889-04-10 MADI", "1890-07-01 MADI claim:BEA", "1894-05-12 MADI claim:CFS", "1910-01-01 MADI claim:BEA", "1914-01-01 UGA");
+later("UGA/LUGBARA", "1890-07-01 LUGBARA claim:BEA", "1894-05-12 LUGBARA claim:CFS", "1910-01-01 LUGBARA claim:BEA", "1914-01-01 UGA");
+later("UGA/ALUR", "1890-07-01 ALUR claim:BEA", "1894-05-12 ALUR claim:CFS", "1910-01-01 ALUR claim:BEA", "1914-01-01 UGA");
+
+// Zanzibar. The Sultan's islands are the British protectorate's from 1 July 1890 (CShapes draws Zanzibar from that day).
+later("TZA/ZANZIBAR", "1890-07-01 ZNZ");
+later("TZA/PEMBA", "1890-07-01 ZNZ");
+
+// German East Africa. The charter of 27 February 1885 (Usagara, Nguru, Useguha, Ukami); the sphere of 1 November 1886 for the east, the
+// agreement of 1 July 1890 for the west; the lease of the Sultan's coast from 28 April 1888 and its purchase, 20 October 1890.
+later("TZA/ZIGUA", "1891-01-01 GEA");   // the Reich takes over from the Company, 1 January 1891 (after Abushiri's rising, 1888 to 1890)
+later("TZA/USAGARA", "1891-01-01 GEA");   // the same
+later("TZA/TANGA_C", "1888-04-28 OMANI claim:GEA", "1890-10-20 GEA");   // the strip bought, 20 October 1890 (day uncertain)
+later("TZA/PWANI_C", "1888-04-28 OMANI claim:GEA", "1890-10-20 GEA");   // the strip bought, 20 October 1890 (day uncertain)
+later("TZA/KILWA", "1888-04-28 OMANI claim:GEA", "1890-10-20 GEA");   // the strip bought, 20 October 1890 (day uncertain)
+later("TZA/MAFIA", "1888-04-28 OMANI claim:GEA", "1890-10-20 GEA");   // the strip bought, 20 October 1890 (day uncertain)
+later("TZA/LINDI_C", "1888-04-28 OMANI claim:GEA", "1890-10-20 GEA");   // the strip bought, 20 October 1890 (day uncertain)
+later("TZA/USAMBARA", "1886-11-01 SHAMBAA claim:GEA", "1893-01-01 GEA");   // date uncertain
+later("TZA/BONDEI", "1886-11-01 SHAMBAA_P claim:GEA", "1890-10-20 GEA");   // with the coast it was held from (date uncertain)
+later("TZA/ZARAMO", "1886-11-01 ZARAMO claim:GEA", "1891-01-01 GEA");   // behind Dar es Salaam (date uncertain)
+later("TZA/POGORO", "1886-11-01 POGORO claim:GEA", "1898-01-01 GEA");   // Mahenge (date uncertain)
+later("TZA/MWERA", "1886-11-01 MWERA claim:GEA", "1895-01-01 GEA");   // date uncertain
+later("TZA/MAKONDE", "1886-11-01 MAKONDE claim:GEA", "1899-01-01 GEA");   // date uncertain
+later("TZA/MAKUA", "1886-11-01 MAKUA claim:GEA", "1899-01-01 GEA");   // date uncertain
+later("TZA/YAO", "1886-11-01 YAO claim:GEA", "1895-01-01 GEA");   // date uncertain
+later("TZA/SONGEA", "1886-11-01 GWANGWARA claim:GEA", "1897-01-01 GEA");   // the Ngoni of Songea, 1897
+later("TZA/CHAGGA", "1886-11-01 CHAGGA claim:GEA", "1893-01-01 GEA");   // Meli and the Chagga, 1893
+later("TZA/PARE", "1886-11-01 PARE claim:GEA", "1895-01-01 GEA");   // date uncertain
+later("TZA/ARUSHA", "1886-11-01 ARUSHA claim:GEA", "1900-01-01 GEA");   // date uncertain
+later("TZA/IRAQW", "1886-11-01 IRAQW claim:GEA", "1906-01-01 GEA");   // date uncertain
+later("TZA/MAASAI", "1886-11-01 MAASAI claim:GEA", "1900-01-01 GEA");   // date uncertain
+later("TZA/GOGO", "1886-11-01 GOGO claim:GEA", "1891-01-01 GEA");   // Mpwapwa (date uncertain)
+later("TZA/RANGI", "1886-11-01 RANGI claim:GEA", "1900-01-01 GEA");   // Kondoa (date uncertain)
+later("TZA/HEHE", "1886-11-01 HEHE claim:GEA", "1894-10-30 GEA");   // Kalenga stormed, 30 October 1894 (Mkwawa killed himself 19 July 1898)
+later("TZA/TURU", "1890-07-01 TURU claim:GEA", "1898-01-01 GEA");   // date uncertain
+later("TZA/BENA", "1890-07-01 BENA claim:GEA", "1897-01-01 GEA");   // date uncertain
+later("TZA/NYAKYUSA", "1890-07-01 NYAKYUSA claim:GEA", "1893-01-01 GEA");   // date uncertain
+later("TZA/SANGU", "1890-07-01 SANGU claim:GEA", "1894-01-01 GEA");   // date uncertain
+later("TZA/FIPA", "1890-07-01 FIPA claim:GEA", "1895-01-01 GEA");   // date uncertain
+later("TZA/URAMBO", "1890-07-01 NYAMWEZI claim:GEA", "1893-01-01 GEA");   // Tabora and Isike's defeat, January 1893
+later("TZA/NYAMWEZI", "1890-07-01 NYAMWEZI claim:GEA", "1893-01-01 GEA");   // the same
+later("TZA/HA", "1890-07-01 HA claim:GEA", "1892-01-01 GEA");   // Ujiji (date uncertain)
+later("TZA/KARAGWE", "1890-07-01 KARAGWE claim:GEA", "1891-01-01 GEA");   // Bukoba, 1890; set to 1 January 1891 so that the claim of 1 July 1890 comes first
+later("TZA/HAYA", "1890-07-01 HAYA claim:GEA", "1891-01-01 GEA");   // the same
+later("TZA/ZINZA", "1890-07-01 ZINZA claim:GEA", "1891-01-01 GEA");   // Biharamulo (date uncertain)
+later("TZA/SUKUMA", "1890-07-01 SUKUMA claim:GEA", "1891-01-01 GEA");   // Mwanza, 1890; set as for Bukoba
+later("TZA/KURIA", "1890-07-01 KURIA claim:GEA", "1905-01-01 GEA");   // date uncertain
+later("TZA/LUO", "1890-07-01 LUO claim:GEA", "1905-01-01 GEA");   // the Mara (date uncertain)
+later("BDI/NKOMA", "1890-07-01 BURUNDI claim:GEA", "1903-01-01 GEA");   // Mwezi Gisabo at the treaty of Kiganda, 1903
+later("BDI/BUGESERA", "1890-07-01 BURUNDI claim:GEA", "1903-01-01 GEA");   // Mwezi Gisabo at the treaty of Kiganda, 1903
+later("BDI/EAST", "1890-07-01 BURUNDI claim:GEA", "1903-01-01 GEA");   // Mwezi Gisabo at the treaty of Kiganda, 1903
+later("BDI/IMBO", "1890-07-01 BURUNDI claim:GEA", "1896-01-01 GEA");   // Usumbura, 1896
+later("RWA/RWANDA", "1890-07-01 RWANDA claim:GEA", "1907-01-01 GEA");   // the Residency of Kigali, 1907
+later("RWA/GISAKA", "1890-07-01 RWANDA claim:GEA", "1907-01-01 GEA");   // the Residency of Kigali, 1907
+later("RWA/WEST", "1890-07-01 RWANDA claim:GEA", "1907-01-01 GEA");   // the Residency of Kigali, 1907
+later("RWA/NORTH", "1890-07-01 BANYARWANDA claim:GEA", "1907-01-01 GEA");   // the Residency of Kigali, 1907
+
+// The Congo Free State. The claim is its proclamation on 1 July 1885 (the treaties of 1884 and 1885 with the powers come before it, but
+// the table's owner of that name begins that day); control is the day a station or the Force Publique held the district.
+later("COD/KONGO", "1885-07-01 CFS");   // Vivi, Boma, Banana, and Léopoldville (1881): held before the proclamation
+later("COD/NGOYO", "1885-07-01 CFS");   // Vivi, Boma, Banana, and Léopoldville (1881): held before the proclamation
+later("COD/YOMBE", "1885-07-01 CFS");   // Vivi, Boma, Banana, and Léopoldville (1881): held before the proclamation
+later("COD/KINSHASA", "1885-07-01 CFS");   // Vivi, Boma, Banana, and Léopoldville (1881): held before the proclamation
+later("COD/TEKE", "1885-07-01 CFS");   // Bolobo and Kwamouth; Luluabourg, 1884 (dates uncertain)
+later("COD/LULUA", "1885-07-01 CFS");   // Bolobo and Kwamouth; Luluabourg, 1884 (dates uncertain)
+later("COD/YANSI", "1885-07-01 YANSI claim:CFS", "1890-01-01 CFS");   // dates uncertain
+later("COD/SAKATA", "1885-07-01 SAKATA claim:CFS", "1890-01-01 CFS");   // dates uncertain
+later("COD/MONGO", "1885-07-01 MONGO claim:CFS", "1890-01-01 CFS");   // dates uncertain
+later("COD/NGBANDI", "1885-07-01 NGBANDI claim:CFS", "1890-01-01 CFS");   // dates uncertain
+later("COD/YAKA", "1885-07-01 YAKA claim:CFS", "1895-01-01 CFS");   // date uncertain
+later("COD/PENDE", "1885-07-01 PENDE claim:CFS", "1895-01-01 CFS");   // date uncertain
+later("COD/CHOKWE_N", "1885-07-01 PENDE claim:CFS", "1895-01-01 CFS");   // date uncertain
+later("COD/KUBA", "1885-07-01 KUBA claim:CFS", "1900-01-01 CFS");   // the Kuba raided, 1899 to 1900
+later("COD/TETELA", "1885-07-01 TETELA claim:CFS", "1892-01-01 CFS");   // Lusambo and the Sankuru (date uncertain)
+later("COD/LUBA_K", "1885-07-01 LUBA_KP claim:CFS", "1892-01-01 CFS");   // Lusambo and the Sankuru (date uncertain)
+later("COD/SONGYE", "1885-07-01 SONGYE claim:CFS", "1893-01-01 CFS");   // date uncertain
+later("COD/BEMBE", "1885-07-01 BEMBE claim:CFS", "1893-01-01 CFS");   // date uncertain
+later("COD/NGOMBE", "1885-07-01 NGOMBE claim:CFS", "1893-01-01 CFS");   // date uncertain
+later("COD/KUSU", "1885-07-01 KUSU claim:CFS", "1893-04-22 CFS");   // Kasongo, 22 April 1893, the end of the war with the Swahili-Arabs (1892 to 1894)
+later("COD/LEGA_M", "1885-07-01 LEGA claim:CFS", "1894-01-01 CFS");   // Kasongo, 22 April 1893, the end of the war with the Swahili-Arabs (1892 to 1894)
+later("COD/LEGA", "1885-07-01 LEGA claim:CFS", "1894-01-01 CFS");   // Kasongo, 22 April 1893, the end of the war with the Swahili-Arabs (1892 to 1894)
+later("COD/LOKELE", "1885-07-01 LOKELE claim:CFS", "1894-01-01 CFS");   // Stanley Falls retaken (date uncertain)
+later("COD/KOMO", "1885-07-01 KOMO claim:CFS", "1894-01-01 CFS");   // Stanley Falls retaken (date uncertain)
+later("COD/MANGBETU", "1885-07-01 MANGBETU claim:CFS", "1891-01-01 CFS");   // the Mangbetu from 1891
+later("COD/ZANDE", "1885-07-01 ZANDE claim:CFS", "1895-01-01 CFS");   // the Zande sultans submitted between the 1890s and 1912 (date uncertain)
+later("COD/BOA", "1885-07-01 BOA claim:CFS", "1895-01-01 CFS");   // the Zande sultans submitted between the 1890s and 1912 (date uncertain)
+later("COD/NGBAKA", "1885-07-01 NGBAKA claim:CFS", "1895-01-01 CFS");   // the Zande sultans submitted between the 1890s and 1912 (date uncertain)
+later("COD/NANDE", "1885-07-01 NANDE claim:CFS", "1900-01-01 CFS");   // Kivu (date uncertain)
+later("COD/NYANGA", "1885-07-01 NYANGA claim:CFS", "1900-01-01 CFS");   // Kivu (date uncertain)
+later("COD/HUNDE", "1885-07-01 HUNDE claim:CFS", "1900-01-01 CFS");   // Kivu (date uncertain)
+later("COD/KABARE", "1885-07-01 KABARE claim:CFS", "1900-01-01 CFS");   // Kivu (date uncertain)
+later("COD/SHI", "1885-07-01 SHI claim:CFS", "1900-01-01 CFS");   // Kivu (date uncertain)
+later("COD/LUGBARA", "1885-07-01 LUGBARA claim:CFS", "1900-01-01 CFS");   // Ituri and the Uele's east (date uncertain)
+later("COD/ALUR", "1885-07-01 ALUR claim:CFS", "1900-01-01 CFS");   // Ituri and the Uele's east (date uncertain)
+later("COD/LENDU", "1885-07-01 LENDU claim:CFS", "1900-01-01 CFS");   // Ituri and the Uele's east (date uncertain)
+later("COD/MBUTI", "1885-07-01 MBUTI claim:CFS", "1908-11-15 MBUTI claim:BELCONGO", "1912-01-01 BELCONGO");   // the Ituri forest (date uncertain)
+later("COD/LUBA", "1885-07-01 LUBA claim:CFS", "1900-01-01 CFS");   // the Luba heartland (Kasongo Nyembo went on resisting to 1917: date uncertain)
+later("COD/LUBA_N", "1885-07-01 LUBA claim:CFS", "1893-01-01 CFS");   // Kongolo and the lake shore (date uncertain)
+later("COD/LUBA_E", "1885-07-01 LUBA claim:CFS", "1893-01-01 CFS");   // Kongolo and the lake shore (date uncertain)
+later("COD/LUNDA", "1885-07-01 LUNDA claim:CFS", "1900-01-01 CFS");   // the Lunda and Kazembe (date uncertain)
+later("COD/LUNDA_E", "1885-07-01 LUNDA claim:CFS", "1898-01-01 CFS");   // the Lunda and Kazembe (date uncertain)
+later("COD/KAZEMBE", "1885-07-01 KAZEMBE claim:CFS", "1899-01-01 CFS");   // the Lunda and Kazembe (date uncertain)
+
+
+// The French Congo and Gabon. The claim is the convention with the Association of 5 February 1885 (Brazza's treaties; the Makoko's of
+// 10 September 1880 was ratified on 30 November 1882, which is control of the Teke above).
+later("COG/KONGO_P", "1885-02-05 KONGO_P claim:FRCONGO", "1890-01-01 FRCONGO");   // date uncertain
+later("COG/TEKE_W", "1885-02-05 TEKE claim:FRCONGO", "1890-01-01 FRCONGO");   // date uncertain
+later("COG/MBOCHI", "1885-02-05 MBOCHI claim:FRCONGO", "1890-01-01 FRCONGO");   // the Alima and Mossaka posts (date uncertain)
+later("COG/KOTA", "1885-02-05 KOTA claim:FRCONGO", "1895-01-01 FRCONGO");   // date uncertain
+later("COG/AKA", "1885-02-05 AKA claim:FRCONGO", "1899-01-01 FRCONGO");   // the concessions of 1899 (date uncertain)
+later("GAB/MYENE", "1885-02-05 MYENE claim:FRGABON", "1890-01-01 FRGABON");   // the Ogooué (date uncertain)
+later("GAB/PUNU", "1885-02-05 PUNU claim:FRGABON", "1895-01-01 FRGABON");   // date uncertain
+later("GAB/NZEBI", "1885-02-05 NZEBI claim:FRGABON", "1895-01-01 FRGABON");   // date uncertain
+later("GAB/TEKE", "1885-02-05 TEKE claim:FRGABON", "1890-01-01 FRGABON");   // Franceville (date uncertain)
+later("GAB/FANG", "1885-02-05 FANG claim:FRGABON", "1905-01-01 FRGABON");   // the north (date uncertain)
+
+// Angola. The coast was long Portuguese. The claims are the treaty with France of 12 May 1886 (north and centre), the treaty with Germany
+// of 30 December 1886 (south), the Anglo-Portuguese treaty of 11 June 1891 and the Luso-Congolese one of 25 May 1891 (east).
+later("AGO/KAKONGO", "1883-09-29 ANGOLA");   // the treaty of Chinfuma, Landana
+later("AGO/NGOYO", "1885-02-01 ANGOLA");   // the treaty of Simulambuco, 1 February 1885
+later("AGO/YOMBE", "1885-02-01 ANGOLA");   // the same (Cabinda)
+later("AGO/SOYO", "1886-05-12 SOYO claim:ANGOLA", "1890-01-01 ANGOLA");   // date uncertain
+later("AGO/KONGO", "1886-05-12 KONGO claim:ANGOLA", "1914-01-01 ANGOLA");   // Kongo a vassal from 1888; the king's rule ended after the rising of 1913 to 1914 (date uncertain)
+later("AGO/DEMBOS", "1886-05-12 DEMBOS claim:ANGOLA", "1910-01-01 ANGOLA");   // the Dembos, 1907 to 1910
+later("AGO/KISAMA", "1886-05-12 KISAMA claim:ANGOLA", "1910-01-01 ANGOLA");   // date uncertain
+later("AGO/MATAMBA", "1886-05-12 MATAMBA claim:ANGOLA", "1890-01-01 ANGOLA");   // date uncertain
+later("AGO/KASANJE", "1886-05-12 KASANJE claim:ANGOLA", "1910-01-01 ANGOLA");   // the kingdom ended in 1910 (date uncertain)
+later("AGO/SONGO", "1886-05-12 MBUNDU claim:ANGOLA", "1898-01-01 ANGOLA");   // date uncertain
+later("AGO/LIBOLO", "1886-05-12 LIBOLO claim:ANGOLA", "1907-01-01 ANGOLA");   // date uncertain
+later("AGO/SELES", "1886-05-12 OVIMBUNDU claim:ANGOLA", "1903-01-01 ANGOLA");   // the Bailundo war, 1902 to 1903
+later("AGO/OVIMBUNDU", "1886-05-12 OVIMBUNDU claim:ANGOLA", "1903-01-01 ANGOLA");   // the Bailundo war, 1902 to 1903
+later("AGO/WAMBU", "1886-05-12 WAMBU claim:ANGOLA", "1903-01-01 ANGOLA");   // the Bailundo war, 1902 to 1903
+later("AGO/BAILUNDO", "1886-05-12 BAILUNDO claim:ANGOLA", "1903-01-01 ANGOLA");   // the Bailundo war, 1902 to 1903
+later("AGO/VIYE", "1886-05-12 VIYE claim:ANGOLA", "1890-01-01 ANGOLA");   // Bié, 1890
+later("AGO/NYANEKA", "1886-12-30 NYANEKA claim:ANGOLA", "1898-01-01 ANGOLA");   // date uncertain
+later("AGO/HERERO", "1886-12-30 HERERO claim:ANGOLA", "1910-01-01 ANGOLA");   // date uncertain
+later("AGO/OVAMBO", "1886-12-30 OVAMBO claim:ANGOLA", "1907-01-01 ANGOLA");   // the Cuamato, 1907
+later("AGO/KWANYAMA", "1886-12-30 KWANYAMA claim:ANGOLA", "1917-02-06 ANGOLA");   // Mandume killed, 6 February 1917
+later("AGO/KAVANGO", "1886-12-30 KAVANGO claim:ANGOLA", "1910-01-01 ANGOLA");   // date uncertain
+later("AGO/NGANGELA", "1891-06-11 NGANGELA claim:ANGOLA", "1900-01-01 ANGOLA");   // date uncertain
+later("AGO/MBUNDA", "1891-06-11 MBUNDA claim:ANGOLA", "1905-01-01 ANGOLA");   // after the arbitration of 1905 (date uncertain)
+later("AGO/LUVALE", "1891-06-11 LUVALE claim:ANGOLA", "1900-01-01 ANGOLA");   // date uncertain
+later("AGO/CHOKWE", "1891-05-25 CHOKWE claim:ANGOLA", "1900-01-01 ANGOLA");   // Moxico and the Lunda (date uncertain)
+later("AGO/LUNDA_W", "1891-05-25 LUNDA claim:ANGOLA", "1900-01-01 ANGOLA");   // date uncertain
+
+// Zambia. The Company's claim is its charter of 29 October 1889 (the Lochner concession with Lewanika, 27 June 1890, is a claim of the
+// same land); CShapes draws no colony there before 29 January 1900, so control before then is written as the Company's own.
+later("ZMB/KAZEMBE", "1889-10-29 KAZEMBE claim:BSAC", "1899-01-01 BSAC");   // Kazembe, 1899
+later("ZMB/BEMBA", "1889-10-29 BEMBA claim:BSAC", "1899-01-01 BSAC");   // the Bemba, 1896 to 1899
+later("ZMB/BEMBA_W", "1889-10-29 BEMBA claim:BSAC", "1899-01-01 BSAC");   // the Bemba, 1896 to 1899
+later("ZMB/BISA", "1889-10-29 BISA claim:BSAC", "1900-01-29 NER");   // date uncertain
+later("ZMB/TABWA", "1889-10-29 TABWA claim:BSAC", "1899-01-01 BSAC");   // date uncertain
+later("ZMB/LUNGU", "1889-10-29 LUNGU claim:BSAC", "1893-01-01 BSAC");   // Abercorn (date uncertain)
+later("ZMB/NAMWANGA", "1889-10-29 NAMWANGA claim:BSAC", "1899-01-01 BSAC");   // date uncertain
+later("ZMB/TUMBUKA", "1889-10-29 TUMBUKA claim:BSAC", "1899-01-01 BSAC");   // date uncertain
+later("ZMB/UNDI", "1889-10-29 UNDI claim:BSAC", "1899-01-01 BSAC");   // date uncertain
+later("ZMB/CHIPATA", "1889-10-29 MPEZENI claim:BSAC", "1898-01-01 BSAC");   // Mpezeni's Ngoni, January 1898
+later("ZMB/KUNDA", "1889-10-29 KUNDA claim:BSAC", "1899-01-01 BSAC");   // date uncertain
+later("ZMB/NSENGA", "1889-10-29 NSENGA claim:BSAC", "1899-01-01 BSAC");   // date uncertain
+later("ZMB/LALA", "1889-10-29 LALA claim:BSAC", "1900-01-29 NER");   // date uncertain
+later("ZMB/LAMBA", "1889-10-29 LAMBA claim:BSAC", "1900-01-29 NWR");   // date uncertain; the Company's posts came in 1897 to 1899
+later("ZMB/LENJE", "1889-10-29 LENJE claim:BSAC", "1900-01-29 NWR");   // date uncertain; the Company's posts came in 1897 to 1899
+later("ZMB/SOLI", "1889-10-29 SOLI claim:BSAC", "1900-01-29 NWR");   // date uncertain; the Company's posts came in 1897 to 1899
+later("ZMB/ILA", "1889-10-29 ILA claim:BSAC", "1900-01-29 NWR");   // date uncertain; the Company's posts came in 1897 to 1899
+later("ZMB/TONGA", "1889-10-29 TONGA_Z claim:BSAC", "1900-01-29 NWR");   // date uncertain; the Company's posts came in 1897 to 1899
+later("ZMB/NKOYA", "1889-10-29 NKOYA claim:BSAC", "1900-01-29 NWR");   // date uncertain; the Company's posts came in 1897 to 1899
+later("ZMB/LUNDA_S", "1889-10-29 LUNDA claim:BSAC", "1900-01-29 NWR");   // date uncertain; the Company's posts came in 1897 to 1899
+later("ZMB/LUVALE", "1889-10-29 LUVALE claim:BSAC", "1900-01-29 NWR");   // date uncertain; the Company's posts came in 1897 to 1899
+later("ZMB/KAONDE", "1889-10-29 KAONDE claim:BSAC", "1900-01-29 NWR");   // date uncertain; the Company's posts came in 1897 to 1899
+later("ZMB/BULOZI", "1889-10-29 LOZI claim:BSAC", "1900-01-29 NWR");   // the Company's resident, 1897; the order of 1899 to 1900
+later("ZMB/SESHEKE", "1889-10-29 LOZI claim:BSAC", "1900-01-29 NWR");   // the Company's resident, 1897; the order of 1899 to 1900
+
+// Malawi. The Shire Highlands protectorate of 21 September 1889; the British Central Africa Protectorate of 14 May 1891 for the rest.
+later("MWI/SHIRE", "1889-09-21 YAO claim:NYASA", "1891-06-10 NYASA");   // the Yao wars, 1891 to 1895: Zomba held from 1891
+later("MWI/LUNDU", "1889-09-21 MAKOLOLO claim:NYASA", "1891-06-10 NYASA");   // the lower Shire (date uncertain)
+later("MWI/MANGOCHI", "1889-09-21 YAO claim:NYASA", "1893-01-01 NYASA");   // Fort Johnston and the Yao chiefs (date uncertain)
+later("MWI/NTCHEU", "1889-09-21 MASEKO claim:NYASA", "1896-01-01 NYASA");   // Gomani's Ngoni, 1896
+later("MWI/MANKHAMBA", "1889-09-21 CHEWA claim:NYASA", "1896-01-01 NYASA");   // date uncertain
+later("MWI/NKHOTAKOTA", "1891-05-14 JUMBE claim:NYASA", "1895-01-01 NYASA");   // the Jumbe (date uncertain)
+later("MWI/KASUNGU", "1891-05-14 CHEWA claim:NYASA", "1898-01-01 NYASA");   // date uncertain
+later("MWI/NGONDE", "1891-05-14 NGONDE claim:NYASA", "1895-12-03 NYASA");   // Mlozi hanged, 3 December 1895
+later("MWI/RUMPHI", "1891-05-14 TUMBUKA claim:NYASA", "1895-12-03 NYASA");   // Mlozi hanged, 3 December 1895
+later("MWI/MZIMBA", "1891-05-14 MBELWA claim:NYASA", "1904-01-01 NYASA");   // Mbelwa's Ngoni (date uncertain)
+later("MWI/TONGA", "1891-05-14 TONGA_M claim:NYASA", "1896-01-01 NYASA");   // date uncertain
+
 const DAY_MS = 86400000, DAY_1886 = Date.UTC(1886, 0, 1) / DAY_MS;
 const toDay = (iso) => Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10)) / DAY_MS;
 const isoOf = (d) => new Date(d * DAY_MS).toISOString().slice(0, 10);
@@ -534,13 +798,13 @@ const attrAt = (key, d) => { const out = {}; for (const [from, a] of O[key]) { i
 
 export function ecRows() {
   return LAND.map(([zones, t]) => {
-    // Entries are read by tools/africa-partition.mjs, which keeps a claim (sample of 17 December 2026).
+    // Entries are read by tools/africa-partition.mjs, which keeps a claim.
     const per = t.split(";").map((e) => e.trim()).filter(Boolean).map(entryOf);
     per.forEach((p, i) => {
       if (!O[p.k]) throw new Error("east-central: no owner " + p.k + " for " + zones[0]);
       if (toDay(O[p.k][0][0]) > p.a) throw new Error("east-central: " + p.k + " has no name on " + isoOf(p.a) + " for " + zones[0]);
       if (i && p.a <= per[i - 1].a) throw new Error("east-central: the dates for " + zones[0] + " are out of order at " + isoOf(p.a));
-      // A row of the partition runs on past 1885 (sample of 17 December 2026).
+      // A row of the partition runs on past 1885.
       p.b = i + 1 < per.length ? per[i + 1].a - 1 : isPartitioned(per) ? toDay(PARTITION_TO) : toDay(END);
     });
     if (per[0].a !== toDay(START)) throw new Error("east-central: " + zones[0] + " does not start on " + START);

@@ -15,6 +15,8 @@
 // (the regimes of build-eras.mjs's REGIMES). Peoples with no state of their own, as far as the sources know, are peoples (hatched),
 // as Noah decided for Africa on 23 November 2026. The zones follow today's units, so every line here is dotted (b 1).
 
+import { entryOf, isPartitioned, PARTITION_TO } from "./africa-partition.mjs";
+
 export const GU_FROM = 1445, GU_TO = 1885, GU_OFF_KM2 = 10000, GU_KEEP_KM2 = 5000, GU_KEEP_THICK_KM = 15;
 const START = "1445-01-01", END = "1885-12-31";
 const BY_DAY_FROM = "1648-01-01";
@@ -231,7 +233,20 @@ own("SENEGAL", [...under("france", D.SAINT_LOUIS, D.SL_BRITISH1, colony("French 
   ...under("france", D.SL_FRENCH2, D.SL_BRITISH2, colony("French Senegal", "French conquest of Senegal")),
   ...under("britain", D.SL_BRITISH2, D.SL_FRENCH3, colony("British Senegal", "British capture of Senegal")),
   ...under("france", D.SL_FRENCH3, "1886-01-01", colony("French Senegal", "French conquest of Senegal"))]);
-own("FRSUDAN", [[D.BAFOULABE, { ...colony("French Sudan", "French Sudan"), ruler: "French Third Republic" }]]);
+// French Sudan: from 1886 the table draws the land France held on the Niger and the upper Senegal (and the Guinea of Samori's wars) as
+// "Soudan français" until the Federation of 16 June 1895, because CShapes draws no colony there before that day (its French West Africa
+// begins on 16 June 1895, its French Sudan on 1 January 1905): a name CShapes does not draw is laid by the partition's builder as a span
+// of its own, a name it does draw would leave the land blank. The partition of Africa, 17 December 2026.
+own("FRSUDAN", [[D.BAFOULABE, { ...colony("French Sudan", "French Sudan"), ruler: "French Third Republic" }], ["1886-01-01", { name: "Soudan français", wiki: "French Sudan" }]]);
+// The colonies the partition hands zones to, and the claimants of 1886 to 1920, as the rows of 1886 name them (CShapes' French West
+// Africa from 16 June 1895, French Sudan from 1 January 1905, Guinea from 1 January 1894, Côte d'Ivoire from 10 January 1889). The
+// claimants are named from 1880 so that a claim may precede the colony's own first day; the builder warns of that, and the page
+// colours the hatching by the polity.
+const FR = "French Third Republic";
+own("SUDAN", [["1880-01-01", { ...colony("French Sudan", "French Sudan"), ruler: FR }]]);
+own("FWA", [["1880-01-01", { ...colony("French West Africa", "French West Africa"), ruler: FR }]]);
+own("GUINEA", [["1880-01-01", { ...colony("Guinea", "French Guinea"), ruler: FR }]]);
+own("CIV", [["1880-01-01", { ...colony("Côte d'Ivoire", "Côte d'Ivoire"), ruler: FR }]]);
 own("GAMBIA", [[D.GAMBIA, { ...colony("Gambia", "Gambia Colony and Protectorate"), ruler: "United Kingdom" }]]);
 own("SIERRALEONE", under("britain", D.SIERRA_LEONE, "1886-01-01", colony("Sierra Leone", "Sierra Leone Colony and Protectorate")));
 own("LIBERIA", [[D.LIBERIA, state("Colony of Liberia", "Colony of Liberia")], [D.LIBERIA_FREE, { name: "Liberia", wiki: "Liberia" }]]);
@@ -274,133 +289,559 @@ const SEN = Z("SEN"), GMB = Z("GMB"), GNB = Z("GNB"), GIN = Z("GIN"), SLE = Z("S
 add(SEN("STLOUIS"), tl("1445 WAALO", D.SAINT_LOUIS + " SENEGAL"));
 add(SEN("WAALO"), tl("1445 WAALO", D.WAALO_FRANCE + " SENEGAL"));
 add(SEN("PODOR"), tl("1445 FULA", D.DENIANKE + " GREATFULO", D.TORODBE + " FUTATORO", D.PODOR + " SENEGAL"));
-add([SEN("FUTA_E"), MRT("GORGOL")], tl("1445 FULA", D.DENIANKE + " GREATFULO", D.TORODBE + " FUTATORO"));
-add(SEN("FERLO"), tl("1445 FULA"));
-add(MRT("TRARZA"), tl("1445 HASSAN", "1640 TRARZA"));
-add(MRT("BRAKNA"), tl("1445 HASSAN", "1674 BRAKNA"));
-add(SEN("JOLOF"), tl("1445 JOLOF"));
-add(SEN("CAYOR"), tl("1445 CAYOR"));
+add(SEN("FUTA_E"), tl("1445 FULA", D.DENIANKE + " GREATFULO", D.TORODBE + " FUTATORO",
+  // Futa Toro annexed, 1891 (year only)
+  "1891-01-01 SENEGAL"));
+add(MRT("GORGOL"), tl("1445 FULA", D.DENIANKE + " GREATFULO", D.TORODBE + " FUTATORO",
+  // Futa Toro made a French protectorate, 1891: the right bank is claimed
+  "1891-01-01 FUTATORO claim:SENEGAL",
+  // French West Africa formed, 16 June 1895 (CShapes' French West Africa from that day)
+  "1895-06-16 FWA"));
+add(SEN("FERLO"), tl("1445 FULA",
+  // Jolof taken after Alboury Ndiaye's flight, 1890 (year only; Ferlo's date uncertain)
+  "1890-01-01 SENEGAL"));
+add(MRT("TRARZA"), tl("1445 HASSAN", "1640 TRARZA",
+  // Coppolani's Trarza, 1902 (year only)
+  "1902-01-01 FWA"));
+add(MRT("BRAKNA"), tl("1445 HASSAN", "1674 BRAKNA",
+  // Coppolani's Brakna, 1903 (year only)
+  "1903-01-01 FWA"));
+add(SEN("JOLOF"), tl("1445 JOLOF",
+  // Jolof taken after Alboury Ndiaye's flight, 1890 (year only; Ferlo's date uncertain)
+  "1890-01-01 SENEGAL"));
+add(SEN("CAYOR"), tl("1445 CAYOR",
+  // Cayor made a protectorate, 1883 (year only)
+  "1883-01-01 CAYOR claim:SENEGAL",
+  // Lat Dior killed at Dékhélé, 27 October 1886; Cayor annexed
+  "1886-10-27 SENEGAL"));
 add(SEN("DAKAR"), tl("1445 CAYOR", D.LEBOU + " LEBOU", D.DAKAR + " SENEGAL"));
-add(SEN("BAOL"), tl("1445 BAOL"));
-add(SEN("SINE"), tl("1445 SINE"));
-add([SEN("SALOUM"), GMB("SALOUM")], tl("1445 SINE", D.SALOUM + " SALOUM"));
-add([SEN("RIP"), GMB("BADIBU")], tl("1445 BADIBU"));
+add(SEN("BAOL"), tl("1445 BAOL",
+  // Baol annexed, about 1890 (date uncertain)
+  "1890-01-01 SENEGAL"));
+add(SEN("SINE"), tl("1445 SINE",
+  // Sine and Saloum brought under French administration, 1887 (year only)
+  "1887-01-01 SENEGAL"));
+add(SEN("SALOUM"), tl("1445 SINE", D.SALOUM + " SALOUM",
+  // Sine and Saloum brought under French administration, 1887 (year only)
+  "1887-01-01 SENEGAL"));
+add(GMB("SALOUM"), tl("1445 SINE", D.SALOUM + " SALOUM",
+  // Anglo-French convention of 10 August 1889 fixes the Gambia's boundaries; the protectorate of 1894 is proclaimed over it
+  "1889-08-10 SALOUM claim:GAMBIA",
+  // Gambia Protectorate in force, 1894 (year only)
+  "1894-01-01 GAMBIA"));
+add(SEN("RIP"), tl("1445 BADIBU",
+  // Rip with Saloum, 1887 (date uncertain)
+  "1887-01-01 SENEGAL"));
+add(GMB("BADIBU"), tl("1445 BADIBU",
+  // Anglo-French convention of 10 August 1889 fixes the Gambia's boundaries; the protectorate of 1894 is proclaimed over it
+  "1889-08-10 BADIBU claim:GAMBIA",
+  // Gambia Protectorate in force, 1894 (year only)
+  "1894-01-01 GAMBIA"));
 add([SEN("BAKEL"), MRT("GUIDIMAKA")], tl("1445 GAJAAGA", D.GAJAAGA_FRANCE + " SENEGAL"));
-add(SEN("BUNDU"), tl("1445 GAJAAGA", D.BUNDU + " BUNDU"));
-add([SEN("WULI"), GMB("WULI")], tl("1445 WULI"));
-add([SEN("NIANI"), GMB("NIANI")], tl("1445 NIANI"));
+add(SEN("BUNDU"), tl("1445 GAJAAGA", D.BUNDU + " BUNDU",
+  // Bundu's protectorate ended in French administration, about 1890 (date uncertain)
+  "1890-01-01 SENEGAL"));
+add(SEN("WULI"), tl("1445 WULI",
+  // the upper Gambia's Senegalese bank under French posts, about 1890 (date uncertain)
+  "1890-01-01 SENEGAL"));
+add(GMB("WULI"), tl("1445 WULI",
+  // Anglo-French convention of 10 August 1889 fixes the Gambia's boundaries; the protectorate of 1894 is proclaimed over it
+  "1889-08-10 WULI claim:GAMBIA",
+  // Gambia Protectorate in force, 1894 (year only)
+  "1894-01-01 GAMBIA"));
+add(SEN("NIANI"), tl("1445 NIANI",
+  // the upper Gambia's Senegalese bank under French posts, about 1890 (date uncertain)
+  "1890-01-01 SENEGAL"));
+add(GMB("NIANI"), tl("1445 NIANI",
+  // Anglo-French convention of 10 August 1889 fixes the Gambia's boundaries; the protectorate of 1894 is proclaimed over it
+  "1889-08-10 NIANI claim:GAMBIA",
+  // Gambia Protectorate in force, 1894 (year only)
+  "1894-01-01 GAMBIA"));
 add(GMB("JANJANBUREH"), tl("1445 NIANI", D.MACCARTHY + " GAMBIA"));
-add(GMB("NIUMI"), tl("1445 NIUMI"));
-add(GMB("KOMBO"), tl("1445 KOMBO"));
+add(GMB("NIUMI"), tl("1445 NIUMI",
+  // Anglo-French convention of 10 August 1889 fixes the Gambia's boundaries; the protectorate of 1894 is proclaimed over it
+  "1889-08-10 NIUMI claim:GAMBIA",
+  // Gambia Protectorate in force, 1894 (year only)
+  "1894-01-01 GAMBIA"));
+add(GMB("KOMBO"), tl("1445 KOMBO",
+  // Anglo-French convention of 10 August 1889 fixes the Gambia's boundaries; the protectorate of 1894 is proclaimed over it
+  "1889-08-10 KOMBO claim:GAMBIA",
+  // Gambia Protectorate in force, 1894 (year only)
+  "1894-01-01 GAMBIA"));
 add(GMB("BANJUL"), tl("1445 KOMBO", D.GAMBIA + " GAMBIA"));
 add(GMB("KSTMARY"), tl("1445 KOMBO", D.KOMBO_STMARY + " GAMBIA"));
-add(GMB("KIANG"), tl("1445 MALI", D.KAABU_FREE + " MANDINKA"));
-add([GMB("FONI"), SEN("CASAMANCE"), GNB("FELUPE")], tl("1445 JOLA"));
-add(SEN("ZIGUINCHOR"), tl("1445 JOLA", D.ZIGUINCHOR + " PORTGUINEA"));
-add([SEN("FIRDU"), GMB("KANTORA"), GNB("KAABU")], tl("1445 KAABU", D.KANSALA + " FULADU"));
-add([SEN("PAKAO"), GNB("OIO_K")], tl("1445 KAABU", D.KANSALA + " MANDINKA"));
-add([SEN("BASSARI"), GIN("KOUNDARA")], tl("1445 BASSARI"));
-add(SEN("SARAYA"), tl("1445 MALI", D.MALI_END + " MANDINKA"));
+add(GMB("KIANG"), tl("1445 MALI", D.KAABU_FREE + " MANDINKA",
+  // Anglo-French convention of 10 August 1889 fixes the Gambia's boundaries; the protectorate of 1894 is proclaimed over it
+  "1889-08-10 MANDINKA claim:GAMBIA",
+  // Gambia Protectorate in force, 1894 (year only)
+  "1894-01-01 GAMBIA"));
+add(GMB("FONI"), tl("1445 JOLA",
+  // Anglo-French convention of 10 August 1889 fixes the Gambia's boundaries; the protectorate of 1894 is proclaimed over it
+  "1889-08-10 JOLA claim:GAMBIA",
+  // Fodé Kaba killed, 1901 (year only)
+  "1901-01-01 GAMBIA"));
+add(SEN("CASAMANCE"), tl("1445 JOLA",
+  // Anglo-French convention of 10 August 1889 fixes the Casamance's boundaries
+  "1889-08-10 JOLA claim:SENEGAL",
+  // the Jola country brought under administration by stages, about 1900 (date uncertain)
+  "1900-01-01 SENEGAL"));
+add(GNB("FELUPE"), tl("1445 JOLA",
+  // Franco-Portuguese convention of 12 May 1886 recognises Portugal's sphere
+  "1886-05-12 JOLA claim:PORTGUINEA",
+  // mainland pacified by 1915 (date uncertain)
+  "1915-01-01 PORTGUINEA"));
+add(SEN("ZIGUINCHOR"), tl("1445 JOLA", D.ZIGUINCHOR + " PORTGUINEA",
+  // Franco-Portuguese convention of 12 May 1886: Ziguinchor to France
+  "1886-05-12 SENEGAL"));
+add(SEN("FIRDU"), tl("1445 KAABU", D.KANSALA + " FULADU",
+  // Anglo-French convention of 10 August 1889 gives the Fuladu's northern bank to France
+  "1889-08-10 FULADU claim:SENEGAL",
+  // Musa Molloh deposed, 1903 (year only)
+  "1903-01-01 SENEGAL"));
+add(GMB("KANTORA"), tl("1445 KAABU", D.KANSALA + " FULADU",
+  // Anglo-French convention of 10 August 1889 fixes the Gambia's boundaries; the protectorate of 1894 is proclaimed over it
+  "1889-08-10 FULADU claim:GAMBIA",
+  // Musa Molloh deposed, 1903 (year only)
+  "1903-01-01 GAMBIA"));
+add(GNB("KAABU"), tl("1445 KAABU", D.KANSALA + " FULADU",
+  // Franco-Portuguese convention of 12 May 1886 recognises Portugal's sphere
+  "1886-05-12 FULADU claim:PORTGUINEA",
+  // Fuladu and Gabú brought under Portuguese posts, about 1908 (date uncertain)
+  "1908-01-01 PORTGUINEA"));
+add(SEN("PAKAO"), tl("1445 KAABU", D.KANSALA + " MANDINKA",
+  // Pakao, about 1890 (date uncertain)
+  "1890-01-01 SENEGAL"));
+add(GNB("OIO_K"), tl("1445 KAABU", D.KANSALA + " MANDINKA",
+  // Franco-Portuguese convention of 12 May 1886 recognises Portugal's sphere
+  "1886-05-12 MANDINKA claim:PORTGUINEA",
+  // mainland pacified by 1915 (date uncertain)
+  "1915-01-01 PORTGUINEA"));
+add(SEN("BASSARI"), tl("1445 BASSARI",
+  // Kédougou and the Bassari, about 1900 (date uncertain)
+  "1900-01-01 SENEGAL"));
+add(GIN("KOUNDARA"), tl("1445 BASSARI",
+  // Treaty with the Almamy of the Futa Jallon, 1881 (day not known)
+  "1881-01-01 FUTAJALLON claim:GUINEA",
+  // Porédaka and Timbo taken, November 1896 (day not known)
+  "1896-11-01 GUINEA"));
+add(SEN("SARAYA"), tl("1445 MALI", D.MALI_END + " MANDINKA",
+  // Bundu's protectorate ended in French administration, about 1890 (date uncertain)
+  "1890-01-01 SENEGAL"));
 
 // The Guinea coast, the Futa Jallon, and the forest.
-add(GNB("BALANTA"), tl("1445 BALANTA"));
+add(GNB("BALANTA"), tl("1445 BALANTA",
+  // Franco-Portuguese convention of 12 May 1886 recognises Portugal's sphere
+  "1886-05-12 BALANTA claim:PORTGUINEA",
+  // mainland pacified by 1915 (Teixeira Pinto's campaigns; date uncertain)
+  "1915-01-01 PORTGUINEA"));
 add(GNB("CACHEU"), tl("1445 MANJACK", D.CACHEU + " PORTGUINEA"));
-add(GNB("MANJACK"), tl("1445 MANJACK"));
+add(GNB("MANJACK"), tl("1445 MANJACK",
+  // Franco-Portuguese convention of 12 May 1886 recognises Portugal's sphere
+  "1886-05-12 MANJACK claim:PORTGUINEA",
+  // mainland pacified by 1915 (date uncertain)
+  "1915-01-01 PORTGUINEA"));
 add(GNB("BISSAU"), tl("1445 PAPEL", D.BISSAU + " PORTGUINEA"));
-add(GNB("PAPEL"), tl("1445 PAPEL"));
-add(GNB("BIJAGO"), tl("1445 BIJAGO"));
-add(GNB("BIAFADA"), tl("1445 BIAFADA"));
-add([GNB("NALU"), GIN("NALU")], tl("1445 NALU"));
-add(GIN("BAGA"), tl("1445 BAGA"));
-add(GIN("SUSU"), tl("1445 SUSU"));
-add(GIN("FUTA"), tl("1445 JALONKE", D.FUTA_JALLON + " FUTAJALLON"));
-add(GIN("DINGUIRAYE"), tl("1445 JALONKE", D.DINGUIRAYE + " TOUCOULEUR"));
-add(GIN("JALONKE"), tl("1445 JALONKE"));
-add(GIN("MANDING"), tl("1445 MALI", D.MALI_END + " MANDINKA"));
-add(GIN("KANKAN"), tl("1445 MALI", D.MALI_END + " MANDINKA", D.KANKAN + " WASSOULOU"));
-add(GIN("KEROUANE"), tl("1445 MANDINKA", D.SAMORI + " WASSOULOU"));
-add(GIN("BEYLA"), tl("1445 MANDINKA", D.KANKAN + " WASSOULOU"));
-add(GIN("KISSI"), tl("1445 KISSI"));
-add([GIN("TOMA"), LBR("LOMA")], tl("1445 LOMA"));
-add([GIN("KPELLE"), LBR("KPELLE")], tl("1445 KPELLE"));
+add(GNB("PAPEL"), tl("1445 PAPEL",
+  // Franco-Portuguese convention of 12 May 1886 recognises Portugal's sphere
+  "1886-05-12 PAPEL claim:PORTGUINEA",
+  // Papel pacified by 1915 (date uncertain)
+  "1915-01-01 PORTGUINEA"));
+add(GNB("BIJAGO"), tl("1445 BIJAGO",
+  // Franco-Portuguese convention of 12 May 1886 recognises Portugal's sphere
+  "1886-05-12 BIJAGO claim:PORTGUINEA",
+  // not under control by 1920 (the Bijagós were not subdued until the 1930s): the table's last day is 31 December 1920, and the
+  // colony's own shape (CShapes) takes the zone from 1 January 1921
+  "1920-12-31 PORTGUINEA"));
+add(GNB("BIAFADA"), tl("1445 BIAFADA",
+  // Franco-Portuguese convention of 12 May 1886 recognises Portugal's sphere
+  "1886-05-12 BIAFADA claim:PORTGUINEA",
+  // mainland pacified by 1915 (date uncertain)
+  "1915-01-01 PORTGUINEA"));
+add(GNB("NALU"), tl("1445 NALU",
+  // Franco-Portuguese convention of 12 May 1886 recognises Portugal's sphere
+  "1886-05-12 NALU claim:PORTGUINEA",
+  // mainland pacified by 1915 (date uncertain)
+  "1915-01-01 PORTGUINEA"));
+add(GIN("NALU"), tl("1445 NALU",
+  // French Guinea's coast in the colony, 1 January 1894 (date uncertain; the Rivières du Sud posts are older)
+  "1894-01-01 GUINEA"));
+add(GIN("BAGA"), tl("1445 BAGA",
+  // French Guinea's coast in the colony, 1 January 1894 (date uncertain; the Rivières du Sud posts are older)
+  "1894-01-01 GUINEA"));
+add(GIN("SUSU"), tl("1445 SUSU",
+  // French Guinea's coast in the colony, 1 January 1894 (date uncertain; the Rivières du Sud posts are older)
+  "1894-01-01 GUINEA"));
+add(GIN("FUTA"), tl("1445 JALONKE", D.FUTA_JALLON + " FUTAJALLON",
+  // Treaty with the Almamy of the Futa Jallon, 1881 (day not known)
+  "1881-01-01 FUTAJALLON claim:GUINEA",
+  // Porédaka and Timbo taken, November 1896 (day not known)
+  "1896-11-01 GUINEA"));
+add(GIN("DINGUIRAYE"), tl("1445 JALONKE", D.DINGUIRAYE + " TOUCOULEUR",
+  // Dinguiraye taken by Archinard, 1891 (year only)
+  "1891-01-01 FRSUDAN",
+  // French Guinea set apart, 1 January 1894 (CShapes' Guinea)
+  "1894-01-01 GUINEA"));
+add(GIN("JALONKE"), tl("1445 JALONKE",
+  // the Jalonke country with the Futa Jallon, November 1896 (date uncertain)
+  "1896-11-01 GUINEA"));
+add(GIN("MANDING"), tl("1445 MALI", D.MALI_END + " MANDINKA",
+  // Siguiri and Kouroussa posts, about 1890 (date uncertain)
+  "1890-01-01 FRSUDAN",
+  // French Guinea set apart, 1 January 1894
+  "1894-01-01 GUINEA"));
+add(GIN("KANKAN"), tl("1445 MALI", D.MALI_END + " MANDINKA", D.KANKAN + " WASSOULOU",
+  // Treaty of Bissandougou with Samori, 1887 (year only), a French protectorate on his land
+  "1887-01-01 WASSOULOU claim:GUINEA",
+  // Kankan and Bissandougou taken by Archinard, 1891 (year only)
+  "1891-01-01 FRSUDAN",
+  // French Guinea set apart, 1 January 1894
+  "1894-01-01 GUINEA"));
+add(GIN("KEROUANE"), tl("1445 MANDINKA", D.SAMORI + " WASSOULOU",
+  // Treaty of Bissandougou with Samori, 1887 (year only), a French protectorate on his land
+  "1887-01-01 WASSOULOU claim:GUINEA",
+  // Kérouané taken, about 1892 (date uncertain)
+  "1892-01-01 FRSUDAN",
+  // French Guinea set apart, 1 January 1894
+  "1894-01-01 GUINEA"));
+add(GIN("BEYLA"), tl("1445 MANDINKA", D.KANKAN + " WASSOULOU",
+  // Treaty of Bissandougou with Samori, 1887 (year only), a French protectorate on his land
+  "1887-01-01 WASSOULOU claim:GUINEA",
+  // Beyla taken, about 1893 (date uncertain)
+  "1893-01-01 FRSUDAN",
+  // French Guinea set apart, 1 January 1894
+  "1894-01-01 GUINEA"));
+add(GIN("KISSI"), tl("1445 KISSI",
+  // Kissidougou's post, about 1900 (date uncertain)
+  "1900-01-01 GUINEA"));
+add(GIN("TOMA"), tl("1445 LOMA",
+  // the forest region held by 1911 (date uncertain)
+  "1911-01-01 GUINEA"));
+add(LBR("LOMA"), tl("1445 LOMA"));
+add(GIN("KPELLE"), tl("1445 KPELLE",
+  // the forest region held by 1911 (date uncertain)
+  "1911-01-01 GUINEA"));
+add(LBR("KPELLE"), tl("1445 KPELLE"));
 add(SLE("FREETOWN"), tl("1445 TEMNE", D.SIERRA_LEONE + " SIERRALEONE"));
 add(SLE("SHERBRO"), tl("1445 SHERBRO", D.SHERBRO + " SIERRALEONE"));
-add(SLE("TEMNE"), tl("1445 TEMNE"));
-add(SLE("KURANKO"), tl("1445 KURANKO"));
-add(SLE("KONO"), tl("1445 KONO"));
-add(SLE("MENDE"), tl("1445 MENDE"));
+add(SLE("TEMNE"), tl("1445 TEMNE",
+  // Anglo-French convention of 10 August 1889 fixes the boundary; the protectorate of 31 August 1896 is proclaimed over it
+  "1889-08-10 TEMNE claim:SIERRALEONE",
+  // the Hut Tax War put down, 1898; the protectorate administered from 1899 (year only)
+  "1899-01-01 SIERRALEONE"));
+add(SLE("KURANKO"), tl("1445 KURANKO",
+  // Anglo-French convention of 10 August 1889 fixes the boundary; the protectorate of 31 August 1896 is proclaimed over it
+  "1889-08-10 KURANKO claim:SIERRALEONE",
+  // the Hut Tax War put down, 1898; the protectorate administered from 1899 (year only)
+  "1899-01-01 SIERRALEONE"));
+add(SLE("KONO"), tl("1445 KONO",
+  // Anglo-French convention of 10 August 1889 fixes the boundary; the protectorate of 31 August 1896 is proclaimed over it
+  "1889-08-10 KONO claim:SIERRALEONE",
+  // the Hut Tax War put down, 1898; the protectorate administered from 1899 (year only)
+  "1899-01-01 SIERRALEONE"));
+add(SLE("MENDE"), tl("1445 MENDE",
+  // Anglo-French convention of 10 August 1889 fixes the boundary; the protectorate of 31 August 1896 is proclaimed over it
+  "1889-08-10 MENDE claim:SIERRALEONE",
+  // the Hut Tax War put down, 1898; the protectorate administered from 1899 (year only)
+  "1899-01-01 SIERRALEONE"));
 add(LBR("MONROVIA"), tl("1445 DEI", D.LIBERIA + " LIBERIA"));
 add(LBR("BASSA"), tl("1445 BASSA", D.BASSA + " LIBERIA"));
 add(LBR("RIVERCESS"), tl("1445 BASSA"));
 add(LBR("SINOE"), tl("1445 KRU", D.SINOE + " LIBERIA"));
 add(LBR("MARYLAND"), tl("1445 GREBO", D.MARYLAND + " MARYLAND", D.MARYLAND_LIBERIA + " LIBERIA"));
-add([LBR("KRU"), CIV("KRU")], tl("1445 KRU"));
+add(LBR("KRU"), tl("1445 KRU"));
+add(CIV("KRU"), tl("1445 KRU",
+  // decree of 10 January 1889 sets up the French Côte d'Ivoire
+  "1889-01-10 KRU claim:CIV",
+  // the Kru coast, about 1910 (date uncertain)
+  "1910-01-01 CIV"));
 add(LBR("CAPEMOUNT"), tl("1445 VAI", D.CAPE_MOUNT + " LIBERIA"));
 add(LBR("GOLA"), tl("1445 GOLA"));
-add([LBR("DAN"), CIV("DAN")], tl("1445 DAN"));
+add(LBR("DAN"), tl("1445 DAN"));
+add(CIV("DAN"), tl("1445 DAN",
+  // decree of 10 January 1889 sets up the French Côte d'Ivoire
+  "1889-01-10 DAN claim:CIV",
+  // the west subdued, about 1915 (date uncertain)
+  "1915-01-01 CIV"));
 add(LBR("KRAHN"), tl("1445 KRAHN"));
 
 // The upper Senegal and the Niger.
-add(MLI("KANGABA"), tl("1445 MALI", D.KANGABA + " MANDINKA"));
-add(MLI("BAMAKO"), tl("1445 MALI", D.MALI_END + " BAMBARA", D.BAMANA_WIDE + " BAMANA", D.SEGOU + " BAMBARA", D.BAMAKO + " FRSUDAN"));
-add(MLI("KOULIKORO"), tl("1445 MALI", D.MALI_END + " BAMBARA", D.BAMANA_WIDE + " BAMANA", D.SEGOU + " TOUCOULEUR"));
-add(MLI("KOLOKANI"), tl("1445 MALI", D.MALI_END + " BAMBARA"));
-add(MLI("NIORO"), tl("1445 DIARA", D.KAARTA + " KAARTA", D.NIORO + " TOUCOULEUR"));
-add(MLI("KHASSO"), tl("1445 MALI", D.MALI_END + " MANDINKA", D.KHASSO + " KHASSO"));
-add(MLI("BAFOULABE"), tl("1445 MALI", D.MALI_END + " MANDINKA", D.BAFOULABE + " FRSUDAN"));
-add(MLI("KITA"), tl("1445 MALI", D.MALI_END + " MANDINKA", D.KITA + " FRSUDAN"));
-add(MLI("KENIEBA"), tl("1445 MALI", D.MALI_END + " MANDINKA"));
-add(MLI("WASSOULOU"), tl("1445 MALI", D.MALI_END + " FULA", D.WASSOULOU + " WASSOULOU"));
-add(MLI("SEGOU"), tl("1445 BAMBARA", D.BAMANA + " BAMANA", D.SEGOU + " TOUCOULEUR"));
-add([MLI("SAN"), BFA("BWA")], tl("1445 BWA"));
-add(MLI("MINIANKA"), tl("1445 MINIANKA"));
-add([MLI("SIKASSO"), BFA("KENEDOUGOU")], tl("1445 SENUFO", D.KENEDOUGOU + " KENEDOUGOU"));
-add(MLI("DJENNE"), tl("1445 DJENNE", D.DJENNE_SONGHAI + " SONGHAI", D.TONDIBI + " PASHALIK", D.DJENNE_BAMANA + " BAMANA", D.MASSINA + " MASSINA", D.HAMDULLAHI + " TOUCOULEUR"));
-add(MLI("MASSINA"), tl("1445 MASSINA_S", D.MASSINA + " MASSINA", D.HAMDULLAHI + " TOUCOULEUR"));
-add(MLI("BANDIAGARA"), tl("1445 DOGON", D.BANDIAGARA + " TOUCOULEUR"));
-add(MLI("DOGON"), tl("1445 DOGON"));
-add(MLI("TIMBUKTU"), tl("1445 TUAREG", D.TIMBUKTU_SONGHAI + " SONGHAI", D.TIMBUKTU_ARMA + " PASHALIK", D.TIMBUKTU_MASSINA + " MASSINA", D.HAMDULLAHI + " TUAREG"));
-add(MLI("GAO"), tl("1445 SONGHAI", D.TONDIBI + " PASHALIK", D.GAO_TUAREG + " TUAREG"));
-add([MLI("TUAREG"), BFA("OUDALAN")], tl("1445 TUAREG"));
+add(MLI("KANGABA"), tl("1445 MALI", D.KANGABA + " MANDINKA",
+  // Kangaba brought under French protection, about 1887 (date uncertain)
+  "1887-01-01 FRSUDAN",
+  // French West Africa formed, 16 June 1895 (CShapes' French West Africa from that day)
+  "1895-06-16 FWA"));
+add(MLI("BAMAKO"), tl("1445 MALI", D.MALI_END + " BAMBARA", D.BAMANA_WIDE + " BAMANA", D.SEGOU + " BAMBARA", D.BAMAKO + " FRSUDAN",
+  // French West Africa formed, 16 June 1895 (CShapes' French West Africa from that day)
+  "1895-06-16 FWA"));
+add(MLI("KOULIKORO"), tl("1445 MALI", D.MALI_END + " BAMBARA", D.BAMANA_WIDE + " BAMANA", D.SEGOU + " TOUCOULEUR",
+  // Nyamina treaty with Ahmadu, 12 March 1887, put the Toucouleur empire under France's protection
+  "1887-03-12 TOUCOULEUR claim:SUDAN",
+  // Ségou taken by Archinard, 6 April 1890
+  "1890-04-06 FRSUDAN",
+  // French West Africa formed, 16 June 1895 (CShapes' French West Africa from that day)
+  "1895-06-16 FWA"));
+add(MLI("KOLOKANI"), tl("1445 MALI", D.MALI_END + " BAMBARA",
+  // Beledougou with Ségou's fall, about 1890 (date uncertain)
+  "1890-04-06 FRSUDAN",
+  // French West Africa formed, 16 June 1895 (CShapes' French West Africa from that day)
+  "1895-06-16 FWA"));
+add(MLI("NIORO"), tl("1445 DIARA", D.KAARTA + " KAARTA", D.NIORO + " TOUCOULEUR",
+  // Nyamina treaty with Ahmadu, 12 March 1887, put the Toucouleur empire under France's protection
+  "1887-03-12 TOUCOULEUR claim:SUDAN",
+  // Nioro taken, 1 January 1891
+  "1891-01-01 FRSUDAN",
+  // French West Africa formed, 16 June 1895 (CShapes' French West Africa from that day)
+  "1895-06-16 FWA"));
+add(MLI("KHASSO"), tl("1445 MALI", D.MALI_END + " MANDINKA", D.KHASSO + " KHASSO",
+  // Khasso, a French protectorate since 1855, in Médine's and Kayes' administration (date uncertain)
+  "1886-01-01 FRSUDAN",
+  // French West Africa formed, 16 June 1895 (CShapes' French West Africa from that day)
+  "1895-06-16 FWA"));
+add(MLI("BAFOULABE"), tl("1445 MALI", D.MALI_END + " MANDINKA", D.BAFOULABE + " FRSUDAN",
+  // French West Africa formed, 16 June 1895 (CShapes' French West Africa from that day)
+  "1895-06-16 FWA"));
+add(MLI("KITA"), tl("1445 MALI", D.MALI_END + " MANDINKA", D.KITA + " FRSUDAN",
+  // French West Africa formed, 16 June 1895 (CShapes' French West Africa from that day)
+  "1895-06-16 FWA"));
+add(MLI("KENIEBA"), tl("1445 MALI", D.MALI_END + " MANDINKA",
+  // Kéniéba and the Bambouk, about 1890 (date uncertain)
+  "1890-01-01 FRSUDAN",
+  // French West Africa formed, 16 June 1895 (CShapes' French West Africa from that day)
+  "1895-06-16 FWA"));
+add(MLI("WASSOULOU"), tl("1445 MALI", D.MALI_END + " FULA", D.WASSOULOU + " WASSOULOU",
+  // Treaty of Kéniéba-Koura with Samori, 1886 (year only)
+  "1886-01-01 WASSOULOU claim:SUDAN",
+  // Wassoulou's northern part taken as Samori moved east, about 1893 (date uncertain)
+  "1893-01-01 FRSUDAN",
+  // French West Africa formed, 16 June 1895 (CShapes' French West Africa from that day)
+  "1895-06-16 FWA"));
+add(MLI("SEGOU"), tl("1445 BAMBARA", D.BAMANA + " BAMANA", D.SEGOU + " TOUCOULEUR",
+  // Nyamina treaty with Ahmadu, 12 March 1887, put the Toucouleur empire under France's protection
+  "1887-03-12 TOUCOULEUR claim:SUDAN",
+  // Ségou taken by Archinard, 6 April 1890
+  "1890-04-06 FRSUDAN",
+  // French West Africa formed, 16 June 1895 (CShapes' French West Africa from that day)
+  "1895-06-16 FWA"));
+add([MLI("SAN"), BFA("BWA")], tl("1445 BWA",
+  // San and the Bwa under French posts, about 1900 (date uncertain)
+  "1900-01-01 FWA"));
+add(MLI("MINIANKA"), tl("1445 MINIANKA",
+  // the Minianka with Sikasso's fall, 1898 (date uncertain)
+  "1898-05-01 FWA"));
+add([MLI("SIKASSO"), BFA("KENEDOUGOU")], tl("1445 SENUFO", D.KENEDOUGOU + " KENEDOUGOU",
+  // Sikasso stormed, 1 May 1898
+  "1898-05-01 FWA"));
+add(MLI("DJENNE"), tl("1445 DJENNE", D.DJENNE_SONGHAI + " SONGHAI", D.TONDIBI + " PASHALIK", D.DJENNE_BAMANA + " BAMANA", D.MASSINA + " MASSINA", D.HAMDULLAHI + " TOUCOULEUR",
+  // Nyamina treaty with Ahmadu, 12 March 1887, put the Toucouleur empire under France's protection
+  "1887-03-12 TOUCOULEUR claim:SUDAN",
+  // Bandiagara taken, 28 April 1893 (Djenné and Massina in the same campaign; date uncertain)
+  "1893-04-28 FRSUDAN",
+  // French West Africa formed, 16 June 1895 (CShapes' French West Africa from that day)
+  "1895-06-16 FWA"));
+add(MLI("MASSINA"), tl("1445 MASSINA_S", D.MASSINA + " MASSINA", D.HAMDULLAHI + " TOUCOULEUR",
+  // Nyamina treaty with Ahmadu, 12 March 1887, put the Toucouleur empire under France's protection
+  "1887-03-12 TOUCOULEUR claim:SUDAN",
+  // Bandiagara taken, 28 April 1893 (Djenné and Massina in the same campaign; date uncertain)
+  "1893-04-28 FRSUDAN",
+  // French West Africa formed, 16 June 1895 (CShapes' French West Africa from that day)
+  "1895-06-16 FWA"));
+add(MLI("BANDIAGARA"), tl("1445 DOGON", D.BANDIAGARA + " TOUCOULEUR",
+  // Nyamina treaty with Ahmadu, 12 March 1887, put the Toucouleur empire under France's protection
+  "1887-03-12 TOUCOULEUR claim:SUDAN",
+  // Bandiagara taken, 28 April 1893 (Djenné and Massina in the same campaign; date uncertain)
+  "1893-04-28 FRSUDAN",
+  // French West Africa formed, 16 June 1895 (CShapes' French West Africa from that day)
+  "1895-06-16 FWA"));
+add(MLI("DOGON"), tl("1445 DOGON",
+  // the Dogon plateau with Bandiagara, 1893 (date uncertain)
+  "1893-04-28 FRSUDAN",
+  // French West Africa formed, 16 June 1895 (CShapes' French West Africa from that day)
+  "1895-06-16 FWA"));
+add(MLI("TIMBUKTU"), tl("1445 TUAREG", D.TIMBUKTU_SONGHAI + " SONGHAI", D.TIMBUKTU_ARMA + " PASHALIK", D.TIMBUKTU_MASSINA + " MASSINA", D.HAMDULLAHI + " TUAREG",
+  // Anglo-French agreement of 5 August 1890 puts the Niger bend in France's sphere
+  "1890-08-05 TUAREG claim:SUDAN",
+  // Timbuktu entered December 1893 and held from January 1894
+  "1894-01-01 FRSUDAN",
+  // French West Africa formed, 16 June 1895 (CShapes' French West Africa from that day)
+  "1895-06-16 FWA"));
+add(MLI("GAO"), tl("1445 SONGHAI", D.TONDIBI + " PASHALIK", D.GAO_TUAREG + " TUAREG",
+  // Anglo-French agreement of 5 August 1890 puts the Niger bend in France's sphere
+  "1890-08-05 TUAREG claim:SUDAN",
+  // Gao garrisoned, about 1899 (date uncertain)
+  "1899-01-01 FWA"));
+add([MLI("TUAREG"), BFA("OUDALAN")], tl("1445 TUAREG",
+  // Anglo-French agreement of 5 August 1890 puts the Niger bend in France's sphere
+  "1890-08-05 TUAREG claim:SUDAN",
+  // the Tuareg of the Sahel under French posts, about 1904 (date uncertain)
+  "1904-01-01 FWA"));
 
 // The Volta basin.
-add(BFA("OUAGA"), tl("1445 OUAGA"));
-add(BFA("YATENGA"), tl("1445 YATENGA"));
-add(BFA("TENKODOGO"), tl("1445 TENKODOGO"));
-add(BFA("GURMA"), tl("1445 GURMA"));
-add(BFA("LIPTAKO"), tl("1445 GURMA", D.LIPTAKO + " LIPTAKO"));
-add(BFA("SOUM"), tl("1445 FULA"));
-add(BFA("GWIRIKO"), tl("1445 BOBO", D.GWIRIKO + " GWIRIKO"));
-add([BFA("SENUFO"), CIV("SENUFO")], tl("1445 SENUFO"));
-add(BFA("SAMO"), tl("1445 SAMO"));
-add([BFA("GURUNSI"), GHA("GURUNSI")], tl("1445 GURUNSI"));
-add(BFA("LOBI"), tl("1445 LOBI"));
-add(GHA("DAGBON"), tl("1445 DAGBON"));
-add(GHA("MAMPRUSI"), tl("1445 MAMPRUGU"));
-add(GHA("NANUMBA"), tl("1445 NANUMBA"));
-add([GHA("KONKOMBA"), TGO("KONKOMBA")], tl("1445 KONKOMBA"));
-add(GHA("GONJA"), tl("1445 GUAN", D.GONJA + " GONJA"));
-add(GHA("WA"), tl("1445 DAGAABA", "1650 WA"));
-add(GHA("DAGAABA"), tl("1445 DAGAABA"));
-add(GHA("SISAALA"), tl("1445 SISAALA"));
-add(GHA("KUSASI"), tl("1445 KUSASI"));
-add(TGO("KABYE"), tl("1445 KABYE"));
-add(TGO("TEM"), tl("1445 TEM"));
-add(TGO("MOBA"), tl("1445 MOBA"));
-add(TGO("GURMA"), tl("1445 GURMA_P"));
+add(BFA("OUAGA"), tl("1445 OUAGA",
+  // Ouagadougou occupied, 1 September 1896
+  "1896-09-01 FWA"));
+add(BFA("YATENGA"), tl("1445 YATENGA",
+  // the Mossi states with Ouagadougou, 1896 (date uncertain)
+  "1896-09-01 FWA"));
+add(BFA("TENKODOGO"), tl("1445 TENKODOGO",
+  // the Mossi states with Ouagadougou, 1896 (date uncertain)
+  "1896-09-01 FWA"));
+add(BFA("GURMA"), tl("1445 GURMA",
+  // Fada N'Gourma and Dori, 1897 (year only; date uncertain)
+  "1897-01-01 FWA"));
+add(BFA("LIPTAKO"), tl("1445 GURMA", D.LIPTAKO + " LIPTAKO",
+  // Fada N'Gourma and Dori, 1897 (year only; date uncertain)
+  "1897-01-01 FWA"));
+add(BFA("SOUM"), tl("1445 FULA",
+  // posts in the Sahel and the Lobi country, about 1900 (date uncertain)
+  "1900-01-01 FWA"));
+add(BFA("GWIRIKO"), tl("1445 BOBO", D.GWIRIKO + " GWIRIKO",
+  // Bobo-Dioulasso under French posts, about 1897 (date uncertain)
+  "1897-01-01 FWA"));
+add(BFA("SENUFO"), tl("1445 SENUFO",
+  // posts in the Sahel and the Lobi country, about 1900 (date uncertain)
+  "1900-01-01 FWA"));
+add(CIV("SENUFO"), tl("1445 SENUFO",
+  // decree of 10 January 1889 sets up the French Côte d'Ivoire
+  "1889-01-10 SENUFO claim:CIV",
+  // Korhogo with Samori's fall, 29 September 1898 (date uncertain)
+  "1898-09-29 CIV"));
+add(BFA("SAMO"), tl("1445 SAMO",
+  // posts in the Sahel and the Lobi country, about 1900 (date uncertain)
+  "1900-01-01 FWA"));
+add(BFA("GURUNSI"), tl("1445 GURUNSI",
+  // the Mossi states with Ouagadougou, 1896 (date uncertain)
+  "1896-09-01 FWA"));
+add(GHA("GURUNSI"), tl("1445 GURUNSI",
+  // Anglo-French convention of 14 June 1898 puts the Northern Territories in Britain's sphere
+  "1898-06-14 GURUNSI claim:GOLDCOAST",
+  // Northern Territories Protectorate constituted, 26 September 1901 (garrisons from 1897)
+  "1901-09-26 GOLDCOAST"));
+add(BFA("LOBI"), tl("1445 LOBI",
+  // posts in the Sahel and the Lobi country, about 1900 (date uncertain)
+  "1900-01-01 FWA"));
+add(GHA("DAGBON"), tl("1445 DAGBON",
+  // Anglo-French convention of 14 June 1898 puts the Northern Territories in Britain's sphere
+  "1898-06-14 DAGBON claim:GOLDCOAST",
+  // Northern Territories Protectorate constituted, 26 September 1901 (garrisons from 1897)
+  "1901-09-26 GOLDCOAST"));
+add(GHA("MAMPRUSI"), tl("1445 MAMPRUGU",
+  // Anglo-French convention of 14 June 1898 puts the Northern Territories in Britain's sphere
+  "1898-06-14 MAMPRUGU claim:GOLDCOAST",
+  // Northern Territories Protectorate constituted, 26 September 1901 (garrisons from 1897)
+  "1901-09-26 GOLDCOAST"));
+add(GHA("NANUMBA"), tl("1445 NANUMBA",
+  // Anglo-German agreement of 1 July 1890 draws Togoland's boundary
+  "1890-07-01 NANUMBA claim:TOGOLAND",
+  // Yendi region under German stations, about 1896 (date uncertain)
+  "1896-01-01 TOGOLAND"));
+add([GHA("KONKOMBA"), TGO("KONKOMBA")], tl("1445 KONKOMBA",
+  // Franco-German agreement of 23 July 1897 draws Togoland's northern boundary
+  "1897-07-23 KONKOMBA claim:TOGOLAND",
+  // northern Togoland under stations, about 1898 (date uncertain)
+  "1898-01-01 TOGOLAND"));
+add(GHA("GONJA"), tl("1445 GUAN", D.GONJA + " GONJA",
+  // Anglo-French convention of 14 June 1898 puts the Northern Territories in Britain's sphere
+  "1898-06-14 GONJA claim:GOLDCOAST",
+  // Northern Territories Protectorate constituted, 26 September 1901 (garrisons from 1897)
+  "1901-09-26 GOLDCOAST"));
+add(GHA("WA"), tl("1445 DAGAABA", "1650 WA",
+  // Anglo-French convention of 14 June 1898 puts the Northern Territories in Britain's sphere
+  "1898-06-14 WA claim:GOLDCOAST",
+  // Northern Territories Protectorate constituted, 26 September 1901 (garrisons from 1897)
+  "1901-09-26 GOLDCOAST"));
+add(GHA("DAGAABA"), tl("1445 DAGAABA",
+  // Anglo-French convention of 14 June 1898 puts the Northern Territories in Britain's sphere
+  "1898-06-14 DAGAABA claim:GOLDCOAST",
+  // Northern Territories Protectorate constituted, 26 September 1901 (garrisons from 1897)
+  "1901-09-26 GOLDCOAST"));
+add(GHA("SISAALA"), tl("1445 SISAALA",
+  // Anglo-French convention of 14 June 1898 puts the Northern Territories in Britain's sphere
+  "1898-06-14 SISAALA claim:GOLDCOAST",
+  // Northern Territories Protectorate constituted, 26 September 1901 (garrisons from 1897)
+  "1901-09-26 GOLDCOAST"));
+add(GHA("KUSASI"), tl("1445 KUSASI",
+  // Anglo-French convention of 14 June 1898 puts the Northern Territories in Britain's sphere
+  "1898-06-14 KUSASI claim:GOLDCOAST",
+  // Northern Territories Protectorate constituted, 26 September 1901 (garrisons from 1897)
+  "1901-09-26 GOLDCOAST"));
+add(TGO("KABYE"), tl("1445 KABYE",
+  // Franco-German agreement of 23 July 1897 draws Togoland's northern boundary
+  "1897-07-23 KABYE claim:TOGOLAND",
+  // the Kabye country under stations, about 1898 (date uncertain)
+  "1898-01-01 TOGOLAND"));
+add(TGO("TEM"), tl("1445 TEM",
+  // Anglo-German agreement of 1 July 1890 draws Togoland's boundary
+  "1890-07-01 TEM claim:TOGOLAND",
+  // Sokodé's station, about 1897 (date uncertain)
+  "1897-01-01 TOGOLAND"));
+add(TGO("MOBA"), tl("1445 MOBA",
+  // Franco-German agreement of 23 July 1897 draws Togoland's northern boundary
+  "1897-07-23 MOBA claim:TOGOLAND",
+  // the Moba country under stations, about 1898 (date uncertain)
+  "1898-01-01 TOGOLAND"));
+add(TGO("GURMA"), tl("1445 GURMA_P",
+  // Sansanné-Mango occupied, 1896 (year only; no earlier claim, the boundary of 1897 came after the station)
+  "1896-01-01 TOGOLAND"));
 
 // Ivory Coast.
-add(CIV("KONG"), tl("1445 SENUFO", D.KONG + " KONG"));
-add(CIV("KABADOUGOU"), tl("1445 MANDINKA", D.KABADOUGOU + " KABADOUGOU"));
-add(CIV("MANDE"), tl("1445 MANDINKA"));
-add(CIV("GURO"), tl("1445 GURO"));
-add(CIV("BAOULE"), tl("1445 GURO", D.BAOULE + " BAOULE"));
-add(CIV("BETE"), tl("1445 BETE"));
-add(CIV("LAGOONS"), tl("1445 LAGOON"));
-add(CIV("INDENIE"), tl("1445 ANYI"));
-add(CIV("SANWI"), tl("1445 ANYI", D.SANWI + " SANWI"));
-add([CIV("GYAMAN"), GHA("GYAMAN")], tl("1445 KULANGO", D.GYAMAN + " GYAMAN"));
-add(CIV("BOUNA"), tl("1445 KULANGO", D.BOUNA + " BOUNA"));
+add(CIV("KONG"), tl("1445 SENUFO", D.KONG + " KONG",
+  // decree of 10 January 1889 sets up the French Côte d'Ivoire
+  "1889-01-10 KONG claim:CIV",
+  // Samori takes Kong, about 1895 (destroyed 1897; date uncertain)
+  "1895-01-01 WASSOULOU claim:CIV",
+  // Samori captured, 29 September 1898
+  "1898-09-29 CIV"));
+add(CIV("KABADOUGOU"), tl("1445 MANDINKA", D.KABADOUGOU + " KABADOUGOU",
+  // decree of 10 January 1889 sets up the French Côte d'Ivoire
+  "1889-01-10 KABADOUGOU claim:CIV",
+  // Odienné with Samori's fall, 29 September 1898 (date uncertain)
+  "1898-09-29 CIV"));
+add(CIV("MANDE"), tl("1445 MANDINKA",
+  // decree of 10 January 1889 sets up the French Côte d'Ivoire
+  "1889-01-10 MANDINKA claim:CIV",
+  // Mankono and Touba, about 1900 (date uncertain)
+  "1900-01-01 CIV"));
+add(CIV("GURO"), tl("1445 GURO",
+  // decree of 10 January 1889 sets up the French Côte d'Ivoire
+  "1889-01-10 GURO claim:CIV",
+  // Guro country subdued, about 1912 (date uncertain)
+  "1912-01-01 CIV"));
+add(CIV("BAOULE"), tl("1445 GURO", D.BAOULE + " BAOULE",
+  // decree of 10 January 1889 sets up the French Côte d'Ivoire
+  "1889-01-10 BAOULE claim:CIV",
+  // Baoulé war ends, 1911 (year only)
+  "1911-01-01 CIV"));
+add(CIV("BETE"), tl("1445 BETE",
+  // decree of 10 January 1889 sets up the French Côte d'Ivoire
+  "1889-01-10 BETE claim:CIV",
+  // Bété country subdued, about 1912 (date uncertain)
+  "1912-01-01 CIV"));
+add(CIV("LAGOONS"), tl("1445 LAGOON",
+  // the lagoons under the French resident, decree of 10 January 1889 sets up the French Côte d'Ivoire
+  "1889-01-10 CIV"));
+add(CIV("INDENIE"), tl("1445 ANYI",
+  // decree of 10 January 1889 sets up the French Côte d'Ivoire
+  "1889-01-10 ANYI claim:CIV",
+  // Indénié in the colony, 10 March 1893 (date uncertain)
+  "1893-03-10 CIV"));
+add(CIV("SANWI"), tl("1445 ANYI", D.SANWI + " SANWI",
+  // Côte d'Ivoire made a colony, 10 March 1893
+  "1893-03-10 CIV"));
+add(CIV("GYAMAN"), tl("1445 KULANGO", D.GYAMAN + " GYAMAN",
+  // decree of 10 January 1889 sets up the French Côte d'Ivoire
+  "1889-01-10 GYAMAN claim:CIV",
+  // Bondoukou occupied, about 1898 (date uncertain)
+  "1898-01-01 CIV"));
+add(GHA("GYAMAN"), tl("1445 KULANGO", D.GYAMAN + " GYAMAN",
+  // Kumasi occupied and Prempeh exiled, 17 January 1896 (protectorate enforced; annexed 1 January 1902)
+  "1896-01-17 GOLDCOAST"));
+add(CIV("BOUNA"), tl("1445 KULANGO", D.BOUNA + " BOUNA",
+  // decree of 10 January 1889 sets up the French Côte d'Ivoire
+  "1889-01-10 BOUNA claim:CIV",
+  // Samori takes Bouna, about 1895 (date uncertain)
+  "1895-01-01 WASSOULOU claim:CIV",
+  // Samori captured, 29 September 1898
+  "1898-09-29 CIV"));
 
 // The Gold Coast.
 add(GHA("ELMINA"), tl("1445 FANTE", D.ELMINA + " PORTGOLD", D.ELMINA_DUTCH + " DUTCHGOLD", D.DUTCH_SOLD + " GOLDCOAST"));
@@ -409,21 +850,46 @@ add(GHA("FANTE"), tl("1445 FANTE", D.GOLD_COAST + " GOLDCOAST"));
 add([GHA("ASSIN"), GHA("WASSA")], tl("1445 AKAN", D.BOND + " GCPROT", D.GOLD_COAST + " GOLDCOAST"));
 add(GHA("DENKYIRA"), tl("1445 AKAN", D.DENKYIRA + " DENKYIRA", D.GOLD_COAST + " GOLDCOAST"));
 add(GHA("AHANTA"), tl("1445 AKAN", D.DUTCH_SOLD + " GOLDCOAST"));
-add([GHA("SEFWI"), GHA("KWAHU")], tl("1445 AKAN"));
+add(GHA("SEFWI"), tl("1445 AKAN",
+  // Kumasi occupied and Prempeh exiled, 17 January 1896 (protectorate enforced; annexed 1 January 1902)
+  "1896-01-17 GOLDCOAST"));
+add(GHA("KWAHU"), tl("1445 AKAN",
+  // in the Gold Coast Colony as CShapes draws it from 1886 (date uncertain)
+  "1886-01-01 GOLDCOAST"));
 add(GHA("GA"), tl("1445 GA", D.AKWAMU_ACCRA + " AKWAMU", D.AKYEM_AKWAMU + " GA", D.DANISH_SOLD + " GCPROT", D.GOLD_COAST + " GOLDCOAST"));
 add(GHA("DANGME"), tl("1445 ADANGBE", D.AKWAMU_ADANGBE + " AKWAMU", D.AKYEM_AKWAMU + " ADANGBE", D.DANISH_ADA + " DANISHGOLD", D.DANISH_SOLD + " GCPROT",
   D.GOLD_COAST + " GOLDCOAST"));
-add(GHA("KROBO"), tl("1445 ADANGBE"));
-add(GHA("AKWAMU"), tl("1445 GUAN", D.AKUAPEM + " AKWAMU"));
+add(GHA("KROBO"), tl("1445 ADANGBE",
+  // in the Gold Coast Colony as CShapes draws it from 1886 (date uncertain)
+  "1886-01-01 GOLDCOAST"));
+add(GHA("AKWAMU"), tl("1445 GUAN", D.AKUAPEM + " AKWAMU",
+  // in the Gold Coast Colony as CShapes draws it from 1886 (date uncertain)
+  "1886-01-01 GOLDCOAST"));
 add(GHA("AKUAPEM"), tl("1445 GUAN", D.AKWAMU + " AKWAMU", D.AKUAPEM + " AKUAPEM", D.GOLD_COAST + " GOLDCOAST"));
 add(GHA("AKYEM"), tl("1445 AKYEM", D.GOLD_COAST + " GOLDCOAST"));
-add(GHA("ADANSI"), tl("1445 AKAN", "1650 DENKYIRA", D.FEYIASE + " ASANTE"));
-add(GHA("ASANTE"), tl("1445 AKAN", D.ASANTE + " ASANTE"));
-add(GHA("AHAFO"), tl("1445 AKAN", D.BONO_ASANTE + " ASANTE"));
-add(GHA("BONO"), tl("1445 BONO", D.BONO_ASANTE + " ASANTE"));
+add(GHA("ADANSI"), tl("1445 AKAN", "1650 DENKYIRA", D.FEYIASE + " ASANTE",
+  // Kumasi occupied and Prempeh exiled, 17 January 1896 (protectorate enforced; annexed 1 January 1902)
+  "1896-01-17 GOLDCOAST"));
+add(GHA("ASANTE"), tl("1445 AKAN", D.ASANTE + " ASANTE",
+  // Kumasi occupied and Prempeh exiled, 17 January 1896 (protectorate enforced; annexed 1 January 1902)
+  "1896-01-17 GOLDCOAST"));
+add(GHA("AHAFO"), tl("1445 AKAN", D.BONO_ASANTE + " ASANTE",
+  // Kumasi occupied and Prempeh exiled, 17 January 1896 (protectorate enforced; annexed 1 January 1902)
+  "1896-01-17 GOLDCOAST"));
+add(GHA("BONO"), tl("1445 BONO", D.BONO_ASANTE + " ASANTE",
+  // Kumasi occupied and Prempeh exiled, 17 January 1896 (protectorate enforced; annexed 1 January 1902)
+  "1896-01-17 GOLDCOAST"));
 add(GHA("ANLO"), tl("1445 EWE", "1474 ANLO", D.GOLD_COAST + " GOLDCOAST"));
-add(GHA("GUAN"), tl("1445 GUAN"));
-add([GHA("EWE"), TGO("EWE")], tl("1445 EWE"));
+add(GHA("GUAN"), tl("1445 GUAN",
+  // Anglo-German agreement of 1 July 1890 draws Togoland's boundary
+  "1890-07-01 GUAN claim:TOGOLAND",
+  // Kete-Krachi occupied, 1894 (year only)
+  "1894-01-01 TOGOLAND"));
+add([GHA("EWE"), TGO("EWE")], tl("1445 EWE",
+  // Anglo-German agreement of 1 July 1890 draws Togoland's boundary
+  "1890-07-01 EWE claim:TOGOLAND",
+  // German stations in Eweland, about 1894 (date uncertain)
+  "1894-01-01 TOGOLAND"));
 add(TGO("LOME"), tl("1445 EWE", D.TOGO + " TOGOLAND"));
 add(TGO("LACS"), tl("1445 EWE", D.GLIDJI + " GLIDJI", D.TOGO + " TOGOLAND"));
 
@@ -438,12 +904,14 @@ const attrAt = (key, d) => { const out = {}; for (const [from, a] of O[key]) { i
 
 export function guineaRows() {
   return LAND.map(([zones, t]) => {
-    const per = t.split(";").map((e) => e.trim()).filter(Boolean).map((e) => { const [d, k] = e.split(/\s+/); return { a: toDay(dateOf(d)), k }; });
+    // Entries are read by tools/africa-partition.mjs, which keeps a claim.
+    const per = t.split(";").map((e) => e.trim()).filter(Boolean).map(entryOf);
     per.forEach((p, i) => {
       if (!O[p.k]) throw new Error("guinea: no owner " + p.k + " for " + zones[0]);
       if (toDay(O[p.k][0][0]) > p.a) throw new Error("guinea: " + p.k + " has no name on " + isoOf(p.a) + " for " + zones[0]);
       if (i && p.a <= per[i - 1].a) throw new Error("guinea: the dates for " + zones[0] + " are out of order at " + isoOf(p.a));
-      p.b = i + 1 < per.length ? per[i + 1].a - 1 : toDay(END);
+      // A row of the partition runs on past 1885.
+      p.b = i + 1 < per.length ? per[i + 1].a - 1 : isPartitioned(per) ? toDay(PARTITION_TO) : toDay(END);
     });
     if (per[0].a !== toDay(START)) throw new Error("guinea: " + zones[0] + " does not start on " + START);
     return { zones, per };

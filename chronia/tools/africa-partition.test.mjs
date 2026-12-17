@@ -23,6 +23,7 @@ import * as GU from "./guinea.mjs";
 import * as EC from "./east-central.mjs";
 import * as SAF from "./southern.mjs";
 import * as HORN from "./horn.mjs";
+import * as NILE from "./nile.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const TABLES = [
@@ -31,6 +32,8 @@ const TABLES = [
   { label: "east-central", file: "east-central.mjs", zones: "east-central-zones.json", rows: EC.ecRows, owners: EC.ecOwners, build: EC.buildEastCentral },
   { label: "southern", file: "southern.mjs", zones: "southern-zones.json", rows: SAF.saRows, owners: SAF.saOwners, build: SAF.buildSouthern },
   { label: "horn", file: "horn.mjs", zones: "horn-zones.json", rows: HORN.hornRows, owners: HORN.hornOwners, build: HORN.buildHorn },
+  // The Nile's table begins in 1881 (its first day is `start`).
+  { label: "nile", file: "nile.mjs", zones: "nile-zones.json", rows: NILE.nileRows, owners: NILE.nileOwners, build: NILE.buildNile, start: NILE.NILE_START },
 ];
 
 const modules = process.env.NODE_MODULES || (process.env.NODE_PATH || "").split(":").find(Boolean);
@@ -59,7 +62,7 @@ for (const T of TABLES) {
     const topo = JSON.parse(readFileSync(resolve(here, T.zones), "utf8"));
     const polysOf = (g) => (!g ? [] : g.type === "Polygon" ? [g.coordinates] : g.type === "MultiPolygon" ? g.coordinates : []);
     const env = { topo, client, rewind: (p) => p, polysOf };
-    const rows = T.rows(), mine = tableSpans(env, { rows, owners: T.owners(), label: T.label });
+    const rows = T.rows(), mine = tableSpans(env, { rows, owners: T.owners(), label: T.label, ...(T.start ? { start: T.start } : {}) });
     const claimed = new Set(), O = T.owners();
     for (const r of periodsOf(rows)) if (isPartitioned(r.per)) for (const p of r.per) claimed.add(p.k);
     // The table's own spans to 1885 (a run that begins after 1 July 1885 is given to 1886, and no dated file holds it), cut at 1885 as

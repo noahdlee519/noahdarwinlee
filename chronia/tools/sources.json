@@ -35,6 +35,7 @@
     "southern": { "text": "Natural Earth units, with geoBoundaries’ local municipalities for South Africa, assembled by the editors", "ids": ["units", "geoboundaries", "editors"] },
     "caribbean": { "text": "Natural Earth units, with Puerto Rico’s municipios and lines drawn by hand, assembled by the editors", "ids": ["ne", "editors"] },
     "horn": { "text": "geoBoundaries’ zones and districts for Ethiopia, Eritrea, Djibouti, and Somalia, assembled by the editors", "ids": ["geoboundaries", "editors"] },
+    "nile": { "text": "Natural Earth units, assembled by the editors", "ids": ["units", "editors"] },
     "napoleonic": { "text": "Natural Earth and national mapping agencies’ units, assembled by the editors", "ids": ["units", "editors"] },
     "colony": { "text": "Natural Earth units, assembled by the editors", "ids": ["ne", "editors"] },
     "australia": { "text": "Natural Earth units, assembled by the editors", "ids": ["ne", "editors"] },

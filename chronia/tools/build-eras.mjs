@@ -23,6 +23,7 @@ import { guineaRows, guineaOwners, GU_FROM, GU_TO, GU_OFF_KM2, GU_KEEP_KM2, GU_K
 import { ecRows, ecOwners, EC_FROM, EC_TO, EC_OFF_KM2, EC_KEEP_KM2, EC_KEEP_THICK_KM } from "./east-central.mjs";
 import { saRows, saOwners, SAF_FROM, SAF_TO, SAF_OFF_KM2, SAF_KEEP_KM2, SAF_KEEP_THICK_KM } from "./southern.mjs";
 import { hornRows, hornOwners, HORN_FROM, HORN_TO, HORN_OFF_KM2, HORN_KEEP_KM2, HORN_KEEP_THICK_KM } from "./horn.mjs";
+import { nileRows, nileOwners, NILE_FROM, NILE_TO, NILE_START, NILE_OFF_KM2, NILE_KEEP_KM2, NILE_KEEP_THICK_KM } from "./nile.mjs";
 import { tableSpans, lateRuns, checkRows, PARTITION_TO } from "./africa-partition.mjs";
 import { buildCaribbean, CAR_FROM, CAR_TO, CAR_OFF_KM2, CAR_KEEP_KM2, CAR_KEEP_THICK_KM } from "./caribbean.mjs";
 import { buildAustralia, COLONIES as AUS_COLONIES, AUSTRALIA_FROM, AUSTRALIA_TO, AUSTRALIA_BOX, AUSTRALIA_OLD } from "./australia.mjs";
@@ -328,7 +329,7 @@ const PRECISE_EARLY = new Set(["Roman Empire", "Western Roman Empire", "Eastern 
 // in FIRM; every other border before 1886 is dotted. From 1886 CShapes' borders are solid, except the ones in VAGUE,
 // which stayed unsettled, the claims, and the lines drawn by hand (precision 1). A span's precision on the map:
 // 1 approximate, 2 drawn from a source's general outline, 3 drawn exactly.
-const PRECISE_SRC = new Set(["napoleonic", "caucasus", "centralasia", "westafrica", "guinea", "eastcentral", "southern", "horn", "caribbean", "colony", "australia", "acq", "nrcan", "small", "dispute", "redraw"]);
+const PRECISE_SRC = new Set(["napoleonic", "caucasus", "centralasia", "westafrica", "guinea", "eastcentral", "southern", "horn", "nile", "caribbean", "colony", "australia", "acq", "nrcan", "small", "dispute", "redraw"]);
 const precisionOf = (s) => {
   if (APPROX.has(s.name) || s.first <= (APPROX_EARLY.get(s.name) ?? -Infinity)) return Math.min(1, s.b ?? 2);
   // The frontiers of antiquity held by garrisons and walls or fixed by treaty (PRECISE_EARLY): solid between two such states.
@@ -1552,7 +1553,11 @@ const NAME_FIX = [
   // Dependencies as the law had them (Noah, 23 November 2026): Egypt and the regencies of Algiers, Tunis, and Tripoli under the Ottomans;
   // Dahomey under Oyo from 1730 (Agaja's peace) to Ghezo's victory of 1823; Bagirmi under Bornu from Idris Alooma's conquest.
   ...["Egypt", "Egypt Eyalet"].map((n) => [n, n, 1517, 1866, { box: [24, 21, 37, 32], ruler: "Ottoman Empire" }]),
-  ["Khedivate of Egypt", "Khedivate of Egypt", 1867, 1881, { ruler: "Ottoman Empire" }],
+  // Egypt is the United Kingdom's from the British occupation (Tel el-Kebir, 13 September 1882; the partition of Africa, 17 December
+  // 2026), as the rows of 1886 have it; before, Cliopatria's Khedivate had no ruler from 1882 to 1884, and the Berlin step gave it the
+  // United Kingdom only in 1885. By the year's rule of 1 July, 1882 is still the Ottomans'.
+  ["Khedivate of Egypt", "Khedivate of Egypt", 1867, 1882, { ruler: "Ottoman Empire" }],
+  ["Khedivate of Egypt", "Khedivate of Egypt", 1883, 1885, { ruler: "United Kingdom" }],
   ...["Algiers", "Regency of Algiers"].map((n) => [n, n, 1525, 1830, { ruler: "Ottoman Empire" }]),
   ...["Tunis", "Beylik of Tunis"].map((n) => [n, n, 1574, 1881, { ruler: "Ottoman Empire" }]),
   ...["Tripolitania", "Karamanli dynasty", "Karamanli Dynasty", "Cyrenaica"].map((n) => [n, n, 1711, 1835, { ruler: "Ottoman Empire" }]),
@@ -3570,6 +3575,36 @@ const horn = (list) => {
   console.log("horn: " + spans.length + " spans on " + C.zones + " zones in " + C.rows + " rows, " + cuts + " cuts, " + dropped + " spans dropped whole, " + shorn + " spans cleared of pieces on its land, " + quiet + " source spans left with no name beside the table's, " + hosted + " pieces of larger states unlabelled, " + Math.round((Date.now() - t0) / 1000) + " s");
   return list.concat(cutSpans);
 };
+// The Nile, 1881 to 1920: Egypt's Sudan, the Mahdist State, Darfur, and the south, from its own table (tools/nile.mjs; the partition of
+// Africa, 17 December 2026), as the Horn's is. It begins in 1881, so the sources' spans keep the Sudan before then. Egypt's Sudan and
+// Italy's Kassala carry no label of their own beside a span of the same name in the same years, whatever its size: the Sudan of
+// 1881 to 1885 is larger than Egypt itself, and the label belongs to Egypt.
+const nile = (list) => {
+  const zonesPath = resolve(here, "nile-zones.json");
+  if (!existsSync(zonesPath)) { console.log("nile: no tools/nile-zones.json, so the Sudan keeps its source shapes"); return list; }
+  const t0 = Date.now();
+  const topo = JSON.parse(readFileSync(zonesPath, "utf8"));
+  const notes = [];
+  const C = africaTable({ topo, client, rewind, polysOf, log: (m) => notes.push(m) }, { rows: nileRows(), owners: nileOwners(), label: "nile", src: "nile", start: NILE_START });
+  notes.forEach((m) => console.log("nile: " + m));
+  const { list: cut, mb, dropped, cuts, shorn } = maskOut(list, C.mask, NILE_FROM, NILE_TO, { offKm2: NILE_OFF_KM2, keepKm2: NILE_KEEP_KM2, keepThickKm: NILE_KEEP_THICK_KM });
+  list = cut;
+  const spans = C.spans.map(({ host, from, to, ...s }) => withBox({ ...s, src: "nile", host }));
+  let hosted = 0;
+  for (const t of spans) {
+    if (!t.host || t.noLabel) continue;
+    if (list.some((s) => s.name === t.name && s.first <= t.last && t.first <= s.last)) { t.noLabel = true; hosted++; }
+  }
+  spans.forEach((t) => { delete t.host; if (!t.dayFrom) delete t.dayFrom; if (!t.dayTo) delete t.dayTo; });
+  // tableJoin quiets a source span beside a larger table span of the same name; a table span with no label of its own (Egypt's Sudan
+  // beside Egypt) must not take Egypt's label away.
+  const quietBefore = new Set(list.filter((s) => s.noLabel)), labelled = new Set(spans.filter((t) => !t.noLabel).map((t) => t.name));
+  const { cutSpans, quiet: quiet0 } = tableJoin(list, spans, NILE_FROM, NILE_TO, mb);
+  let quiet = quiet0;
+  for (const s of list) if (s.noLabel && !quietBefore.has(s) && !labelled.has(s.name)) { s.noLabel = false; quiet--; }
+  console.log("nile: " + spans.length + " spans on " + C.zones + " zones in " + C.rows + " rows, " + cuts + " cuts, " + dropped + " spans dropped whole, " + shorn + " spans cleared of pieces on its land, " + quiet + " source spans left with no name beside the table's, " + hosted + " pieces of states named beside them unlabelled, " + Math.round((Date.now() - t0) / 1000) + " s");
+  return list.concat(cutSpans);
+};
 
 // Europe from 476 (`tools/medieval.mjs`; Anatolia's east, the Levant, and the Caucasus from 962): its spans replace every
 // other span on the land the table covers in those years, as the Napoleonic table's do. A table span that shares its name with a larger span the sources draw outside the frame in the
@@ -3672,11 +3707,15 @@ function addPartition(list, csNames, endDay) {
     if (!polys.length) continue;
     // A zone's last run, from the day of control, goes on with the state's own spans to the end of the data (endDay), so the land
     // CShapes leaves to no one there stays the state's (and its successors', by lineage or by CShapes' code) after PARTITION_TO.
-    if (stateOf(name)) { held.push({ name, polys, box: boxOf(polys), first: r.first, last: r.last >= dayOf(PARTITION_TO) ? endDay : r.last }); continue; }
+    // An owner with `lay` (tools/nile.mjs: the Mahdist State, Egypt, and Italy's Eritrea in the Sudan, whose shapes in the rows of 1886
+    // are wrong for these years) is laid as Africa's own states are, though the rows of 1886 draw a state of its name; where CShapes
+    // draws that state itself in those days, the span carries no label, which CShapes' own span keeps.
+    if (stateOf(name) && !r.at.lay) { held.push({ name, polys, box: boxOf(polys), first: r.first, last: r.last >= dayOf(PARTITION_TO) ? endDay : r.last }); continue; }
     const claimant = r.claimant ? nm(r.claimant.name) : "";
     if (claimant && !stateOf(claimant)) console.warn("partition: " + T.label + ": " + name + " is claimed by " + claimant + ", which CShapes does not draw");
+    const kin = r.at.lay ? lineageNames(name) : null, csDrawn = !!kin && list.some((x) => x.cs && !x.piece && kin.includes(x.name) && x.first <= r.last && r.first <= x.last);
     let pieces = [withBox({ name, wiki: r.at.wiki || r.at.name, ruler: nm(r.at.ruler), part: "", people: r.at.people ? 1 : 0, b: 1, status: r.at.ruler ? r.at.status || 0 : 0,
-      first: r.first, last: r.last, polys, src: T.src, ...(claimant ? { claimant } : {}) })];
+      first: r.first, last: r.last, polys, src: T.src, ...(claimant ? { claimant } : {}), ...(csDrawn ? { noLabel: true } : {}) })];
     for (const x of smalls) if (x.first <= r.last && r.first <= x.last && boxHit(x.box, pieces[0].box)) pieces = carve(pieces, x).map((p) => withBox({ ...p }));
     laid.push(...pieces);
   }
@@ -4523,7 +4562,7 @@ const africaCarry = (list) => peopleCarry(list, { region: AFRICA_BOX, inRegion: 
 // A fast build with CHRONIA_MODERN whose box does not reach the Americas leaves out their steps too (naHere), which took a fast build of
 // Africa some minutes and drew nothing in it.
 const naHere = (f) => (FAST_MODERN && !boxHit(NA_BOX, [-170, 1, -10, 85]) ? (list) => list : f);
-dated = fillSmallGaps(resolveOverlaps(naHere(caribbean)(naStep(australia)(naStep(horn)(naStep(southern)(naStep(eastCentral)(naStep(guinea)(naStep(westAfrica)(naStep(centralAsia)(naStep(caucasus)(naStep(napoleonic)(naStep(medieval)(naStep(africaCarry)(naStep(nativeCarry)(naHere(naNations)(naHere(britishAmerica)(naHere(canada)(naHere(northAmerica)(naStep(southAsia)(naHere(colonies)(naStep(redraw1886)(naStep(italy)(naStep(stages)(dated)))))))))))))))))))))), "from " + DATED_FROM + " to " + DATED_TO));
+dated = fillSmallGaps(resolveOverlaps(naHere(caribbean)(naStep(australia)(naStep(nile)(naStep(horn)(naStep(southern)(naStep(eastCentral)(naStep(guinea)(naStep(westAfrica)(naStep(centralAsia)(naStep(caucasus)(naStep(napoleonic)(naStep(medieval)(naStep(africaCarry)(naStep(nativeCarry)(naHere(naNations)(naHere(britishAmerica)(naHere(canada)(naHere(northAmerica)(naStep(southAsia)(naHere(colonies)(naStep(redraw1886)(naStep(italy)(naStep(stages)(dated))))))))))))))))))))))), "from " + DATED_FROM + " to " + DATED_TO));
 // Crumbs of Cliopatria's and historical-basemaps' shapes in empty land (Noah, 14 December 2026, of 15 July 1815: in the Empty Quarter west
 // of Oman, "one small dark patch" named "Emirate of Diriyah", "same random diriyah patch here"). Cliopatria draws the Emirate of Diriyah
 // (later Nejd) from 1803 to 1845 with outposts as detached specks of 24 to 170 km2 where no state is drawn at all (at 55.0 E 20.0 N, 55.6 E 21.8 N; the specks at 55.8 E 23.4 N
@@ -4699,7 +4738,7 @@ function snapTo1886(list) {
   };
   const owners = [];
   for (const s of list) {
-    if (s.claims || s.people || s.small || s.last < SNAP_FROM || s.src === "napoleonic" || s.src === "caucasus" || s.src === "centralasia" || s.src === "westafrica" || s.src === "guinea" || s.src === "eastcentral" || s.src === "southern" || s.src === "horn" || s.src === "caribbean" || s.src === "australia") continue;
+    if (s.claims || s.people || s.small || s.last < SNAP_FROM || s.src === "napoleonic" || s.src === "caucasus" || s.src === "centralasia" || s.src === "westafrica" || s.src === "guinea" || s.src === "eastcentral" || s.src === "southern" || s.src === "horn" || s.src === "nile" || s.src === "caribbean" || s.src === "australia") continue;
     const got = gainOf(s);
     let gain = got.gain;
     if (!gain.length) continue;
@@ -4732,7 +4771,7 @@ function snapTo1886(list) {
     for (const j of order) {
       const t = list[j];
       if (t.box[0] > g.box[2]) break;
-      if (mine.has(t) || t.src === "napoleonic" || t.src === "caucasus" || t.src === "centralasia" || t.src === "westafrica" || t.src === "guinea" || t.src === "eastcentral" || t.src === "southern" || t.src === "horn" || t.src === "caribbean" || t.src === "australia" || t.last < g.first || g.last < t.first || !boxHit(t.box, g.box)) continue;
+      if (mine.has(t) || t.src === "napoleonic" || t.src === "caucasus" || t.src === "centralasia" || t.src === "westafrica" || t.src === "guinea" || t.src === "eastcentral" || t.src === "southern" || t.src === "horn" || t.src === "nile" || t.src === "caribbean" || t.src === "australia" || t.last < g.first || g.last < t.first || !boxHit(t.box, g.box)) continue;
       const near = g.gain.filter((q) => boxHit(boxOf([q]), t.box));
       if (!near.length) continue;
       const nb = boxOf(near), local = clipRect(snapOf(t), [nb[0] - 0.05, nb[1] - 0.05, nb[2] + 0.05, nb[3] + 0.05]);
@@ -5612,7 +5651,7 @@ for (let n = 0; n < CHUNK_STARTS.length; n++) {
     const geo = spans.map((s, i) => {
       const g = client.feature(hi, hi.objects.p.geometries[i]).geometry;
       return { i, first: s.first, last: s.last, names: [s.name0 || s.name].concat(s.also || []), polys: !g ? [] : g.type === "Polygon" ? [g.coordinates] : g.coordinates,
-        fixFrom: s.dayFrom && s.dayFrom[0] === s.first ? s.dayFrom[1] : undefined, fixTo: s.dayTo && s.dayTo[0] === s.last ? s.dayTo[1] : undefined, quiet: s.src === "napoleonic" || s.src === "caucasus" || s.src === "centralasia" || s.src === "westafrica" || s.src === "guinea" || s.src === "eastcentral" || s.src === "southern" || s.src === "horn" || s.src === "caribbean" };
+        fixFrom: s.dayFrom && s.dayFrom[0] === s.first ? s.dayFrom[1] : undefined, fixTo: s.dayTo && s.dayTo[0] === s.last ? s.dayTo[1] : undefined, quiet: s.src === "napoleonic" || s.src === "caucasus" || s.src === "centralasia" || s.src === "westafrica" || s.src === "guinea" || s.src === "eastcentral" || s.src === "southern" || s.src === "horn" || s.src === "nile" || s.src === "caribbean" };
     });
     const res = dateChanges(geo, JSON.parse(readFileSync(daysPath)).changes, clip, (m) => console.log(m));
     dayRows = geo.filter((s) => s.dayFrom !== undefined || s.dayTo !== undefined).map((s) => [s.i, s.dayFrom ?? null, s.dayTo ?? null]);
