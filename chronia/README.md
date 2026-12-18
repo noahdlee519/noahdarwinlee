@@ -1084,7 +1084,7 @@ Until 14 November 2026 the page kept every file it had ever loaded and drew ever
 1. **The sea:** ocean, deep water, the graticule, and the ripple lines along the coast.
    - UCHRONIA's deep water comes in tiles whose edges are long straight runs along meridians and parallels, which the globe would draw as chords, leaving a sliver of shallow water along 180°. `densify` adds a point every degree along them (`SEA_STEP`) before they are prepared.
    - These are kept in an offscreen canvas and redrawn only when the view or the dated land changes. Scrubbing through the years therefore seldom redraws them. While the map moves, they are drawn straight onto the map (`paintSea`).
-   - While the map moves, one ripple is drawn instead of up to four.
+   - While the map moves, one ripple is drawn instead of up to four. A wheel turned or a double click at the closest or farthest zoom leaves the view as it is, so it doesn't count as moving (`zoomAt`, since 18 December 2026; until then the ripples fell to one for as long as the wheel turned there).
    - The ripples scale with the island: an island gets one ripple for every 9 px of its size, up to the usual four, and islands under 9 px get none.
 2. **The land:**
    - Clipped to Natural Earth land, as it was at the date (see [Geography over time](#geography-over-time)), the land is filled with paper colour, then with each state's colour, peoples' colour, and unnamed land. With the zones of control on, the land a war's sides hold goes back to paper colour (see [Zones of control](#zones-of-control)).

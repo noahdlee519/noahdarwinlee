@@ -5343,11 +5343,14 @@
       applyView();
     }
   }
+  // A zoom past the limit leaves the view as it is, so it doesn't count as moving: the map would otherwise be drawn as
+  // while moving (one ripple line, a softer coast band) for as long as the wheel turns at the closest or farthest zoom.
   function zoomAt(z, x, y) {
-    var before = lonLatAt(x, y);
+    var before = lonLatAt(x, y), was = [view.lon, view.lat, view.zoom];
     view.zoom = z;
     applyView();
     keepAt(before, x, y);
+    if (Math.abs(view.zoom - was[2]) < 1e-9 && Math.abs(view.lon - was[0]) < 1e-9 && Math.abs(view.lat - was[1]) < 1e-9) return;
     nudge();
   }
 
