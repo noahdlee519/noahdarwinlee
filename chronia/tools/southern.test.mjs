@@ -160,8 +160,8 @@ test("partition: Namibia (Germany's claims and the days it took control)", () =>
 });
 
 test("partition: Bechuanaland, the Zulu and their neighbours, and Swaziland", () => {
-  assert.deepEqual(stateOn("BWA/NGWATO", "1885-12-31"), { k: "NGWATO", c: null });
-  assert.deepEqual(stateOn("BWA/NGWATO", "1886-01-01"), { k: "BECHPROT", c: null });
+  assert.deepEqual(stateOn("BWA/NGWATO", "1885-03-30"), { k: "NGWATO", c: null });
+  assert.deepEqual(stateOn("BWA/NGWATO", "1885-03-31"), { k: "BECHPROT", c: null });
   assert.deepEqual(stateOn("BWA/TAWANA", "1890-06-30"), { k: "TAWANA", c: null });
   assert.deepEqual(stateOn("BWA/TAWANA", "1890-07-01"), { k: "TAWANA", c: "BECHPROT" }); // the Anglo-German agreement
   assert.deepEqual(stateOn("ZAF/ZULU", "1887-05-18"), { k: "ZULUCH", c: null });
@@ -195,8 +195,8 @@ test("partition: Rhodesia, Mozambique, and Madagascar", () => {
   assert.deepEqual(stateOn("MOZ/MAKUA", "1913-01-01"), { k: "PTMOZ", c: null });
   assert.deepEqual(stateOn("MDG/IMERINA", "1885-12-16"), { k: "MERINA", c: null });
   assert.deepEqual(stateOn("MDG/IMERINA", "1885-12-17"), { k: "MERINA", c: "MADAGASCAR" }); // the treaty
-  assert.deepEqual(stateOn("MDG/IMERINA", "1896-08-05"), { k: "MERINA", c: "MADAGASCAR" });
-  assert.deepEqual(stateOn("MDG/IMERINA", "1896-08-06"), { k: "MADAGASCAR", c: null }); // annexation
+  assert.deepEqual(stateOn("MDG/IMERINA", "1895-09-29"), { k: "MERINA", c: "MADAGASCAR" });
+  assert.deepEqual(stateOn("MDG/IMERINA", "1895-09-30"), { k: "MADAGASCAR", c: null }); // Antananarivo taken
   assert.deepEqual(stateOn("MDG/MENABE", "1885-12-17"), { k: "MENABE", c: "MADAGASCAR" });
   assert.deepEqual(stateOn("MDG/MAHAFALY", "1904-12-31"), { k: "MAHAFALY", c: "MADAGASCAR" });
   assert.deepEqual(stateOn("MDG/MAHAFALY", "1905-01-01"), { k: "MADAGASCAR", c: null });

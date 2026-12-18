@@ -81,7 +81,7 @@ own("EGYPT", [[START, state("Khedivate of Egypt", "Khedivate of Egypt", { ruler:
   ["1882-09-13", { ruler: "United Kingdom" }], ["1886-01-01", { status: 1 }]]);
 own("MAHDI", [[D.QADIR, state("Mahdist State", "Mahdist State", { lay: 1 })]]);
 own("ERITREA", [[D.KASSALA_ITALY, state("Eritrea", "Italian Eritrea", { ruler: "Kingdom of Italy", status: 1, host: true, lay: 1 })]]);
-own("CFS", [[D.LADO_CLAIM, state("Congo Free State")]]);
+own("CFS", [[D.LADO_CLAIM, state("Congo Free State", "Congo Free State", { ruler: "Kingdom of Belgium", status: 5 })]]);   // as east-central.mjs has it
 own("AES", [[D.CONDOMINIUM, state("Anglo-Egyptian Sudan", "Anglo-Egyptian Sudan", { ruler: "United Kingdom", status: 1 })]]);
 own("DARFUR", [[START, state("Sultanate of Darfur")]]);
 own("MASALIT", [[START, state("Masalit Sultanate")]]);

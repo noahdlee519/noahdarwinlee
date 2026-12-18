@@ -133,7 +133,7 @@ test("dated facts: who holds the zone on the day, and who claims it", () => {
   is("NGA/KANO", "1899-12-31", "SOKOTO", "RNC"); is("NGA/KANO", "1900-01-01", "SOKOTO", "NNIG");  // the Protectorate of Northern Nigeria
   is("NGA/KANO", "1903-02-02", "SOKOTO", "NNIG"); is("NGA/KANO", "1903-02-03", "NNIG");           // Kano taken
   is("NGA/SOK_E", "1903-03-14", "SOKOTO", "NNIG"); is("NGA/SOK_E", "1903-03-15", "NNIG");         // Sokoto taken
-  is("NGA/NUPE", "1898-12-31", "SOKOTO", "RNC"); is("NGA/NUPE", "1899-01-01", "NNIG");            // Bida, taken in January 1897, in the colony's shape
+  is("NGA/NUPE", "1897-01-26", "SOKOTO", "RNC"); is("NGA/NUPE", "1897-01-27", "RNC"); is("NGA/NUPE", "1900-01-01", "NNIG");   // Bida, taken 27 January 1897
   is("NGA/ADAMAWA", "1901-08-31", "SOKOTO", "NNIG"); is("NGA/ADAMAWA", "1901-09-01", "NNIG");     // Yola, September 1901
   is("NGA/HADEJIA", "1905-12-31", "SOKOTO", "NNIG"); is("NGA/HADEJIA", "1906-01-01", "NNIG");
   is("NGA/BORGU", "1898-06-13", "BORGU"); is("NGA/BORGU", "1898-06-14", "BORGU", "RNC");          // the convention of 14 June 1898
@@ -146,9 +146,9 @@ test("dated facts: who holds the zone on the day, and who claims it", () => {
   is("TCD/BAGIRMI", "1896-12-31", "BAGIRMI"); is("TCD/BAGIRMI", "1897-01-01", "BAGIRMI", "FCHAD");
   // Dahomey, Niger, and Kamerun.
   is("BEN/DAHOMEY", "1892-11-16", "DAHOMEY"); is("BEN/DAHOMEY", "1892-11-17", "DAHOMEY", "FWA");  // Abomey entered
-  is("BEN/DAHOMEY", "1894-12-31", "DAHOMEY", "FWA"); is("BEN/DAHOMEY", "1895-01-01", "DAHOMEYC");
+  is("BEN/DAHOMEY", "1894-01-24", "DAHOMEY", "FWA"); is("BEN/DAHOMEY", "1894-01-25", "DAHOMEYC");   // Behanzin surrenders
   is("NER/DAMAGARAM", "1899-07-29", "DAMAGARAM", "FWA"); is("NER/DAMAGARAM", "1899-07-30", "FWA");  // Zinder
-  is("NER/AIR", "1904-12-31", "AIR", "FWA"); is("NER/AIR", "1905-01-01", "NIGER");                 // Agadez, occupied 1904
+  is("NER/AIR", "1903-12-31", "AIR", "FWA"); is("NER/AIR", "1904-01-01", "NIGER");                 // Agadez, occupied 1904
   is("CMR/MANDARA", "1893-11-14", "MANDARA"); is("CMR/MANDARA", "1893-11-15", "MANDARA", "KAMERUN"); // the Anglo-German agreement
   is("CMR/NGAOUNDERE", "1900-12-31", "SOKOTO", "KAMERUN"); is("CMR/NGAOUNDERE", "1901-01-01", "KAMERUN");
   is("TCD/MUNDANG", "1894-03-14", "MUNDANG"); is("TCD/MUNDANG", "1894-03-15", "MUNDANG", "FCHAD"); // the Franco-German agreement

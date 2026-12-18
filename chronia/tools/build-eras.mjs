@@ -3174,6 +3174,10 @@ const britishAmerica = (list) => list.flatMap((s) => {
 // along the coast (a source's coarser shore against the units') is dropped. Used by the tables of 476 to 961 and 1648 to 1885.
 // opts.whole: the share of a span's cells on the mask's at which it is dropped whole (0.9); opts.keepKm2: a piece left beside the mask
 // at least this large is kept even when it lies mostly within two cells of it (the bridge's edge runs between states, not along a coast).
+// The spans of Africa's six tables: another table's mask cuts them, but never drops them whole or drops their small pieces beside it as
+// slivers, since a table's zones are exact and meet the next table's along today's borders (east-central's Ntcheu, 4,000 km² beside
+// Mozambique, and its Madi beside the Nile's land were lost so; integration of 17 December 2026).
+const TABLE_SRC = new Set(["westafrica", "guinea", "eastcentral", "southern", "horn", "nile"]);
 const maskOut = (list, mask, FROM, TO, opts = {}) => {
   const WHOLE = opts.whole ?? 0.9, KEEP_KM2 = opts.keepKm2 ?? Infinity, OFF_CELLS = (opts.offKm2 ?? Infinity) / 772, THICK_KM = opts.keepThickKm ?? 0;
   const box = (w, s, e, n) => [[[[w, s], [e, s], [e, n], [w, n], [w, s]]]];
@@ -3209,7 +3213,7 @@ const maskOut = (list, mask, FROM, TO, opts = {}) => {
   const maskCells = cellsOf(mask);
   let dropped = 0;
   list = list.filter((s) => {
-    if (s.small || s.first < FROM || s.last > TO || !boxHit(s.box, mb)) return true;
+    if (s.small || TABLE_SRC.has(s.src) || s.first < FROM || s.last > TO || !boxHit(s.box, mb)) return true;
     const cs = s.cells || cellsOf(s.polys), all = cellSum(cs);
     if (!all) return true;
     let w = 0;
@@ -3229,7 +3233,7 @@ const maskOut = (list, mask, FROM, TO, opts = {}) => {
   let shorn = 0;
   list = list.map((s) => {
     if (!s.tableMasked) return s;
-    const inside = s.first >= FROM && s.last <= TO;
+    const inside = s.first >= FROM && s.last <= TO && !TABLE_SRC.has(s.src);
     const polys = inside ? s.polys.filter((p) => { if (!touchesMask(p)) return true; const pk = km2Of([p]); if (pk >= KEEP_KM2 && (!THICK_KM || (2 * pk) / ringKm(p[0]) >= THICK_KM)) return true; const cs = cellsOf([p]); if (!cs.size) return !near.has(cellAt(p[0][0])); let n = 0; for (const c of cs) if (near.has(c)) n++; return n <= 0.5 * cs.size; }) : s.polys;
     if (polys.length !== s.polys.length) shorn++;
     const out = polys.length === s.polys.length ? { ...s } : polys.length ? withBox({ ...s, polys, geoHash: undefined }) : null;
@@ -3400,7 +3404,7 @@ const africaTable = (env, T) => {
     PART.tables.push({ label: T.label, src: T.src, O: T.owners, partition: C.partition });
     PART.mask = PART.mask.length ? rewind(tryClip(clip.union, PART.mask, C.partition.mask) || PART.mask.concat(C.partition.mask)) : C.partition.mask;
     PART.box = boxOf(PART.mask);
-    console.log("partition: " + T.label + ": " + C.partition.rows.length + " rows run on past 1885 or carry a claim (" + Math.round(km2Of(C.partition.mask)) + " km²)");
+    console.log("partition: " + T.label + ": " + C.partition.rows.length + " rows of the partition (" + Math.round(km2Of(C.partition.mask)) + " km²)");
   }
   return C;
 };
@@ -3710,12 +3714,11 @@ function addPartition(list, csNames, endDay) {
     // An owner with `lay` (tools/nile.mjs: the Mahdist State, Egypt, and Italy's Eritrea in the Sudan, whose shapes in the rows of 1886
     // are wrong for these years) is laid as Africa's own states are, though the rows of 1886 draw a state of its name; where CShapes
     // draws that state itself in those days, the span carries no label, which CShapes' own span keeps.
-    if (stateOf(name) && !r.at.lay) { held.push({ name, polys, box: boxOf(polys), first: r.first, last: r.last >= dayOf(PARTITION_TO) ? endDay : r.last }); continue; }
+    if (stateOf(name)) { held.push({ name, polys, box: boxOf(polys), first: r.first, last: r.last >= dayOf(PARTITION_TO) ? endDay : r.last, lay: !!r.at.lay }); continue; }
+    // A claimant is only a name on the owner's row: CShapes need not draw it yet.
     const claimant = r.claimant ? nm(r.claimant.name) : "";
-    if (claimant && !stateOf(claimant)) console.warn("partition: " + T.label + ": " + name + " is claimed by " + claimant + ", which CShapes does not draw");
-    const kin = r.at.lay ? lineageNames(name) : null, csDrawn = !!kin && list.some((x) => x.cs && !x.piece && kin.includes(x.name) && x.first <= r.last && r.first <= x.last);
     let pieces = [withBox({ name, wiki: r.at.wiki || r.at.name, ruler: nm(r.at.ruler), part: "", people: r.at.people ? 1 : 0, b: 1, status: r.at.ruler ? r.at.status || 0 : 0,
-      first: r.first, last: r.last, polys, src: T.src, ...(claimant ? { claimant } : {}), ...(csDrawn ? { noLabel: true } : {}) })];
+      first: r.first, last: r.last, polys, src: T.src, ...(claimant ? { claimant } : {}) })];
     for (const x of smalls) if (x.first <= r.last && r.first <= x.last && boxHit(x.box, pieces[0].box)) pieces = carve(pieces, x).map((p) => withBox({ ...p }));
     laid.push(...pieces);
   }
@@ -3726,45 +3729,78 @@ function addPartition(list, csNames, endDay) {
     list.push(sm);
     for (const f of fringe) { list.push(withBox({ ...sm, piece: true, noLabel: true, first: f.first, last: f.last, polys: f.polys })); fringeKm2 += km2Of(f.polys); pieces++; }
   }
-  // The zones of a state CShapes draws: the part of the zone that no CShapes span holds goes to the state's own span, for each stretch on
-  // which the CShapes spans there stand still.
-  let rest = 0, restKm2 = 0, missing = new Set();
-  // The CShapes shapes over a zone stand still for many stretches (a span cut in time keeps its shape), so what they leave of the
-  // zone is worked out once for each set of shapes, and stretches that leave the same land to the same span are one piece.
+  // Control (integration, 17 December 2026: "a control entry is true from its own day"). A zone handed to a state CShapes draws is that
+  // state's own CShapes shape where CShapes draws the state (or the state that follows it on that land: its lineage, or a CShapes code
+  // one of its rows has) over most of the zone. Where it does not yet (the state begins later in CShapes, or its shape does not reach the
+  // zone yet), the zone, but for what the state's own shapes hold of it, is laid as the state itself: a piece of its CShapes row of the
+  // day, or of its first row from 1886, under that row's name, ruler, and status, over whatever else holds the land, until CShapes'
+  // shape of the state covers it; labelled if the state has no other land that day. Where the state's shape covers most of the zone,
+  // only the part no CShapes span holds is given to it. An owner with `lay` (tools/nile.mjs: Egypt, Eritrea, and the Mahdist State,
+  // whose shapes in the rows of 1886 to 1898 are wrong for the Sudan) is always laid so. After PARTITION_TO only the second rule
+  // holds, and only as long as the state goes on.
+  let rest = 0, restKm2 = 0, early = 0, earlyKm2 = 0, missing = new Set();
   const shapeNo = new WeakMap();
   let shapes = 0;
   const noOf = (polys) => { if (!shapeNo.has(polys)) shapeNo.set(polys, ++shapes); return shapeNo.get(polys); };
+  const isState = (x) => !x.piece && !x.laidAs && (x.cs || x.src === "back");
+  const stateSpans = (name) => {
+    const kin = new Set(lineageNames(name)), gws = new Set(list.filter((x) => x.cs && kin.has(x.name)).map((x) => String(x.cs.p.gwcode)));
+    return list.filter((x) => isState(x) && (kin.has(x.name) || (x.cs && gws.has(String(x.cs.p.gwcode)))));
+  };
+  const lastDay = dayOf(PARTITION_TO);
+  held.forEach((h, hi) => { h.no = hi + 1; });
   for (const h of held) {
-    let gw = null;
-    const memo = new Map(), made = [];
-    const cs = list.filter((x) => x.cs && !x.piece && x.first <= h.last && h.first <= x.last && boxHit(x.box, h.box));
-    const cuts = [...new Set([h.first, h.last + 1, ...cs.flatMap((x) => [x.first, x.last + 1])])].filter((d) => d >= h.first && d <= h.last + 1).sort((a, b) => a - b);
+    const mine = stateSpans(h.name);
+    if (!mine.length) { missing.add(h.name + " from " + yearOfDay(h.first)); continue; }
+    const ref = mine.reduce((x, y) => (y.first < x.first ? y : x)), kin = new Set(lineageNames(h.name));
+    const near = mine.filter((x) => x.first <= h.last && h.first <= x.last && boxHit(x.box, h.box));
+    const all = list.filter((x) => isState(x) && x.first <= h.last && h.first <= x.last && boxHit(x.box, h.box));
+    const cuts = [...new Set([h.first, h.last + 1, ...all.flatMap((x) => [x.first, x.last + 1])])].filter((d) => d >= h.first && d <= h.last + 1).sort((a, b) => a - b);
+    const zoneKm2 = km2Of(h.polys), memo = new Map(), made = [];
+    // The state's successor under another name on that land: once all the state's own rows have ended, a CShapes row under the same
+    // ruler (the Natal of 1910 in the Union, French West Africa's land in its colonies of 1904 and 1905) counts as the state's.
+    const ruler = ref.cs && String(ref.cs.p.owner) !== String(ref.cs.p.gwcode) ? String(ref.cs.p.owner) : null, mineEnd = Math.max(...mine.map((x) => x.last));
+    let covered = false;
     for (let k = 0; k + 1 < cuts.length; k++) {
-      const a = cuts[k], b = cuts[k + 1] - 1, on = cs.filter((x) => x.first <= a && a <= x.last);
-      const own = on.find((x) => lineageNames(h.name).includes(x.name)) || on.find((x) => gw && String(x.cs.p.gwcode) === gw);
-      // After PARTITION_TO the pieces follow the state only as long as its lineage or its code goes on (Southern Rhodesia's ends
-      // with the Federation of 1953, and the land is then what the other steps make it).
-      if (!own && a > dayOf(PARTITION_TO)) break;
-      if (!own) { missing.add(h.name + " from " + yearOfDay(a)); continue; }
-      gw = String(own.cs.p.gwcode);
-      const key = on.map((x) => noOf(x.polys)).sort((x, y) => x - y).join(",");
-      if (!memo.has(key)) memo.set(key, rewind(subtract(h.polys, on.map((x) => x.polys)).filter((q) => polyKm2(q) >= 1)));
-      const left = memo.get(key);
-      if (!left.length) continue;
-      const prev = made[made.length - 1];
-      if (prev && prev.key === key && prev.own === own.cs && prev.last === a - 1) { prev.last = b; continue; }
-      made.push({ key, own: own.cs, span: own, first: a, last: b, polys: left });
+      const a = cuts[k], b = cuts[k + 1] - 1, on = all.filter((x) => x.first <= a && a <= x.last);
+      const onMine = near.filter((x) => x.first <= a && a <= x.last).concat(a > mineEnd && ruler ? on.filter((x) => x.cs && String(x.cs.p.owner) === ruler) : []);
+      if (a > lastDay && !onMine.length) break;
+      const key = onMine.map((x) => noOf(x.polys)).sort((x, y) => x - y).join(",") + "|" + on.map((x) => noOf(x.polys)).sort((x, y) => x - y).join(",");
+      if (!memo.has(key)) {
+        const off = onMine.length ? rewind(subtract(h.polys, onMine.map((x) => x.polys))) : h.polys;
+        memo.set(key, { off, share: 1 - km2Of(off) / zoneKm2, rest: null });
+      }
+      const M = memo.get(key);
+      // Once CShapes draws the state (or its successor) over most of the zone, CShapes stands there for the rest of the run.
+      if (!h.lay && !covered && M.share >= 0.5) covered = true;
+      const lay = h.lay || (!covered && a <= lastDay);
+      if (!lay && !onMine.length) continue;
+      if (!lay && !M.rest) M.rest = rewind(subtract(h.polys, on.map((x) => x.polys))).filter((q) => polyKm2(q) >= 1);
+      const polys = lay ? M.off.filter((q) => polyKm2(q) >= 1) : M.rest;
+      if (!polys.length) continue;
+      // The state's own row of the day, or its last before the day (French West Africa from 8 April to 31 December 1904, which
+      // CShapes leaves blank between its end and its colonies' first day), or its first: never a successor's, whose land it is not.
+      const own = near.filter((x) => x.first <= a && a <= x.last), before = mine.filter((x) => x.last < a);
+      const span = own[0] || (before.length ? before.reduce((x, y) => (y.last > x.last ? y : x)) : ref);
+      // A label where the state has no other land that day (Dahomey in 1894, Northeastern Rhodesia before 1900).
+      const label = (lay || !own.length) && !list.some((x) => !x.piece && kin.has(x.name) && x.first <= a && a <= x.last);
+      const prev = made[made.length - 1], tag = key + "|" + lay + "|" + label + "|" + noOf(span.polys);
+      if (prev && prev.tag === tag && prev.last === a - 1) { prev.last = b; continue; }
+      made.push({ tag, span, lay, label, first: a, last: b, polys });
     }
     for (const m of made) {
-      const piece = withBox({ ...m.span, piece: true, noLabel: true, first: m.first, last: m.last, polys: m.polys });
+      let span = m.span;
+      // A capital only where it lies on the piece.
+      if (m.label && span.cs && span.cs.p.capname && span.cs.p.caplong != null && !d3.geoContains({ type: "MultiPolygon", coordinates: m.polys }, [+span.cs.p.caplong, +span.cs.p.caplat])) span = { ...span, cs: { ...span.cs, p: { ...span.cs.p, capname: null } } };
+      const piece = withBox({ ...span, piece: !m.label, noLabel: !m.label, laidAs: h.no, first: m.first, last: m.last, polys: m.polys });
       list = carve(list.filter((x) => !x.small), piece).concat(list.filter((x) => x.small));
       list.push(piece);
-      rest++; restKm2 += km2Of(m.polys);
+      if (m.lay) { early++; earlyKm2 += km2Of(m.polys); } else { rest++; restKm2 += km2Of(m.polys); }
     }
   }
   if (missing.size) console.warn("partition: zones handed to a state CShapes does not draw there on those days: " + [...missing].join("; "));
   console.log("partition: " + laid.length + " spans of Africa's states and peoples laid over the spans from 1886 (" + laid.filter((x) => x.claimant).length + " of them claimed), "
-    + pieces + " strips of the spans under them given to them (" + Math.round(fringeKm2) + " km²), " + rest + " pieces of zones handed to a state that CShapes leaves to no one given to it (" + Math.round(restKm2) + " km²), " + Math.round((Date.now() - t0) / 1000) + " s");
+    + pieces + " strips of the spans under them given to them (" + Math.round(fringeKm2) + " km²), " + early + " pieces of zones handed to a state before CShapes draws it there laid as that state (" + Math.round(earlyKm2) + " km²), " + rest + " pieces of zones handed to a state that CShapes leaves to no one given to it (" + Math.round(restKm2) + " km²), " + Math.round((Date.now() - t0) / 1000) + " s");
   return list;
 }
 
@@ -4559,9 +4595,9 @@ const nativeCarry = (list) => peopleCarry(list, { region: AMERICAS, inRegion: in
 const africaCarry = (list) => peopleCarry(list, { region: AFRICA_BOX, inRegion: inAfrica, first: AFRICA_FROM, maps: AFRICA_MAPS, blankets: /^$/, notYet: /^$/, label: "Africa's", recast: AFRICA_RECAST, skip: (name, box) => name === "Sotho" && box[3] > 0 });
 // In a fast build of North America (NA_ONLY) the tables of other regions are left out (naStep), and so is the carrying of the Americas'
 // peoples, which reaches North America no more (it gives way to the nations) and took most of a fast build's time in Mexico.
-// A fast build with CHRONIA_MODERN whose box does not reach the Americas leaves out their steps too (naHere), which took a fast build of
+// A fast build with CHRONIA_MODERN whose box does not reach the Americas (its west edge east of 30° W) leaves out their steps too (naHere), which took a fast build of
 // Africa some minutes and drew nothing in it.
-const naHere = (f) => (FAST_MODERN && !boxHit(NA_BOX, [-170, 1, -10, 85]) ? (list) => list : f);
+const naHere = (f) => (FAST_MODERN && NA_BOX[0] > -30 ? (list) => list : f);
 dated = fillSmallGaps(resolveOverlaps(naHere(caribbean)(naStep(australia)(naStep(nile)(naStep(horn)(naStep(southern)(naStep(eastCentral)(naStep(guinea)(naStep(westAfrica)(naStep(centralAsia)(naStep(caucasus)(naStep(napoleonic)(naStep(medieval)(naStep(africaCarry)(naStep(nativeCarry)(naHere(naNations)(naHere(britishAmerica)(naHere(canada)(naHere(northAmerica)(naStep(southAsia)(naHere(colonies)(naStep(redraw1886)(naStep(italy)(naStep(stages)(dated))))))))))))))))))))))), "from " + DATED_FROM + " to " + DATED_TO));
 // Crumbs of Cliopatria's and historical-basemaps' shapes in empty land (Noah, 14 December 2026, of 15 July 1815: in the Empty Quarter west
 // of Oman, "one small dark patch" named "Emirate of Diriyah", "same random diriyah patch here"). Cliopatria draws the Emirate of Diriyah
@@ -4899,6 +4935,9 @@ const CAP_NAME = {
 };
 // Capitals set by hand where Wikidata gives only the first or a wrong one, in its rows' form: [name, lon, lat, from, to, preferred, founded].
 const CAP_SET = {
+  // Msiri's Yeke Kingdom (wiki "Msiri", which names no capital the builder finds): Bunkeya, from its founding to his death (20 December
+  // 1891; the partition of Africa, 17 December 2026).
+  "Msiri": [["Bunkeya", 26.97, -10.40, 1856, 1891, 0, null]],
   // Wikidata gives only Câmpulung, the first seat (c. 1300). Târgoviște from 1418 and Bucharest from 1659 (Wikipedia's Târgoviște;
   // bucharest.ro); rulers went back and forth between the two until Brâncoveanu, and the year Bucharest was named is taken.
   "Ottoman Empire": [["Söğüt", 30.181, 40.019, 1299, 1325, 0, null], ["Bursa", 29.062, 40.197, 1326, 1362, 0, null], ["Edirne", 26.556, 41.677, 1363, 1452, 0, null], ["Constantinople", 28.98, 41.013, 1453, 1922, 0, null]],
@@ -6070,7 +6109,9 @@ const CS_REDRAW = [
 ];
 const CS_BACK = [
   { gw: "510", until: "1890-12-31", names: [["1886-01-01", "German East Africa", 1, "German Empire"]] },
-  { gw: "625", until: "1899-01-18", names: [["1886-01-01", "Mahdist State", 0, ""], ["1898-09-02", "Anglo-Egyptian Sudan", 1, "United Kingdom"]] },
+  // The Anglo-Egyptian Sudan begins with the Condominium agreement (19 January 1899), as CShapes and tools/nile.mjs have it, not with
+  // Omdurman (2 September 1898): to then the land the Nile table leaves to this shape stays the Mahdist State's (integration, 17 December 2026).
+  { gw: "625", until: "1899-01-18", names: [["1886-01-01", "Mahdist State", 0, ""]] },
   { gw: "620", until: "1912-10-17", names: [["1886-01-01", "Ottoman Empire", 0, ""]] },
   { gw: "678", until: "1918-10-29", names: [["1886-01-01", "Ottoman Empire", 0, ""]] },
   { gw: "670", until: "1932-09-22", names: [["1886-01-01", "Emirate of Nejd", 0, "", "Emirate of Nejd"], ["1891-01-24", "Emirate of Jabal Shammar", 0, ""], ["1902-01-15", "Emirate of Nejd", 0, "", "Emirate of Riyadh"], ["1921-08-22", "Sultanate of Nejd", 0, ""], ["1926-01-08", "Kingdom of Hejaz and Nejd", 0, ""]] },
@@ -6085,7 +6126,9 @@ const HB_MODERN_DROP = [["Arabia"], ["Arabia (Nejd)"], ["Emirate of Bin Shal'an"
 // Denmark's colony, and the coast beside it came out as a second, rulerless Danish Greenland.
 // The last six are the islands of the British Lesser Antilles, which Cliopatria begins years off their independence (Antigua and
 // Saint Kitts in 1967, Saint Vincent in 1969, Grenada in 1976); the small territories' table draws them with their days.
-const CLIO_MODERN_DROP = new Set(["British Africa", "New Hebrides", "Greenland", "Saint Kitts", "Antigua and Barbuda", "Saint Vincent", "Grenada", "Commonwealth of Dominica", "Saint Lucia"]);
+// Cliopatria's "Natalia Republic" runs on to 1910 as its name for Natal, which CShapes draws from 1886: it showed only on 30 May 1910,
+// the day between CShapes' Natal and the Union (integration of 17 December 2026).
+const CLIO_MODERN_DROP = new Set(["Natalia Republic", "British Africa", "New Hebrides", "Greenland", "Saint Kitts", "Antigua and Barbuda", "Saint Vincent", "Grenada", "Commonwealth of Dominica", "Saint Lucia"]);
 // Cliopatria's polities from 1886 that it draws with no ruler, though they are a state's dependencies: the scattered "British Overseas
 // Territories" of its last map.
 const CLIO_MODERN_RULER = { "British Overseas Territories": "United Kingdom" };

@@ -2,7 +2,7 @@
 //
 // Who holds each point of a grid over Africa on any day from 1880 to 1914, on both sides of 1 January 1886, as the page sees it (the
 // partition of Africa, docs/superpowers/specs/2026-12-17-chronia-africa-partition-design.md). It reads the last dated file (the years
-// 1860 to 1885, with its rows' days) and modern.json (from 1886), both at their coarse level, from data/ or from a fast build's folder
+// 1860 to 1885, with its rows' days) and modern.json (from 1886), both at their detailed level (AFRICA_FRAME_LEVEL=lo for the coarse), from data/ or from a fast build's folder
 // (CHRONIA_NA with CHRONIA_BOX; see build-eras.mjs). A holder is the owner's name, its ruler, and the colony that claims it, if any
 // (the claimant: the twelfth item of a dated row and the eleventh of a row of modern.json, since 17 December 2026); where shapes
 // overlap the smallest is taken, as the page's own hit test picks it. Days are counted from 1 January 1886, as the data counts them,
@@ -24,6 +24,7 @@ const client = require("topojson-client");
 // Africa and its islands close inshore, with the edge of Arabia that the box cannot help taking in (the points there count, as they
 // did in the measure of 16 December 2026; they rarely change).
 export const BOX = [-19, -36, 53, 38];
+const LEVEL = process.env.AFRICA_FRAME_LEVEL || "hi";
 const DAY0 = Date.UTC(1886, 0, 1), DAY_MS = 86400000;
 export const dayOf = (iso) => { const [y, m, d] = iso.split("-").map(Number); return Math.round((Date.UTC(y, m - 1, d) - DAY0) / DAY_MS); };
 export const isoOf = (day) => new Date(DAY0 + day * DAY_MS).toISOString().slice(0, 10);
@@ -48,11 +49,15 @@ export function loadShapes(dir, from = dayOf("1880-01-01"), to = dayOf("1914-12-
   const eras = JSON.parse(readFileSync(resolve(dir, "eras.json"), "utf8"));
   const names = eras.polities.map((p) => p[0]);
   const shapes = [];
+  // The detailed lines (the "-hi" file beside each, which the page draws once it has them) unless AFRICA_FRAME_LEVEL=lo: at the coarse
+  // level a point within a few kilometres of a border can read differently in the dated file and in modern.json for no reason but the
+  // simplification.
+  const hiOf = (file) => (LEVEL === "lo" ? null : JSON.parse(readFileSync(resolve(dir, file.replace(/\.json$/, "-hi.json")), "utf8")).hi);
   const take = (body, file, i, a, z, meta) => {
     if (z < from || a > to) return;
-    const gm = body.lo.objects.p.geometries[i];
+    const topo = body.hi || body.lo, gm = topo.objects.p.geometries[i];
     if (!gm || gm.type == null) return;
-    const g = client.feature(body.lo, gm).geometry;
+    const g = client.feature(topo, gm).geometry;
     if (!g) return;
     const b = bboxOf(g);
     if (b[2] < BOX[0] || b[0] > BOX[2] || b[3] < BOX[1] || b[1] > BOX[3]) return;
@@ -63,6 +68,7 @@ export function loadShapes(dir, from = dayOf("1880-01-01"), to = dayOf("1914-12-
     if (from >= 0) break;
     const body = JSON.parse(readFileSync(resolve(dir, file), "utf8"));
     if (body.to < y0) continue;
+    body.hi = hiOf(file);
     const days = new Map((body.days || []).map((d) => [d[0], d]));
     body.rows.forEach((r, i) => {
       const d = days.get(i), a = d && d[1] != null ? d[1] : dayOf(r[2] + "-01-01"), z = d && d[2] != null ? d[2] : dayOf(r[3] + "-12-31");
@@ -71,6 +77,7 @@ export function loadShapes(dir, from = dayOf("1880-01-01"), to = dayOf("1914-12-
   }
   if (to >= 0 && existsSync(resolve(dir, "modern.json"))) {
     const body = JSON.parse(readFileSync(resolve(dir, "modern.json"), "utf8"));
+    body.hi = hiOf("modern.json");
     const end = dayOf(body.to);
     body.rows.forEach((r, i) => take(body, "modern.json", i, r[2], r[3] < 0 ? end : r[3], { name: names[r[0]], ruler: r[1] >= 0 ? names[r[1]] : "", claimant: r[10] != null && r[10] >= 0 ? names[r[10]] : "", people: r[9] || 0 }));
   }

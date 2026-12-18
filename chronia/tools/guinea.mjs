@@ -233,11 +233,10 @@ own("SENEGAL", [...under("france", D.SAINT_LOUIS, D.SL_BRITISH1, colony("French 
   ...under("france", D.SL_FRENCH2, D.SL_BRITISH2, colony("French Senegal", "French conquest of Senegal")),
   ...under("britain", D.SL_BRITISH2, D.SL_FRENCH3, colony("British Senegal", "British capture of Senegal")),
   ...under("france", D.SL_FRENCH3, "1886-01-01", colony("French Senegal", "French conquest of Senegal"))]);
-// French Sudan: from 1886 the table draws the land France held on the Niger and the upper Senegal (and the Guinea of Samori's wars) as
-// "Soudan français" until the Federation of 16 June 1895, because CShapes draws no colony there before that day (its French West Africa
-// begins on 16 June 1895, its French Sudan on 1 January 1905): a name CShapes does not draw is laid by the partition's builder as a span
-// of its own, a name it does draw would leave the land blank. The partition of Africa, 17 December 2026.
-own("FRSUDAN", [[D.BAFOULABE, { ...colony("French Sudan", "French Sudan"), ruler: "French Third Republic" }], ["1886-01-01", { name: "Soudan français", wiki: "French Sudan" }]]);
+// French Sudan: France's land on the Niger and the upper Senegal (and the Guinea of Samori's wars) from Bafoulabé to the Federation of 16
+// June 1895. CShapes draws no colony there before that day (its French West Africa begins on 16 June 1895, its French Sudan on 1 January
+// 1905); the partition's builder lays a colony over the zones it controls before CShapes draws it there (integration of 17 December 2026).
+own("FRSUDAN", [[D.BAFOULABE, { ...colony("French Sudan", "French Sudan"), ruler: "French Third Republic" }]]);
 // The colonies the partition hands zones to, and the claimants of 1886 to 1920, as the rows of 1886 name them (CShapes' French West
 // Africa from 16 June 1895, French Sudan from 1 January 1905, Guinea from 1 January 1894, Côte d'Ivoire from 10 January 1889). The
 // claimants are named from 1880 so that a claim may precede the colony's own first day; the builder warns of that, and the page

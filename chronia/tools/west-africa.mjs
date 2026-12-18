@@ -105,7 +105,9 @@ const D = {
   CHARTER: "1886-07-10",          // the Royal Niger Company's charter, on the National African Company's treaties of 1885 with Sokoto and Gwandu
   SAY_BARRUWA: "1890-08-05",      // the Anglo-French declaration: the caliphate and Bornu in Britain's sphere, the land north of the line France's
   CONV_1898: "1898-06-14",        // the Anglo-French convention: Borgu divided, the line to Lake Chad
-  NNIG_SHAPE: "1899-01-01",       // CShapes' Northern Nigeria begins: Bida and Ilorin (taken 27 January and 16 February 1897), Igala, and Lokoja are its land
+  NNIG_SHAPE: "1899-01-01",       // CShapes' Northern Nigeria begins; Igala and Okun, whose day of control the table does not know, from then
+  BIDA: "1897-01-27",             // Bida taken by the Royal Niger Company (integration of 17 December 2026: the real day, not CShapes')
+  ILORIN_FALL: "1897-02-16",      // Ilorin taken by the Company
   NNIG_CLAIM: "1900-01-01",       // the charter surrendered: the Protectorate of Northern Nigeria
   BORGU_CONTROL: "1900-01-01",    // Borgu, by about 1900 (date uncertain)
   NNIG_1901: "1901-01-01",        // Kontagora and Bida's settlement, Muri, Wukari, Yauri, and Argungu, by 1901 (date uncertain)
@@ -125,7 +127,8 @@ const D = {
   MAYO_KEBBI: "1904-01-01",       // Mundang and Massa of the Mayo-Kebbi, by about 1904 (date uncertain)
   // Dahomey, Niger, Chad's neighbours, and Kamerun (France and Germany).
   ABOMEY: "1892-11-17",           // Abomey entered; Behanzin surrendered on 25 January 1894
-  DAHOMEY_SHAPE: "1895-01-01",    // CShapes' Dahomey begins: Behanzin's kingdom, Allada, Whydah, Porto-Novo, and the Mahi are its land
+  DAHOMEY_SHAPE: "1895-01-01",    // CShapes' Dahomey begins: Porto-Novo, the Mahi, Ketu, and the Aja, whose day of control the table does not know, from then
+  BEHANZIN: "1894-01-25",         // Behanzin surrenders: the kingdom France's (Abomey entered 17 November 1892; the king France installed is not drawn)
   FWA_SHAPE: "1895-06-16",        // French West Africa
   KAMERUN_CLAIM: "1893-11-15",    // the Anglo-German agreement: the sphere to Lake Chad, confirmed by the Franco-German agreement of 15 March 1894
   FRANCO_GERMAN: "1894-03-15",    // the Franco-German agreement
@@ -134,7 +137,8 @@ const D = {
   ZINDER: "1899-07-30",           // Zinder (Damagaram) taken
   NIGER_1900: "1900-01-01",       // the Zarma, Dendi, and Adar country, by about 1900 (date uncertain)
   NIGER_1901: "1901-01-01",       // the Mawri, by about 1901 (date uncertain)
-  NIGER_SHAPE: "1905-01-01",      // CShapes' Niger begins; Agadez was occupied in 1904 (the day is not known)
+  NIGER_SHAPE: "1905-01-01",      // CShapes' Niger begins: the Tuareg of the Azawagh from then (date uncertain)
+  AGADEZ: "1904-01-01",           // Agadez occupied by the French, 1904 (the day is not known)
   KAMERUN_1901: "1901-01-01",     // Ngaoundere and Garoua, 1901 (the days are not known)
   KAMERUN_1902: "1902-01-01",     // Maroua, Mora, and Dikwa, 1902 (the days are not known)
   KAMERUN_1903: "1903-01-01",     // the Kotoko towns, by about 1903 (date uncertain)
@@ -212,8 +216,8 @@ own("RNC", [[D.CHARTER, colony("Royal Niger Company Territories", "Royal Niger C
 own("NIGERIA", [[D.NIGERIA, colony("Nigeria", "Colony and Protectorate of Nigeria", UK)]]);
 own("FWA", [[D.SAY_BARRUWA, colony("French West Africa", "French West Africa", FR)]]);
 own("FCHAD", [[D.SAY_BARRUWA, colony("Chad", "Military Territory of Chad", FR)]]);
-own("NIGER", [[D.NIGER_SHAPE, colony("Niger", "Military Territory of Niger", FR)]]);
-own("DAHOMEYC", [[D.DAHOMEY_SHAPE, colony("Dahomey", "French Dahomey", FR)]]);
+own("NIGER", [[D.AGADEZ, colony("Niger", "Military Territory of Niger", FR)]]);
+own("DAHOMEYC", [[D.BEHANZIN, colony("Dahomey", "French Dahomey", FR)]]);
 own("KAMERUN", [["1884-07-14", colony("Kamerun", "Kamerun", "German Empire")]]);
 
 // The peoples.
@@ -291,7 +295,7 @@ add(R("ZARMA"), tl("1445 SONGHAI", D.TONDIBI + " ZARMA", D.SAY_BARRUWA + " ZARMA
 add(R("AREWA"), tl("1445 MAWRI", D.SAY_BARRUWA + " MAWRI claim:FWA", D.NIGER_1901 + " FWA"));
 add(R("TUAREG"), tl("1445 TUAREG", D.SAY_BARRUWA + " TUAREG claim:FWA", D.NIGER_SHAPE + " NIGER"));
 add(R("ADAR"), tl("1445 HAUSA", D.SAY_BARRUWA + " HAUSA claim:FWA", D.NIGER_1900 + " FWA"));
-add(R("AIR"), tl("1445 AIR", D.SAY_BARRUWA + " AIR claim:FWA", D.NIGER_SHAPE + " NIGER"));
+add(R("AIR"), tl("1445 AIR", D.SAY_BARRUWA + " AIR claim:FWA", D.AGADEZ + " NIGER"));
 
 // Hausaland and the caliphate: the Royal Niger Company's, then Northern Nigeria's (Kano 1903, Sokoto 1903, Burmi 1903).
 add([N("SOK_E")], tl("1445 GOBIR", D.ALKALAWA + " SOKOTO", D.CHARTER + " SOKOTO claim:RNC", D.NNIG_CLAIM + " SOKOTO claim:NNIG", D.SOKOTO_FALL + " NNIG"));
@@ -315,13 +319,13 @@ add(N("NASARAWA"), tl("1445 MIDBELT", D.NASARAWA + " SOKOTO", D.CHARTER + " SOKO
 add(N("KONTAGORA"), tl("1445 MIDBELT", D.KONTAGORA + " SOKOTO", D.CHARTER + " SOKOTO claim:RNC", D.NNIG_CLAIM + " SOKOTO claim:NNIG", D.NNIG_1901 + " NNIG"));
 add(N("MURI"), tl("1445 KWARARAFA", D.MURI + " SOKOTO", D.CHARTER + " SOKOTO claim:RNC", D.NNIG_CLAIM + " SOKOTO claim:NNIG", D.NNIG_1901 + " NNIG"));
 add(N("WUKARI"), tl("1445 KWARARAFA", D.CHARTER + " KWARARAFA claim:RNC", D.NNIG_CLAIM + " KWARARAFA claim:NNIG", D.NNIG_1901 + " NNIG"));
-add(N("NUPE"), tl("1445 NUPEP", D.NUPE + " NUPE", D.NUPE_SOKOTO + " SOKOTO", D.CHARTER + " SOKOTO claim:RNC", D.NNIG_SHAPE + " NNIG"));
+add(N("NUPE"), tl("1445 NUPEP", D.NUPE + " NUPE", D.NUPE_SOKOTO + " SOKOTO", D.CHARTER + " SOKOTO claim:RNC", D.BIDA + " RNC", D.NNIG_CLAIM + " NNIG"));
 add(N("BORGU"), tl("1445 BORGU", D.CONV_1898 + " BORGU claim:RNC", D.BORGU_CONTROL + " NNIG"));
 add(B("BORGU"), tl("1445 BORGU", D.CONV_1898 + " BORGU claim:FWA", D.BORGU_CONTROL + " DAHOMEYC"));
 
 // Yorubaland: Lagos's protectorate from 1891 to 1895, the Egba apart to 1914.
 add(N("OYO_N"), tl("1445 OYO", D.OYO_FALL + " LAGOSCOL"));
-add(N("ILORIN"), tl("1445 OYO", D.ILORIN + " ILORIN", D.ILORIN_SOKOTO + " SOKOTO", D.CHARTER + " SOKOTO claim:RNC", D.NNIG_SHAPE + " NNIG"));
+add(N("ILORIN"), tl("1445 OYO", D.ILORIN + " ILORIN", D.ILORIN_SOKOTO + " SOKOTO", D.CHARTER + " SOKOTO claim:RNC", D.ILORIN_FALL + " RNC", D.NNIG_CLAIM + " NNIG"));
 add(N("IBADAN"), tl("1445 YORUBA", D.OYO_WIDE + " OYO", D.IBADAN + " IBADAN", D.IBADAN_TREATY + " LAGOSCOL"));
 add(N("OSUN_N"), tl("1445 YORUBA", D.OYO_WIDE + " OYO", D.OSOGBO + " IBADAN", D.IBADAN_TREATY + " LAGOSCOL"));
 add(N("EGBA"), tl("1445 YORUBA", D.OYO_WIDE + " OYO", D.EGBA_TOWNS + " EGBAP", D.ABEOKUTA + " EGBA", D.NIGERIA + " NIGERIA"));
@@ -356,10 +360,10 @@ add(N("IJAW"), tl("1445 IJAW", D.ORIV + " IJAW claim:ORIV", D.DELTA_CONTROL + " 
 add(N("IGBO"), tl("1445 IGBO", D.ORIV + " IGBO claim:ORIV", D.SNIG_CLAIM + " IGBO claim:SNIG", D.ARO_FALL + " SNIG"));
 
 // The Slave Coast: France's from Abomey's entry (17 November 1892), the colony of Dahomey's shape from 1895.
-add(B("ALLADA"), tl("1445 ALLADA", D.ALLADA_DAHOMEY + " DAHOMEY", D.ABOMEY + " DAHOMEY claim:FWA", D.DAHOMEY_SHAPE + " DAHOMEYC"));
-add(B("OUIDAH"), tl("1445 WHYDAH", D.WHYDAH_DAHOMEY + " DAHOMEY", D.ABOMEY + " DAHOMEY claim:FWA", D.DAHOMEY_SHAPE + " DAHOMEYC"));
+add(B("ALLADA"), tl("1445 ALLADA", D.ALLADA_DAHOMEY + " DAHOMEY", D.ABOMEY + " DAHOMEY claim:FWA", D.BEHANZIN + " DAHOMEYC"));
+add(B("OUIDAH"), tl("1445 WHYDAH", D.WHYDAH_DAHOMEY + " DAHOMEY", D.ABOMEY + " DAHOMEY claim:FWA", D.BEHANZIN + " DAHOMEYC"));
 add(B("PORTONOVO"), tl("1445 ALLADA", D.PORTO_NOVO + " PORTONOVO", D.DAHOMEY_SHAPE + " DAHOMEYC"));
-add(B("DAHOMEY"), tl("1445 FON", D.DAHOMEY + " DAHOMEY", D.ABOMEY + " DAHOMEY claim:FWA", D.DAHOMEY_SHAPE + " DAHOMEYC"));
+add(B("DAHOMEY"), tl("1445 FON", D.DAHOMEY + " DAHOMEY", D.ABOMEY + " DAHOMEY claim:FWA", D.BEHANZIN + " DAHOMEYC"));
 add(B("MAHI"), tl("1445 MAHI", D.DAHOMEY_SHAPE + " DAHOMEYC"));
 add(B("KETU"), tl("1445 KETU", D.DAHOMEY_SHAPE + " DAHOMEYC"));
 add(B("AJA"), tl("1445 AJA", D.DAHOMEY_SHAPE + " DAHOMEYC"));

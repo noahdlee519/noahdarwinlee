@@ -90,7 +90,6 @@ const D = {
   LONDON: "1884-02-27",           // the London Convention
   NEWREP: "1884-08-16",           // the Nieuwe Republiek
   BECH_PROT: "1885-03-31",        // the Bechuanaland Protectorate
-  BECH_ROWS: "1886-01-01",        // the day CShapes' Bechuanaland begins
   BECH_NORTH: "1890-07-01",       // the Anglo-German agreement: Ngamiland and the north in Britain's sphere
   BECH_NORTH_END: "1891-01-01",   // the protectorate extended north in 1890 to 1891 (date uncertain)
   GHANZI: "1899-01-01",           // Ghanzi under the protectorate's administration (date uncertain)
@@ -191,7 +190,8 @@ const D = {
   BONGOLAVA: "1830-01-01",
   NOSYBE: "1841-01-01",
   FR_PROT: "1885-12-17",          // the Franco-Merina treaty
-  FR_ANNEX: "1896-08-06",         // Madagascar annexed (Antananarivo was taken on 30 September 1895)
+  FR_ANNEX: "1896-08-06",         // Madagascar annexed (CShapes' Madagascar from this day)
+  TANA: "1895-09-30",             // Antananarivo taken: the Merina zones France's (integration of 17 December 2026: the real day, not CShapes')
   MENABE_FALL: "1897-01-01",      // Menabe's kingdom ended in 1897 (the Sakalava's war went on to 1900; date uncertain)
   SAKALAVA_FALL: "1900-01-01",    // the Sakalava of the west and the Bara (date uncertain)
   SOUTH_FALL: "1905-01-01",       // the south (Mahafaly and Antandroy) to 1905 (date uncertain)
@@ -419,10 +419,10 @@ add(NAM("KARAS"), tl("1445 NAMA", D.GSWA + " NAMA claim:GSWA", D.WITBOOI + " GSW
 
 // Botswana.
 // The Tswana chiefdoms under the protectorate of 31 March 1885, drawn by CShapes as Bechuanaland from 1 January 1886; the chief stays.
-add(BWA("NGWATO"), tl("1445 TSWANA_P", D.TSWANA + " NGWATO", D.BECH_ROWS + " BECHPROT"));
-add(BWA("KWENA"), tl("1445 TSWANA_P", D.TSWANA + " KWENA", D.BECH_ROWS + " BECHPROT"));
-add(BWA("NGWAKETSE"), tl("1445 TSWANA_P", D.TSWANA + " NGWAKETSE", D.BECH_ROWS + " BECHPROT"));
-add(BWA("KGATLA"), tl("1445 TSWANA_P", D.KGATLA + " KGATLA", D.BECH_ROWS + " BECHPROT"));
+add(BWA("NGWATO"), tl("1445 TSWANA_P", D.TSWANA + " NGWATO", D.BECH_PROT + " BECHPROT"));
+add(BWA("KWENA"), tl("1445 TSWANA_P", D.TSWANA + " KWENA", D.BECH_PROT + " BECHPROT"));
+add(BWA("NGWAKETSE"), tl("1445 TSWANA_P", D.TSWANA + " NGWAKETSE", D.BECH_PROT + " BECHPROT"));
+add(BWA("KGATLA"), tl("1445 TSWANA_P", D.KGATLA + " KGATLA", D.BECH_PROT + " BECHPROT"));
 add([BWA("SOUTHEAST"), BWA("KGALAGADI")], tl("1445 TSWANA_P", D.BECH_PROT + " BECHPROT"));
 // Ngamiland: in Britain's sphere from the Anglo-German agreement of 1 July 1890, the protectorate extended to it in 1890 to 1891 (date uncertain).
 add(BWA("TAWANA"), tl("1445 TSWANA_P", D.TAWANA + " TAWANA", D.BECH_NORTH + " TAWANA claim:BECHPROT", D.BECH_NORTH_END + " BECHPROT"));
@@ -490,19 +490,19 @@ add(MOZ("YAO"), tl("1445 YAO", D.PT_SPHERE + " YAO claim:PTMOZ", D.MATAKA + " PT
 // The Merina Kingdom: the treaty of 17 December 1885 (a French protectorate of the island's foreign affairs, with Diego Suarez ceded) is the claim; Antananarivo was
 // // taken on 30 September 1895 and the protectorate enforced on 1 October, but the queen reigned to the annexation of 6 August 1896, which is the day
 // // CShapes' Madagascar begins (the Merina Kingdom's own shape ends the day before), so that is the control.
-add(MDG("IMERINA"), tl("1445 MERINA_P", D.MERINA + " MERINA", D.FR_PROT + " MERINA claim:MADAGASCAR", D.FR_ANNEX + " MADAGASCAR"));
-add(MDG("IMAMO"), tl("1445 MERINA_P", D.IMERINA + " MERINA", D.FR_PROT + " MERINA claim:MADAGASCAR", D.FR_ANNEX + " MADAGASCAR"));
-add(MDG("BEZANOZANO"), tl("1445 BEZANOZANO", D.BEZANOZANO + " MERINA", D.FR_PROT + " MERINA claim:MADAGASCAR", D.FR_ANNEX + " MADAGASCAR"));
-add(MDG("VAKINANKARATRA"), tl("1445 MERINA_P", D.VAKIN + " MERINA", D.FR_PROT + " MERINA claim:MADAGASCAR", D.FR_ANNEX + " MADAGASCAR"));
-add(MDG("BETSILEO"), tl("1445 BETSILEO", D.BETSILEO + " MERINA", D.FR_PROT + " MERINA claim:MADAGASCAR", D.FR_ANNEX + " MADAGASCAR"));
-add(MDG("BONGOLAVA"), tl("1445 SAKALAVA", D.BONGOLAVA + " MERINA", D.FR_PROT + " MERINA claim:MADAGASCAR", D.FR_ANNEX + " MADAGASCAR"));
-add(MDG("BETSIMISARAKA"), tl("1445 BETSIMI_P", D.BETSIMI + " BETSIMI", D.BETSIMI_END + " BETSIMI_P", D.RADAMA_EAST + " MERINA", D.FR_PROT + " MERINA claim:MADAGASCAR", D.FR_ANNEX + " MADAGASCAR"));
+add(MDG("IMERINA"), tl("1445 MERINA_P", D.MERINA + " MERINA", D.FR_PROT + " MERINA claim:MADAGASCAR", D.TANA + " MADAGASCAR"));
+add(MDG("IMAMO"), tl("1445 MERINA_P", D.IMERINA + " MERINA", D.FR_PROT + " MERINA claim:MADAGASCAR", D.TANA + " MADAGASCAR"));
+add(MDG("BEZANOZANO"), tl("1445 BEZANOZANO", D.BEZANOZANO + " MERINA", D.FR_PROT + " MERINA claim:MADAGASCAR", D.TANA + " MADAGASCAR"));
+add(MDG("VAKINANKARATRA"), tl("1445 MERINA_P", D.VAKIN + " MERINA", D.FR_PROT + " MERINA claim:MADAGASCAR", D.TANA + " MADAGASCAR"));
+add(MDG("BETSILEO"), tl("1445 BETSILEO", D.BETSILEO + " MERINA", D.FR_PROT + " MERINA claim:MADAGASCAR", D.TANA + " MADAGASCAR"));
+add(MDG("BONGOLAVA"), tl("1445 SAKALAVA", D.BONGOLAVA + " MERINA", D.FR_PROT + " MERINA claim:MADAGASCAR", D.TANA + " MADAGASCAR"));
+add(MDG("BETSIMISARAKA"), tl("1445 BETSIMI_P", D.BETSIMI + " BETSIMI", D.BETSIMI_END + " BETSIMI_P", D.RADAMA_EAST + " MERINA", D.FR_PROT + " MERINA claim:MADAGASCAR", D.TANA + " MADAGASCAR"));
 add(MDG("SAINTEMARIE"), tl("1445 BETSIMI_P", D.BETSIMI + " BETSIMI", D.STEMARIE + " FRSTEMARIE"));
-add([MDG("SAVA"), MDG("SIHANAKA")], tl("1445 BETSIMI_P", D.NORTH + " MERINA", D.FR_PROT + " MERINA claim:MADAGASCAR", D.FR_ANNEX + " MADAGASCAR"));
-add(MDG("ANTAKARANA"), tl("1445 SAKALAVA", D.ANTAKARANA + " ANTAKARANA", D.NORTH + " MERINA", D.FR_PROT + " MERINA claim:MADAGASCAR", D.FR_ANNEX + " MADAGASCAR"));
+add([MDG("SAVA"), MDG("SIHANAKA")], tl("1445 BETSIMI_P", D.NORTH + " MERINA", D.FR_PROT + " MERINA claim:MADAGASCAR", D.TANA + " MADAGASCAR"));
+add(MDG("ANTAKARANA"), tl("1445 SAKALAVA", D.ANTAKARANA + " ANTAKARANA", D.NORTH + " MERINA", D.FR_PROT + " MERINA claim:MADAGASCAR", D.TANA + " MADAGASCAR"));
 add(MDG("NOSYBE"), tl("1445 SAKALAVA", D.NOSYBE + " FRNOSYBE"));
-add(MDG("TSIMIHETY"), tl("1445 TSIMIHETY", D.NORTH + " MERINA", D.FR_PROT + " MERINA claim:MADAGASCAR", D.FR_ANNEX + " MADAGASCAR"));
-add(MDG("BOINA"), tl("1445 SAKALAVA", D.BOINA + " BOINA", D.BOINA_M + " MERINA", D.FR_PROT + " MERINA claim:MADAGASCAR", D.FR_ANNEX + " MADAGASCAR"));
+add(MDG("TSIMIHETY"), tl("1445 TSIMIHETY", D.NORTH + " MERINA", D.FR_PROT + " MERINA claim:MADAGASCAR", D.TANA + " MADAGASCAR"));
+add(MDG("BOINA"), tl("1445 SAKALAVA", D.BOINA + " BOINA", D.BOINA_M + " MERINA", D.FR_PROT + " MERINA claim:MADAGASCAR", D.TANA + " MADAGASCAR"));
 // The Sakalava of the west and the Bara: the treaty's claim of 1885, the French columns' work to 1900 (date uncertain: 1 January).
 add(MDG("AMBONGO"), tl("1445 SAKALAVA", D.FR_PROT + " SAKALAVA claim:MADAGASCAR", D.SAKALAVA_FALL + " MADAGASCAR"));
 // Menabe, the Sakalava kingdom: the treaty's claim of 1885, the kingdom ended in 1897 (Morondava; the Sakalava's war went on to 1900; date uncertain).
@@ -511,10 +511,10 @@ add(MDG("MENABE"), tl("1445 SAKALAVA", D.MENABE + " MENABE", D.FR_PROT + " MENAB
 add(MDG("MAHAFALY"), tl("1445 MAHAFALY", D.FR_PROT + " MAHAFALY claim:MADAGASCAR", D.SOUTH_FALL + " MADAGASCAR"));
 add(MDG("FIHERENANA"), tl("1445 SAKALAVA", D.FR_PROT + " SAKALAVA claim:MADAGASCAR", D.SAKALAVA_FALL + " MADAGASCAR"));
 add(MDG("ANDROY"), tl("1445 ANTANDROY", D.FR_PROT + " ANTANDROY claim:MADAGASCAR", D.SOUTH_FALL + " MADAGASCAR"));
-add(MDG("FORTDAUPHIN"), tl("1445 ANTANOSY", D.FORTDAUPHIN + " FRFD", D.FORTDAUPHIN_END + " ANTANOSY", D.SOUTH + " MERINA", D.FR_PROT + " MERINA claim:MADAGASCAR", D.FR_ANNEX + " MADAGASCAR"));
+add(MDG("FORTDAUPHIN"), tl("1445 ANTANOSY", D.FORTDAUPHIN + " FRFD", D.FORTDAUPHIN_END + " ANTANOSY", D.SOUTH + " MERINA", D.FR_PROT + " MERINA claim:MADAGASCAR", D.TANA + " MADAGASCAR"));
 add(MDG("ANOSY"), tl("1445 ANTANOSY", D.FR_PROT + " ANTANOSY claim:MADAGASCAR", D.SAKALAVA_FALL + " MADAGASCAR"));
 add(MDG("BARA"), tl("1445 BARA", D.FR_PROT + " BARA claim:MADAGASCAR", D.SAKALAVA_FALL + " MADAGASCAR"));
-add(MDG("ANTEMORO"), tl("1445 ANTEMORO", D.SOUTH + " MERINA", D.FR_PROT + " MERINA claim:MADAGASCAR", D.FR_ANNEX + " MADAGASCAR"));
+add(MDG("ANTEMORO"), tl("1445 ANTEMORO", D.SOUTH + " MERINA", D.FR_PROT + " MERINA claim:MADAGASCAR", D.TANA + " MADAGASCAR"));
 add(MDG("ANTAISAKA"), tl("1445 ANTAISAKA", D.FR_PROT + " ANTAISAKA claim:MADAGASCAR", D.SAKALAVA_FALL + " MADAGASCAR"));
 
 const DAY_MS = 86400000, DAY_1886 = Date.UTC(1886, 0, 1) / DAY_MS;

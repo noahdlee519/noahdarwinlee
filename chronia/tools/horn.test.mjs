@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { hornRows, hornOwners, buildHorn } from "./horn.mjs";
-import { isPartitioned, PARTITION_TO } from "./africa-partition.mjs";
+import { PARTITION_TO } from "./africa-partition.mjs";
 
 const day = (iso) => Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10)) / 86400000;
 const ownerOn = (zone, iso) => {
@@ -68,7 +68,6 @@ const STAYS = new Set(["ETH/AUSSA", "ETH/AFAR", "ETH/JIMMA", "SOM/HOBYO", "SOM/M
 
 test("no row stops in 1885: every row is the partition's and runs to a colony, Ethiopia, or an African owner kept to 1920", () => {
   for (const r of hornRows()) {
-    assert.ok(isPartitioned(r.per), r.zones[0] + " has no entry after 1885 and no claim");
     const last = r.per[r.per.length - 1];
     assert.equal(last.b, day(PARTITION_TO), r.zones[0] + " does not run to " + PARTITION_TO);
     const name = attrOn(last.k, PARTITION_TO).name;

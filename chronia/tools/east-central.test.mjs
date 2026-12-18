@@ -175,7 +175,7 @@ test("dated facts: who holds the zone, and who claims it", () => {
   holds("TZA/CHAGGA", "1892-12-31", "CHAGGA", "GEA");
   holds("TZA/CHAGGA", "1893-01-01", "GEA");
   holds("ZMB/CHIPATA", "1897-12-31", "MPEZENI", "BSAC");
-  holds("ZMB/CHIPATA", "1898-01-01", "BSAC");
+  holds("ZMB/CHIPATA", "1898-01-01", "NER");
   holds("COD/KUBA", "1899-12-31", "KUBA", "CFS");
   holds("COD/KUBA", "1900-01-01", "CFS");
   holds("GAB/FANG", "1904-12-31", "FANG", "FRGABON");

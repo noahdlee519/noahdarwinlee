@@ -108,9 +108,8 @@ const claimOn = (zone, iso) => {
   return row.per.find((p) => p.a <= d && d <= p.b).c || null;
 };
 const asRows = (name) => (name === "French Senegal" ? "Senegal" : name);
-// The colonies as the rows from 1886 name them, with the interim "Soudan français" for French land that CShapes does not draw as
-// a colony until the Federation of 16 June 1895.
-const COLONIES = new Set(["Senegal", "French Sudan", "Soudan français", "French West Africa", "Guinea", "Côte d'Ivoire", "Gambia", "Sierra Leone", "Gold Coast",
+// The colonies as the rows from 1886 name them (French Sudan, under the table's own name, from its first post).
+const COLONIES = new Set(["Senegal", "French Sudan", "French West Africa", "Guinea", "Côte d'Ivoire", "Gambia", "Sierra Leone", "Gold Coast",
   "German Togoland", "Togoland", "Portuguese Guinea", "Mauritania", "Liberia"]);
 const END_1920 = day("1920-12-31");
 

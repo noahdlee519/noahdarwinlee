@@ -115,7 +115,7 @@ own("JIMMA", [[D.JIMMA, state("Kingdom of Jimma")], [D.JIMMA_TRIBUTE, dep("Ethio
 own("KAFFA", [[START, state("Kingdom of Kaffa")]]);
 own("WOLAITA", [[START, state("Kingdom of Wolaita", "Wolaita")]]);
 own("OTTOMAN", [[START, state("Ottoman Empire", "Ottoman Empire", { host: true })]]);   // ports of states drawn elsewhere: no label of their own
-own("EGYPT", [[START, state("Khedivate of Egypt", "Khedivate of Egypt", { ...dep("Ottoman Empire"), host: true })], [D.EGYPT_BRITISH, indep]]);
+own("EGYPT", [[START, state("Khedivate of Egypt", "Khedivate of Egypt", { ...dep("Ottoman Empire"), host: true })], [D.EGYPT_BRITISH, { ruler: "United Kingdom", status: 5 }]]);   // the British occupation from Tel el-Kebir, as the Nile table and NAME_FIX have Egypt
 own("ASSAB", [[D.ASSAB, state("Assab", "Assab", { ruler: "Kingdom of Italy", status: 1 })]]);
 own("ERITREA", [[D.MASSAWA_ITALY, state("Eritrea", "Italian Eritrea", { ruler: "Kingdom of Italy", status: 1 })]]);
 own("OBOCK", [[D.OBOCK, state("Obock", "Obock", { ruler: "French Third Republic", status: 1 })]]);
@@ -157,9 +157,9 @@ const E = (z) => "ETH/" + z, R = (z) => "ERI/" + z, J = (z) => "DJI/" + z, S = (
 // Ethiopia's own land: the entry of 1 January 1886 only marks the row as the partition's (it is the Ethiopian Empire's before and
 // after, and CShapes draws the empire there from that day); the Mareb frontier and Italy's occupation of Adigrat and Adwa in 1895 to
 // 1896 are left to CShapes.
-add(E("TIGRAY"), tl("1445 ETHIOPIA", "1886-01-01 ETHIOPIA"));
-add(E("AMHARA"), tl("1445 ETHIOPIA", "1886-01-01 ETHIOPIA"));
-add(E("WOLLO"), tl("1445 ETHIOPIA", D.OROMO + " OROMO", D.TEWODROS_WOLLO + " ETHIOPIA", "1886-01-01 ETHIOPIA"));
+add(E("TIGRAY"), tl("1445 ETHIOPIA"));
+add(E("AMHARA"), tl("1445 ETHIOPIA"));
+add(E("WOLLO"), tl("1445 ETHIOPIA", D.OROMO + " OROMO", D.TEWODROS_WOLLO + " ETHIOPIA"));
 // Shewa's three zones pass from the kingdom, a dependency, to the empire on the day Menelik became emperor.
 add(E("SHEWA_N"), tl("1445 ETHIOPIA", D.SHEWA + " SHEWA", D.TEWODROS_SHEWA + " ETHIOPIA", D.MENELIK_SHEWA + " SHEWA", D.METEMMA + " ETHIOPIA"));
 add(E("SHEWA_C"), tl("1445 ETHIOPIA", D.OROMO + " OROMO", D.SHEWA_TULAMA + " SHEWA", D.TEWODROS_SHEWA + " ETHIOPIA", D.MENELIK_SHEWA + " SHEWA", D.METEMMA + " ETHIOPIA"));
@@ -170,7 +170,7 @@ add(E("WELLEGA"), tl("1445 ETHIOPIA", D.OROMO + " OROMO", D.WELLEGA + " SHEWA", 
 add(E("BORANA"), tl("1445 OROMO", D.SOUTH_ETH + " ETHIOPIA"));
 // Jimma pays tribute to Menelik from 1884 (the owner's ruler changes that day) and keeps its own king to 1932, past this work: the
 // entry of 1 January 1886 only marks the row as the partition's.
-add(E("JIMMA"), tl("1445 ENNAREA", D.ENNAREA_END + " OROMO", D.JIMMA + " JIMMA", "1886-01-01 JIMMA"));
+add(E("JIMMA"), tl("1445 ENNAREA", D.ENNAREA_END + " OROMO", D.JIMMA + " JIMMA"));
 add(E("ILUBABOR"), tl("1445 ENNAREA", D.ENNAREA_END + " OROMO", D.ILUBABOR + " ETHIOPIA"));
 add(E("KAFFA"), tl("1445 KAFFA", D.KAFFA + " ETHIOPIA"));
 add(E("WOLAITA"), tl("1445 WOLAITA", D.WELAYTA + " ETHIOPIA"));
@@ -184,10 +184,10 @@ add(E("GAMBELA"), tl("1445 ANUAK", D.GAMBELA + " ETHIOPIA"));
 // Adal and its heirs.
 add(E("HARAR"), tl("1445 ADAL", D.ADAL_END + " HARAR", D.CHELENQO + " SHEWA", D.METEMMA + " ETHIOPIA"));
 add(E("HARERGE"), tl("1445 ADAL", D.ADAL_END + " OROMO", D.CHELENQO + " SHEWA", D.METEMMA + " ETHIOPIA"));
-add(E("AUSSA"), tl("1445 ADAL", D.ADAL_END + " AUSSA", D.AUSSA_TRIBUTE + " AUSSA"));
+add(E("AUSSA"), tl("1445 ADAL", D.ADAL_END + " AUSSA"));
 // The Afar lowlands of Ethiopia: tribute to Menelik left the sultans and chiefs their land, so the row stays the Afar's to 1920 (the
 // entry of 1896, the year Aussa's tribute began, only marks the row as the partition's).
-add(E("AFAR"), tl("1445 AFAR", D.AUSSA_TRIBUTE + " AFAR"));
+add(E("AFAR"), tl("1445 AFAR"));
 add(R("DANAKIL"), tl("1445 AFAR", D.ERITREA + " ERITREA"));
 add(J("TADJOURA"), tl("1445 AFAR", D.FR_TADJOURA + " AFAR claim:FRSOM", D.FR_COAST + " FRSOM"));
 add(E("SOMALI_N"), tl("1445 ADAL", D.ADAL_END + " SOMALIS", D.SOMALI_N + " ETHIOPIA"));

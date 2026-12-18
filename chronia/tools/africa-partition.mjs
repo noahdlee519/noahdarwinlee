@@ -10,11 +10,13 @@
 // claim across a change of owner says it again, an entry with another claimant hands the claim on (as by the Anglo-Portuguese
 // treaty of 1891), and an entry whose owner is the colony itself ends it: that is the day of control.
 //
-// A row's timeline may run on past 31 December 1885, to PARTITION_TO at the latest. A row is the partition's (`partitioned`) once
-// it has an entry after 1885 or a claim: from 1886 build-eras.mjs lays its African owner's land over CShapes' colonies until the
-// entry that hands the zone to a colony, and the Berlin step of 1885 (africa1885), BACKDATE, and the carry of Africa's own states
-// and peoples leave its land alone. A row with neither behaves exactly as before: its last entry runs to 31 December 1885, and
-// the rows of 1886 take its land from the Berlin Conference's General Act (26 February 1885).
+// A row's timeline may run on past 31 December 1885, to PARTITION_TO at the latest. Every row of the six tables is the partition's
+// (since the integration of 17 December 2026, once all six were filled in): its last entry runs to PARTITION_TO, the Berlin step of 1885
+// (africa1885), BACKDATE, and the carry of Africa's own states and peoples leave its land alone, and from 1886 build-eras.mjs lays its
+// owner over CShapes' spans until the entry that hands the zone to a state CShapes draws, and lays that state itself over the zone, from
+// the entry's own day, until CShapes draws it there (addPartition). `hasLate` tells the rows that carry anything past 1885 (an entry after
+// it, or a claim) from those whose timelines end before 1886, which the tables' own tests and the comparison with the tables' own
+// builders still use.
 
 const DAY_MS = 86400000;
 export const toDay = (iso) => Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10)) / DAY_MS;
@@ -45,7 +47,8 @@ export const entryOf = (e) => { const { d, k, c } = parseEntry(e); return { a: t
 // The owner's attributes on a day: its first entry and every change up to it.
 export const attrAt = (O, key, d) => { const out = {}; for (const [from, a] of O[key]) { if (toDay(from) > d) break; Object.assign(out, a); } return out; };
 
-export const isPartitioned = (per) => per.some((p) => p.a > toDay(TABLE_END) || p.c);
+export const hasLate = (per) => per.some((p) => p.a > toDay(TABLE_END) || p.c);
+export const isPartitioned = () => true;
 
 // The rows' entries with their last days: a row of the partition runs to PARTITION_TO, any other to TABLE_END.
 export function periodsOf(rows) {

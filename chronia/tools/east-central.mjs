@@ -216,7 +216,9 @@ own("KWANYAMA", [[D.KWANYAMA, state("Kwanyama Kingdom", "Oukwanyama")]]);
 own("FRGABON", under("france", D.GABON, "1886-01-01", colony("French Gabon", "History of Gabon")));
 own("ORUNGU", [[D.ORUNGU, state("Orungu", "Orungu people")]]);
 own("FRCONGO", [[D.BRAZZAVILLE, colony("French Congo", "French Congo", "French Third Republic")]]);
-own("CFS", [[D.CFS, state("Congo Free State")]]);
+// The Free State was Leopold II's, in personal union with Belgium: a dependency of the Kingdom of Belgium, as BACKDATE drew it and the rows
+// from 1886 have it ("Belgium"), so its land does not change ruler on 1 January 1886 (integration of 17 December 2026).
+own("CFS", [[D.CFS, state("Congo Free State", "Congo Free State", { ruler: "Kingdom of Belgium", status: 5 })]]);
 
 // The colonies of the partition, named as CShapes names them from 1886 (the guide, section 3), each from the day the table first needs it.
 const UK = "United Kingdom";
@@ -226,8 +228,10 @@ own("UGA", [["1894-06-18", pcol("Uganda", "Uganda Protectorate", UK)]]);        
 own("ZNZ", [["1890-07-01", pcol("Zanzibar", "Zanzibar Protectorate", UK)]]);              // the Heligoland–Zanzibar treaty, 1 July 1890
 own("NYASA", [["1889-09-21", pcol("Nyasaland", "British Central Africa Protectorate", UK)]]); // the Shire Highlands protectorate; the whole protectorate from 14 May 1891
 own("BSAC", [["1889-10-29", colony("Southern Rhodesia", "Company rule in Rhodesia", UK)]]);   // the Company's charter, as southern.mjs has it
-own("NWR", [["1900-01-29", pcol("Northwestern Rhodesia", "North-Western Rhodesia", UK)]]);
-own("NER", [["1900-01-29", pcol("Northeastern Rhodesia", "North-Eastern Rhodesia", UK)]]);
+// Northwestern and Northeastern Rhodesia: the Company's land north of the Zambezi, named as the rows from 1886 name it from 29 January
+// 1900; from the charter, so that control before that day is written under that name (integration of 17 December 2026).
+own("NWR", [["1889-10-29", pcol("Northwestern Rhodesia", "North-Western Rhodesia", UK)]]);
+own("NER", [["1889-10-29", pcol("Northeastern Rhodesia", "North-Eastern Rhodesia", UK)]]);
 own("NRH", [["1911-08-18", pcol("Northern Rhodesia", "Northern Rhodesia", UK, 1)]]);
 own("BELCONGO", [["1908-11-15", colony("Belgian Congo", "Belgian Congo", "Belgium")]]);     // Belgium annexes the Free State, 15 November 1908
 
@@ -749,18 +753,18 @@ later("AGO/LUNDA_W", "1891-05-25 LUNDA claim:ANGOLA", "1900-01-01 ANGOLA");   //
 
 // Zambia. The Company's claim is its charter of 29 October 1889 (the Lochner concession with Lewanika, 27 June 1890, is a claim of the
 // same land); CShapes draws no colony there before 29 January 1900, so control before then is written as the Company's own.
-later("ZMB/KAZEMBE", "1889-10-29 KAZEMBE claim:BSAC", "1899-01-01 BSAC");   // Kazembe, 1899
-later("ZMB/BEMBA", "1889-10-29 BEMBA claim:BSAC", "1899-01-01 BSAC");   // the Bemba, 1896 to 1899
-later("ZMB/BEMBA_W", "1889-10-29 BEMBA claim:BSAC", "1899-01-01 BSAC");   // the Bemba, 1896 to 1899
+later("ZMB/KAZEMBE", "1889-10-29 KAZEMBE claim:BSAC", "1899-01-01 NER");   // Kazembe, 1899
+later("ZMB/BEMBA", "1889-10-29 BEMBA claim:BSAC", "1899-01-01 NER");   // the Bemba, 1896 to 1899
+later("ZMB/BEMBA_W", "1889-10-29 BEMBA claim:BSAC", "1899-01-01 NER");   // the Bemba, 1896 to 1899
 later("ZMB/BISA", "1889-10-29 BISA claim:BSAC", "1900-01-29 NER");   // date uncertain
-later("ZMB/TABWA", "1889-10-29 TABWA claim:BSAC", "1899-01-01 BSAC");   // date uncertain
-later("ZMB/LUNGU", "1889-10-29 LUNGU claim:BSAC", "1893-01-01 BSAC");   // Abercorn (date uncertain)
-later("ZMB/NAMWANGA", "1889-10-29 NAMWANGA claim:BSAC", "1899-01-01 BSAC");   // date uncertain
-later("ZMB/TUMBUKA", "1889-10-29 TUMBUKA claim:BSAC", "1899-01-01 BSAC");   // date uncertain
-later("ZMB/UNDI", "1889-10-29 UNDI claim:BSAC", "1899-01-01 BSAC");   // date uncertain
-later("ZMB/CHIPATA", "1889-10-29 MPEZENI claim:BSAC", "1898-01-01 BSAC");   // Mpezeni's Ngoni, January 1898
-later("ZMB/KUNDA", "1889-10-29 KUNDA claim:BSAC", "1899-01-01 BSAC");   // date uncertain
-later("ZMB/NSENGA", "1889-10-29 NSENGA claim:BSAC", "1899-01-01 BSAC");   // date uncertain
+later("ZMB/TABWA", "1889-10-29 TABWA claim:BSAC", "1899-01-01 NER");   // date uncertain
+later("ZMB/LUNGU", "1889-10-29 LUNGU claim:BSAC", "1893-01-01 NER");   // Abercorn (date uncertain)
+later("ZMB/NAMWANGA", "1889-10-29 NAMWANGA claim:BSAC", "1899-01-01 NER");   // date uncertain
+later("ZMB/TUMBUKA", "1889-10-29 TUMBUKA claim:BSAC", "1899-01-01 NER");   // date uncertain
+later("ZMB/UNDI", "1889-10-29 UNDI claim:BSAC", "1899-01-01 NER");   // date uncertain
+later("ZMB/CHIPATA", "1889-10-29 MPEZENI claim:BSAC", "1898-01-01 NER");   // Mpezeni's Ngoni, January 1898
+later("ZMB/KUNDA", "1889-10-29 KUNDA claim:BSAC", "1899-01-01 NER");   // date uncertain
+later("ZMB/NSENGA", "1889-10-29 NSENGA claim:BSAC", "1899-01-01 NER");   // date uncertain
 later("ZMB/LALA", "1889-10-29 LALA claim:BSAC", "1900-01-29 NER");   // date uncertain
 later("ZMB/LAMBA", "1889-10-29 LAMBA claim:BSAC", "1900-01-29 NWR");   // date uncertain; the Company's posts came in 1897 to 1899
 later("ZMB/LENJE", "1889-10-29 LENJE claim:BSAC", "1900-01-29 NWR");   // date uncertain; the Company's posts came in 1897 to 1899
