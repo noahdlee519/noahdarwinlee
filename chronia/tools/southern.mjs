@@ -497,10 +497,12 @@ add(MDG("VAKINANKARATRA"), tl("1445 MERINA_P", D.VAKIN + " MERINA", D.FR_PROT + 
 add(MDG("BETSILEO"), tl("1445 BETSILEO", D.BETSILEO + " MERINA", D.FR_PROT + " MERINA claim:MADAGASCAR", D.TANA + " MADAGASCAR"));
 add(MDG("BONGOLAVA"), tl("1445 SAKALAVA", D.BONGOLAVA + " MERINA", D.FR_PROT + " MERINA claim:MADAGASCAR", D.TANA + " MADAGASCAR"));
 add(MDG("BETSIMISARAKA"), tl("1445 BETSIMI_P", D.BETSIMI + " BETSIMI", D.BETSIMI_END + " BETSIMI_P", D.RADAMA_EAST + " MERINA", D.FR_PROT + " MERINA claim:MADAGASCAR", D.TANA + " MADAGASCAR"));
-add(MDG("SAINTEMARIE"), tl("1445 BETSIMI_P", D.BETSIMI + " BETSIMI", D.STEMARIE + " FRSTEMARIE"));
+// Île Sainte-Marie and Nosy Be: France's since 1818 and 1841, and Madagascar's from the annexation of 6 August 1896, when the colony
+// took in the two islands (CShapes' Madagascar holds them from that day; coordinator, 18 December 2026).
+add(MDG("SAINTEMARIE"), tl("1445 BETSIMI_P", D.BETSIMI + " BETSIMI", D.STEMARIE + " FRSTEMARIE", D.FR_ANNEX + " MADAGASCAR"));
 add([MDG("SAVA"), MDG("SIHANAKA")], tl("1445 BETSIMI_P", D.NORTH + " MERINA", D.FR_PROT + " MERINA claim:MADAGASCAR", D.TANA + " MADAGASCAR"));
 add(MDG("ANTAKARANA"), tl("1445 SAKALAVA", D.ANTAKARANA + " ANTAKARANA", D.NORTH + " MERINA", D.FR_PROT + " MERINA claim:MADAGASCAR", D.TANA + " MADAGASCAR"));
-add(MDG("NOSYBE"), tl("1445 SAKALAVA", D.NOSYBE + " FRNOSYBE"));
+add(MDG("NOSYBE"), tl("1445 SAKALAVA", D.NOSYBE + " FRNOSYBE", D.FR_ANNEX + " MADAGASCAR"));
 add(MDG("TSIMIHETY"), tl("1445 TSIMIHETY", D.NORTH + " MERINA", D.FR_PROT + " MERINA claim:MADAGASCAR", D.TANA + " MADAGASCAR"));
 add(MDG("BOINA"), tl("1445 SAKALAVA", D.BOINA + " BOINA", D.BOINA_M + " MERINA", D.FR_PROT + " MERINA claim:MADAGASCAR", D.TANA + " MADAGASCAR"));
 // The Sakalava of the west and the Bara: the treaty's claim of 1885, the French columns' work to 1900 (date uncertain: 1 January).

@@ -44,7 +44,7 @@ const bboxOf = (g) => {
 };
 
 // Every shape in Africa that is on the map on some day from `from` to `to` (days from 1886): { file, row, a, z, name, ruler, claimant,
-// people, g, b, area }. A dated row's days are its own (the file's `days`) or 1 January of its first year and 31 December of its last.
+// people, label, g, b, area }. A dated row's days are its own (the file's `days`) or 1 January of its first year and 31 December of its last.
 export function loadShapes(dir, from = dayOf("1880-01-01"), to = dayOf("1914-12-31")) {
   const eras = JSON.parse(readFileSync(resolve(dir, "eras.json"), "utf8"));
   const names = eras.polities.map((p) => p[0]);
@@ -72,14 +72,14 @@ export function loadShapes(dir, from = dayOf("1880-01-01"), to = dayOf("1914-12-
     const days = new Map((body.days || []).map((d) => [d[0], d]));
     body.rows.forEach((r, i) => {
       const d = days.get(i), a = d && d[1] != null ? d[1] : dayOf(r[2] + "-01-01"), z = d && d[2] != null ? d[2] : dayOf(r[3] + "-12-31");
-      take(body, file, i, a, z, { name: names[r[0]], ruler: r[1] >= 0 ? names[r[1]] : "", claimant: r[11] != null && r[11] >= 0 ? names[r[11]] : "", people: r[7] || 0 });
+      take(body, file, i, a, z, { name: names[r[0]], ruler: r[1] >= 0 ? names[r[1]] : "", claimant: r[11] != null && r[11] >= 0 ? names[r[11]] : "", people: r[7] || 0, label: r[6] || null });
     });
   }
   if (to >= 0 && existsSync(resolve(dir, "modern.json"))) {
     const body = JSON.parse(readFileSync(resolve(dir, "modern.json"), "utf8"));
     body.hi = hiOf("modern.json");
     const end = dayOf(body.to);
-    body.rows.forEach((r, i) => take(body, "modern.json", i, r[2], r[3] < 0 ? end : r[3], { name: names[r[0]], ruler: r[1] >= 0 ? names[r[1]] : "", claimant: r[10] != null && r[10] >= 0 ? names[r[10]] : "", people: r[9] || 0 }));
+    body.rows.forEach((r, i) => take(body, "modern.json", i, r[2], r[3] < 0 ? end : r[3], { name: names[r[0]], ruler: r[1] >= 0 ? names[r[1]] : "", claimant: r[10] != null && r[10] >= 0 ? names[r[10]] : "", people: r[9] || 0, label: r[6] || null }));
   }
   return { names, shapes };
 }

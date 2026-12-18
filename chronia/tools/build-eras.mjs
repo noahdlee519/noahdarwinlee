@@ -3690,6 +3690,79 @@ function addSouthAsia(list) {
   console.log("southasia: " + n + " spans laid over CShapes from 1886");
   return list;
 }
+// The partition's rows joined (coordinator, 18 December 2026: "names of states laid from 1886 are small or missing"). The page draws
+// one name for a polity, on its row with the largest label, sized by that row's land (app.js, finishSnap), and the partition leaves a
+// state's land of a day in many rows: the pieces addPartition lays beside CShapes' (or CS_BACK's) own row of the state, the strips it
+// carves, and the rows of Cliopatria, the seam, and the carry of the same state, each cut in time wherever a neighbour changes; and
+// the dated side has the same, a state's land of 1885 in the rows of two tables, or of a table and the seam. Two passes, over `items`
+// ({ a, z: first and last day; polys; cond; name; labelled; piece; x: the row }):
+//  1. Rows of one condition (`cond`: the same polity, owner or ruler, status, people's kind, and claimant) are joined: for each
+//     stretch of days on which the set of such rows in force is the same, one row that is their union, labelled if any of them was,
+//     with the attributes of the largest (`x`: its lines, dotted or not, and its source); stretches in a row whose union is the same land are one row. So the Mahdist State's
+//     laid land and its CS_BACK row of 1890 are one row, labelled for the whole, and a piece laid beside CShapes' own row of a colony
+//     joins that row.
+//  2. Where a polity still has rows of several conditions on a day (the Sokoto Caliphate's land that Northern Nigeria claims and the
+//     land Kamerun claims, in 1900), the largest labelled row carries the one label, placed and sized for the union of them all
+//     (`labelPolys`: labelOf takes the largest piece of the union, so the touching land counts as one), and the others carry none
+//     (`quiet`); a row is cut in time where the set of rows beside it changes, so that its label is true on each of its days.
+// Returns the rows ({ a, z, polys, x, members, labelled, piece, labelPolys, quiet }) and the counts.
+function joinRows(items) {
+  const area = new Map(), areaOf = (it) => { if (!area.has(it)) area.set(it, km2Of(it.polys)); return area.get(it); };
+  const unionOf = (on) => (on.length === 1 ? on[0].polys : unionSafe(on[0].polys, on.slice(1).map((r) => r.polys)));
+  const stretches = (rows) => {
+    const cuts = [...new Set(rows.flatMap((r) => [r.a, r.z + 1]))].sort((a, b) => a - b), out = [];
+    for (let k = 0; k + 1 < cuts.length; k++) {
+      const a = cuts[k], b = cuts[k + 1] - 1, on = rows.filter((r) => r.a <= a && a <= r.z);
+      if (on.length) out.push([a, b, on]);
+    }
+    return out;
+  };
+  // The whole of the land, not a sample of it: two unions a day apart can share their count of pieces, their rings' lengths, and their
+  // first points (Chad's of 1901 and 1902).
+  const hashOf = (polys) => createHash("md5").update(JSON.stringify(polys)).digest("hex");
+  const groupBy = (list, key) => { const m = new Map(); for (const it of list) { const k = key(it); if (!m.has(k)) m.set(k, []); m.get(k).push(it); } return [...m.values()]; };
+  let joined = 0, cut = 0, quieted = 0;
+  const pass1 = [];
+  for (const g of groupBy(items, (it) => it.cond)) {
+    if (g.length < 2) { pass1.push({ ...g[0], members: g }); continue; }
+    const memo = new Map(), out = [];
+    for (const [a, b, on] of stretches(g)) {
+      const key = on.map((r) => g.indexOf(r)).sort((x, y) => x - y).join(","), labelled = on.some((r) => r.labelled), prev = out[out.length - 1];
+      if (prev && prev.z === a - 1 && prev.key === key && prev.labelled === labelled) { prev.z = b; continue; }
+      if (!memo.has(key)) memo.set(key, unionOf(on));
+      const polys = memo.get(key), hash = hashOf(polys);
+      // The same land under other rows (a row cut in time where nothing of its own changed): the stretch before goes on.
+      if (prev && prev.z === a - 1 && prev.hash === hash && prev.labelled === labelled) { prev.z = b; prev.members = [...new Set(prev.members.concat(on))]; continue; }
+      const base = on.reduce((x, y) => (areaOf(y) > areaOf(x) ? y : x));
+      out.push({ key, hash, a, z: b, polys, x: base.x, cond: base.cond, name: base.name, labelled, piece: on.every((r) => r.piece), members: on });
+    }
+    pass1.push(...out);
+    joined += g.length - out.length;
+  }
+  const rows = [];
+  for (const g of groupBy(pass1, (it) => it.name)) {
+    if (g.length < 2) { rows.push(...g); continue; }
+    const roles = new Map(g.map((r) => [r, []])), memo = new Map();
+    for (const [a, b, on] of stretches(g)) {
+      const lab = on.filter((r) => r.labelled);
+      if (on.length < 2 || !lab.length) { for (const r of on) roles.get(r).push([a, b, "self"]); continue; }
+      const main = lab.reduce((x, y) => (km2Of(y.polys) > km2Of(x.polys) ? y : x)), key = on.map((r) => g.indexOf(r)).sort((x, y) => x - y).join(",");
+      if (!memo.has(key)) memo.set(key, unionOf(on));
+      for (const r of on) roles.get(r).push(r === main ? [a, b, "main:" + key, memo.get(key)] : [a, b, r.labelled ? "quiet" : "self"]);
+    }
+    for (const r of g) {
+      const parts = [];
+      for (const p of roles.get(r)) { const q = parts[parts.length - 1]; if (q && q[1] === p[0] - 1 && q[2] === p[2]) q[1] = p[1]; else parts.push(p.slice()); }
+      cut += parts.length - 1;
+      for (const [a, b, role, lp] of parts) {
+        rows.push({ ...r, a, z: b, ...(role === "quiet" ? { quiet: true } : {}), ...(lp ? { labelPolys: lp } : {}) });
+        if (role === "quiet") quieted++;
+      }
+    }
+  }
+  return { rows, joined, cut, quieted };
+}
+
 // The partition of Africa from 1886 (tools/africa-partition.mjs). Each run of a partitioned row from 1 January 1886 to PARTITION_TO
 // whose owner is not a state CShapes draws (`csNames`, with its lineages: a colony such as the Congo Free State, Mozambique, or
 // Southern Rhodesia, or a state such as the Orange Free State) is laid over the spans from 1886, as South Asia's princely states are:
@@ -5661,6 +5734,41 @@ if (!NA_ONLY) {
   }
 }
 dated = africa1885(lastPieces(lastWord(dated)));
+// The dated rows of the partition's years on the tables' land joined (joinRows): the six tables' own rows from 1880 (a row that begins
+// earlier is cut there, and its years before stay as they were, unless the joining leaves it as it was), inside the tables' land
+// (PART.box, widened by half a degree), but for the small territories, the rows a source keeps apart, and disputed land. A row's days
+// are its own (dayFrom, dayTo) or its years'.
+if (PART.box) {
+  const t0 = Date.now(), Y0 = 1880, D0 = dayOf(Y0 + "-01-01"), box = [PART.box[0] - 0.5, PART.box[1] - 0.5, PART.box[2] + 0.5, PART.box[3] + 0.5];
+  // Only the tables' own rows: their days are fixed (dateChanges leaves them be), while a row of the seam or of Cliopatria takes its
+  // days from dateChanges after this, from its own shape and names (the Berlin step's 26 February 1885), which a union with a table's
+  // row would carry onto the table's land (the Cape's Korana and Thembu zones, blank from 1 January to 25 February 1885).
+  const mine = (x) => TABLE_SRC.has(x.src) && !x.small && !x.keep && !x.claims && x.last >= Y0 && x.polys && x.polys.length && ((b) => b[0] >= box[0] && b[1] >= box[1] && b[2] <= box[2] && b[3] <= box[3])(x.box || boxOf(x.polys));
+  const aOf = (x) => (x.dayFrom && x.dayFrom[0] === x.first ? x.dayFrom[1] : dayOf(x.first + "-01-01")), zOf = (x) => (x.dayTo && x.dayTo[0] === x.last ? x.dayTo[1] : dayOf(x.last + "-12-31"));
+  const rest = [], items = [], whole = new Map();
+  for (const x of dated) {
+    if (!mine(x)) { rest.push(x); continue; }
+    let y = x;
+    // The years before 1880 of a row that the joining leaves as it was are not cut off it (below).
+    if (x.first < Y0) { const { dayTo, ...early } = x, e = withBox({ ...early, last: Y0 - 1 }); rest.push(e); const { dayFrom, ...late } = x; y = { ...late, first: Y0 }; whole.set(y, [x, e]); }
+    items.push({ a: Math.max(aOf(y), D0), z: zOf(y), polys: y.polys, name: y.name, labelled: !y.noLabel, piece: !!y.piece, x: y,
+      cond: [y.name, y.ruler || "", y.status || 0, y.people ? 1 : 0, y.part || "", y.claimant || ""].join("|") });
+  }
+  const J = joinRows(items), n0 = dated.length;
+  const rows = J.rows.map((o) => {
+    const x = o.x, first = yearOfDay(o.a), last = yearOfDay(o.z);
+    if (o.members.length === 1 && !o.quiet && !o.labelPolys && o.a === items.find((it) => it.x === x).a && o.z === items.find((it) => it.x === x).z) return x;
+    const { dayFrom, dayTo, geoHash, km2, pole, ...rest0 } = x;
+    const cap = x.cap || (o.members.find((m) => m.x.cap) || {}).x?.cap || null, also = [...new Set(o.members.flatMap((m) => m.x.also || []))];
+    return withBox({ ...rest0, first, last, polys: o.polys, cap, noLabel: !o.labelled || !!o.quiet, piece: o.piece, ...(also.length ? { also } : {}),
+      ...(o.a !== dayOf(first + "-01-01") ? { dayFrom: [first, o.a] } : {}), ...(o.z !== dayOf(last + "-12-31") ? { dayTo: [last, o.z] } : {}),
+      ...(o.labelPolys ? { labelPolys: o.labelPolys } : {}) });
+  });
+  const early = new Set();
+  rows.forEach((r, k) => { if (whole.has(r)) { const [x, e] = whole.get(r); rows[k] = x; early.add(e); } });
+  dated = rest.filter((x) => !early.has(x)).concat(rows);
+  console.log("dated rows joined on the tables' land: " + items.length + " rows there from " + Y0 + " become " + rows.length + " (" + J.joined + " joined into rows of the same condition, " + J.cut + " cuts where the rows of a polity beside a row change, " + J.quieted + " rows quiet beside a polity's labelled row; " + n0 + " dated rows before, " + dated.length + " after), " + Math.round((Date.now() - t0) / 1000) + " s");
+}
 checkSrc(dated, "until 1885");
 mkdirSync(resolve(out, "dated"), { recursive: true });
 const datedChunks = [];
@@ -5699,15 +5807,16 @@ for (let n = 0; n < CHUNK_STARTS.length; n++) {
   }
   const rows = spans.map((s, i) => {
     if (!s.geoHash) s.geoHash = createHash("md5").update(JSON.stringify(s.polys)).digest("hex");
-    let label = datedLabel.get(s.geoHash);
+    // A label for a polity's land under several rows (joinRows) is placed on the union of them.
+    let label = s.labelPolys ? undefined : datedLabel.get(s.geoHash);
     if (label === undefined) {
-      const geom = client.feature(hi, hi.objects.p.geometries[i]).geometry;
+      const geom = s.labelPolys ? { type: "MultiPolygon", coordinates: s.labelPolys } : client.feature(hi, hi.objects.p.geometries[i]).geometry;
       label = geom ? labelOf(geom) : null;
       if (label && label[5] > BIG_KM2) {
         const spots = labelSpots(geom, label[5]);
         if (spots.length > 1) label.push(spots);
       }
-      datedLabel.set(s.geoHash, label);
+      if (!s.labelPolys) datedLabel.set(s.geoHash, label);
     }
     const id = catId(s.name), entry = catalogue[id];
     entry.dated = entry.dated ? [Math.min(entry.dated[0], s.first), Math.max(entry.dated[1], s.last)] : [s.first, s.last];
@@ -6683,6 +6792,41 @@ const ownerName = (r) => {
   const hit = list.find((o) => activeOn(o, r.start)) || list.find((o) => activeOn(o, Math.max(r.start, o.start))) || list[0];
   return hit ? hit.name : "";
 };
+// The rows from 1886 on the tables' land joined (joinRows): those whose box lies inside the tables' land (PART.box, widened by half
+// a degree for the islands close inshore), or meets it (below), but for the rows a source keeps apart (keep) and disputed land (claims).
+{
+  const t0 = Date.now(), before = csParts.length, last = dayOf(CS_TO);
+  const box = PART.box ? [PART.box[0] - 0.5, PART.box[1] - 0.5, PART.box[2] + 0.5, PART.box[3] + 0.5] : null;
+  if (box) {
+    const free = (r) => !r.keep && !r.claims && r.start >= 0;
+    const inside = (b) => b[0] >= box[0] && b[1] >= box[1] && b[2] <= box[2] && b[3] <= box[3], meets = (b) => !(b[2] < box[0] || b[0] > box[2] || b[3] < box[1] || b[1] > box[3]);
+    // A row that reaches past the box joins too where its polity has land inside it (5,000 km² in all its rows there, so that not every
+    // row of the Ottoman Empire joins for 72 km² of scraps on the Libyan shore): CShapes' Egypt, north of the tables' 25° N, beside the
+    // Nile's laid land in the Sudan; French West Africa, the Tuareg, and Agadez in the Sahara.
+    const boxes = new Map(csParts.map((r) => [r, boxOf(r.geometry.coordinates)])), inKm2 = new Map();
+    for (const r of csParts) if (free(r) && inside(boxes.get(r))) inKm2.set(r.name, (inKm2.get(r.name) || 0) + km2Of(r.geometry.coordinates));
+    const mine = (r) => free(r) && (inside(boxes.get(r)) || (meets(boxes.get(r)) && (inKm2.get(r.name) || 0) >= 5000));
+    const rest = [], items = [];
+    for (const r of csParts) {
+      if (!mine(r)) { rest.push(r); continue; }
+      // The owner as the row will be written, fixed now, since the rows joined here are no longer CShapes' own rows of their codes.
+      if (r.owner === undefined) r.owner = ownerName(r);
+      items.push({ a: r.start, z: r.end < 0 ? last : r.end, polys: r.geometry.coordinates, name: r.name, labelled: !r.noLabel, piece: !!r.piece, x: r,
+        cond: [r.name, r.owner, r.p.status, r.people ? 1 : 0, r.claimant || ""].join("|") });
+    }
+    const J = joinRows(items);
+    const rows = J.rows.map((o) => {
+      const base = o.x, capped = base.p.capname ? base : (o.members.find((m) => m.x.p.capname) || {}).x;
+      const p = capped && capped !== base ? { ...base.p, capname: capped.p.capname, caplong: capped.p.caplong, caplat: capped.p.caplat } : base.p;
+      return { ...base, p, start: o.a, end: o.z >= last ? -1 : o.z, geometry: { type: "MultiPolygon", coordinates: o.polys }, noLabel: !o.labelled || !!o.quiet, piece: o.piece, ...(o.labelPolys ? { labelGeom: { type: "MultiPolygon", coordinates: o.labelPolys } } : {}) };
+    });
+    csParts.length = 0;
+    csParts.push(...rest, ...rows);
+    byGw.clear();
+    csParts.forEach((r) => { const k = String(r.p.gwcode); if (!byGw.has(k)) byGw.set(k, []); byGw.get(k).push(r); });
+    console.log("rows from 1886 joined on the tables' land: " + items.length + " rows there of " + before + " become " + rows.length + " (" + J.joined + " joined into rows of the same condition, " + J.cut + " cuts where the rows of a polity beside a row change, " + J.quieted + " rows quiet beside a polity's labelled row), " + Math.round((Date.now() - t0) / 1000) + " s");
+  }
+}
 const csFeats = csParts.map((r, i) => dissolveFeat({ type: "Feature", properties: { i, keep: !!r.keep }, geometry: r.geometry }));
 NODES.clear();
 nodesReady = false;
@@ -6696,15 +6840,16 @@ let csCapsAdded = 0;
 const csRows = csParts.map((r, i) => {
   const g = csHi.objects.p.geometries[i];
   const memoKey = (r.noLabel ? "n" : "") + JSON.stringify(g.arcs || g.coordinates || null);
-  let label = labelMemo.get(memoKey);
+  let label = r.labelGeom && !r.noLabel ? undefined : labelMemo.get(memoKey);
   if (label === undefined) {
-    const geom = r.noLabel ? null : client.feature(csHi, g).geometry;
+    // A label for a polity's land under several rows (the second pass above) is placed on the union of them.
+    const geom = r.noLabel ? null : r.labelGeom || client.feature(csHi, g).geometry;
     label = geom ? labelOf(geom) : null;
     if (label && label[5] > BIG_KM2) {
       const spots = labelSpots(geom, label[5]);
       if (spots.length > 1) label.push(spots);
     }
-    labelMemo.set(memoKey, label);
+    if (!r.labelGeom) labelMemo.set(memoKey, label);
   }
   const id = catId(r.name), owner = ownerName(r);
   const entry = catalogue[id];

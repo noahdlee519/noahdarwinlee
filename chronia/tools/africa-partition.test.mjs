@@ -310,6 +310,39 @@ test("whole continent: every day from 1880 to 1920 on which more than 2% of Afri
   assert.deepEqual(bad, []);
 });
 
+// Names (coordinator, 18 December 2026: "names of states laid from 1886 are small or missing"). The page draws one name for a polity, on
+// its row with the largest label, sized by that label's land (app.js, finishSnap), so the label must stand for the state's whole land
+// that day and not for one of the pieces the partition laid. [name, day, which of its rows (all, or only those a colony claims)].
+// Egypt: CShapes' own row, north of the tables' box, beside the Nile's laid land in the Sudan.
+const LABELS = [["Mahdist State", "1890-07-01", "all"], ["Sokoto Caliphate", "1900-07-01", "claimed"], ["Anglo-Egyptian Sudan", "1900-07-01", "all"],
+  ["Khedivate of Egypt", "1886-07-01", "all"], ["Khedivate of Egypt", "1898-07-01", "all"]];
+test("names: a state's label stands for its whole land, in one row for each condition", async (t) => {
+  if (!DATA) return t.skip("set AFRICA_FRAME_DATA to a data folder to measure it");
+  const { loadShapes, dayOf, keyOf } = await import("./africa-frame.mjs");
+  const { shapes } = loadShapes(DATA, dayOf("1886-01-01"), dayOf("1914-12-31"));
+  const R2 = 6371 ** 2, bad = [];
+  for (const [name, iso, which] of LABELS) {
+    const day = dayOf(iso), on = shapes.filter((s) => s.name === name && s.a <= day && day <= s.z && (which === "all" || s.claimant));
+    const km2 = on.reduce((t, s) => t + s.area * R2, 0), label = Math.max(0, ...on.map((s) => (s.label ? s.label[5] : 0)));
+    if (!on.length || label < 0.8 * km2) bad.push(name + " on " + iso + ": label for " + Math.round(label) + " km² of " + Math.round(km2) + " km² in " + on.length + " rows");
+    // One row for each condition (owner, ruler, and claimant), but for scraps under 1,000 km² that the lines leave.
+    const big = new Map();
+    for (const s of on) if (s.area * R2 >= 1000) big.set(keyOf(s), (big.get(keyOf(s)) || 0) + 1);
+    for (const [k, n] of big) if (n > 1) bad.push(name + " on " + iso + ": " + n + " rows of " + k);
+  }
+  assert.deepEqual(bad, []);
+});
+
+// Fewer rows from 1886 on the six tables' land than in AFRICA_FRAME_BEFORE (the build before the rows were joined, out/africa2).
+const BEFORE = process.env.AFRICA_FRAME_BEFORE ? resolve(process.env.AFRICA_FRAME_BEFORE) : null;
+test("names: the rows from 1886 that hold the six tables' land are fewer than before they were joined", async (t) => {
+  if (!DATA || !BEFORE) return t.skip("set AFRICA_FRAME_DATA and AFRICA_FRAME_BEFORE to data folders to compare them");
+  const rows = async (dir) => { const F = await wholeFrame(dir), set = new Set(); for (const list of F.at) for (const s of list) if (s.file === "modern.json" && s.a <= 12782) set.add(s.row); return set.size; };
+  const now = await rows(DATA), before = await rows(BEFORE);
+  t.diagnostic("rows from 1886 to 1920 on the tables' land: " + before + " before, " + now + " now");
+  assert.ok(now < before, now + " rows, not fewer than " + before);
+});
+
 // Against AFRICA_FRAME_BASE: a build before these changes (for the full build, a copy of chronia/data kept from before it; for a fast build,
 // a fast build of the same box with the tables as they were), since a fast build's edges differ from the full build's.
 const BASE = process.env.AFRICA_FRAME_BASE ? resolve(process.env.AFRICA_FRAME_BASE) : null;

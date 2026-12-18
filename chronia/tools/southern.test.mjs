@@ -89,7 +89,7 @@ const stateOn = (zone, iso) => {
   return { k: p.k, c: p.c || null };
 };
 // The owners that are a colony or a state CShapes draws from 1886 (the guide's section 3, with the table's own names mapped by
-// LAST_NAME): a row that ends in one has reached control. The two French islands end in 1886 in the table itself.
+// LAST_NAME): a row that ends in one has reached control. The two French islands end in Madagascar on 6 August 1896.
 const CONTROL = new Set(["CAPE", "NATAL", "OFS", "SAR", "BRBECH", "BECHPROT", "PTMOZ", "GSWA", "BSAC", "SWAZILAND", "MADAGASCAR", "BASOTHO",
   "FRSTEMARIE", "FRNOSYBE"]);
 const CLAIMANTS = new Set(["PTMOZ", "BSAC", "GSWA", "NATAL", "BECHPROT", "MADAGASCAR"]);
@@ -197,6 +197,8 @@ test("partition: Rhodesia, Mozambique, and Madagascar", () => {
   assert.deepEqual(stateOn("MDG/IMERINA", "1885-12-17"), { k: "MERINA", c: "MADAGASCAR" }); // the treaty
   assert.deepEqual(stateOn("MDG/IMERINA", "1895-09-29"), { k: "MERINA", c: "MADAGASCAR" });
   assert.deepEqual(stateOn("MDG/IMERINA", "1895-09-30"), { k: "MADAGASCAR", c: null }); // Antananarivo taken
+  // The two French islands join Madagascar on the annexation.
+  for (const z of ["MDG/SAINTEMARIE", "MDG/NOSYBE"]) { assert.equal(stateOn(z, "1896-08-05").k.startsWith("FR"), true); assert.deepEqual(stateOn(z, "1896-08-06"), { k: "MADAGASCAR", c: null }); }
   assert.deepEqual(stateOn("MDG/MENABE", "1885-12-17"), { k: "MENABE", c: "MADAGASCAR" });
   assert.deepEqual(stateOn("MDG/MAHAFALY", "1904-12-31"), { k: "MAHAFALY", c: "MADAGASCAR" });
   assert.deepEqual(stateOn("MDG/MAHAFALY", "1905-01-01"), { k: "MADAGASCAR", c: null });
