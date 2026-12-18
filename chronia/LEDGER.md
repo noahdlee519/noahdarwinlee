@@ -18,6 +18,16 @@ Each entry:
 
 ---
 
+## 1500–today | South America | the Isla Brasilera and the Uruguay River
+
+- What changed: the land's hole at the Isla Brasilera, at the mouth of the Quaraí in the Uruguay River (1.8 km²), is filled, so no ring of water and coast shows inside the Federal League (and whoever holds the island in other years), and the Uruguay River runs through it instead of stopping for 6 km. The Yellow River's entry in `data/geography.json` moves from river 967 to 966, since the Uruguay is now one line.
+- Applies to: none
+- Tables: `LAND_FILL` in `tools/land-fill.mjs`; `onLand` in UCHRONIA's `tools/build-rivers.mjs`.
+- Sources: (1) Natural Earth's river centerlines (the Uruguay, unbroken there); (2) English Wikipedia, "Brasilera Island".
+- Confidence: high that the island is land; the island's ownership is not drawn.
+- Alternatives: filling every small hole in the land (not taken: most are real water).
+- Left out: who holds the island, which Uruguay and Brazil dispute.
+
 ## 1819–1870 and 1821–1822 | the Americas | no blank Spanish America in 1821 and 1822, and no scraps of nations the colonies had all but taken
 
 - What changed: (1) From 27 September 1821 to 24 May 1822 Venezuela, Panama, and Quito belonged to no one: the Spanish Empire's shape of 1821 ends with Mexico's independence (the day its entry in `tools/dated-days.json` gives every Spanish shape that ends in 1821), and the sources draw the three as one shape of Gran Colombia from 1822, dated by its own entry to Quito's capitulation after Pichincha (25 May 1822). Gran Colombia's shape of 1822 now begins on 24 June 1821, the Battle of Carabobo, which secured Venezuela, its largest part; the Spanish Empire's shape gives up its land from that day (the build's handovers). (2) A Native nation of North America that the colonies have all but taken (under a tenth of its shape left, and under 2,500 km²) is left out rather than drawn as a scrap of land of its own: among the 16, the Tsuut'ina's 440 km² in the Rockies at the Columbia's headwaters from 1819 to 1870, left in a gap between British North America's shapes, and their 1,950 km² in the front ranges west of Calgary from 1670 to 1818.

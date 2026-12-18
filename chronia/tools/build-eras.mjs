@@ -27,6 +27,7 @@ import { buildCaribbean, CAR_FROM, CAR_TO, CAR_OFF_KM2, CAR_KEEP_KM2, CAR_KEEP_T
 import { buildAustralia, COLONIES as AUS_COLONIES, AUSTRALIA_FROM, AUSTRALIA_TO, AUSTRALIA_BOX, AUSTRALIA_OLD } from "./australia.mjs";
 import { buildItaly, ITALY_FROM, ITALY_TO, LATIN_LEAGUE, LEAGUE_FROM, LEAGUE_TO } from "./italy-early.mjs";
 import { buildSouthAsia, SA_FROM, SA_TO, SA_OFF_KM2, MARATHA, MARATHA_FROM, MARATHA_TO } from "./south-asia.mjs";
+import { fillLand } from "./land-fill.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 // The sources behind each span, for the card's Sources section (see the README's "Sources on the card"): tools/sources.json
@@ -6892,7 +6893,7 @@ const fitSmallLand = (polys, onlyCoast, label) => {
   console.log(label + ": small territories' land added where the land left it out: " + (added.join(", ") || "none") + "; taken away beside a fitted coast: " + (cutAway.join(", ") || "none"));
   return polys;
 };
-polys = fitSmallLand(polys, false, "land");
+polys = fillLand(fitSmallLand(polys, false, "land"), d3, "land");
 const land = { type: "FeatureCollection", features: [{ type: "Feature", properties: {}, geometry: { type: "MultiPolygon", coordinates: polys } }] };
 const landTopo = (km, q) => {
   const t = server.topology({ land }, q);
@@ -6905,7 +6906,7 @@ writeFileSync(resolve(out, "land.json"), JSON.stringify({ hi: landTopo(0.6, 5e5)
   else {
     const detail = JSON.parse(readFileSync(detailPath, "utf8"));
     const fineGeom = client.merge({ ...prov, arcs: detail.arcs, transform: detail.transform }, prov.objects.provinces.geometries);
-    const fine = { type: "FeatureCollection", features: [{ type: "Feature", properties: {}, geometry: { type: "MultiPolygon", coordinates: fitSmallLand(fineGeom.coordinates.filter((poly) => d3.geoArea({ type: "Polygon", coordinates: poly }) * R_KM * R_KM > 4), true, "the finest land") } }] };
+    const fine = { type: "FeatureCollection", features: [{ type: "Feature", properties: {}, geometry: { type: "MultiPolygon", coordinates: fillLand(fitSmallLand(fineGeom.coordinates.filter((poly) => d3.geoArea({ type: "Polygon", coordinates: poly }) * R_KM * R_KM > 4), true, "the finest land"), d3, "the finest land") } }] };
     const t = server.topology({ land: fine }, FINE_Q);
     writeFileSync(resolve(out, "land-detail.json"), JSON.stringify(client.quantize(stripZ(simplify.simplify(simplify.presimplify(t, simplify.sphericalTriangleArea), weightFor(FINE_KM))), FINE_Q)));
   }

@@ -2,6 +2,7 @@ import { createRequire } from "node:module";
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { LAND_FILL } from "../../chronia/tools/land-fill.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const modules = resolve(process.argv[2] || "node_modules");
@@ -42,7 +43,8 @@ const inside = (poly, x, y) => {
   }
   return odd;
 };
-const onLand = ([x, y]) => (grid.get(Math.floor(x) * 1000 + Math.floor(y)) || []).some((id) => inside(polys[id], x, y));
+const filled = ([x, y]) => LAND_FILL.some(([lon, lat]) => Math.hypot(x - lon, y - lat) <= 0.05);
+const onLand = ([x, y]) => (grid.get(Math.floor(x) * 1000 + Math.floor(y)) || []).some((id) => inside(polys[id], x, y)) || filled([x, y]);
 
 const ENGLISH = {
   Rhein: "Rhine", Rhin: "Rhine", Rijn: "Rhine", Donau: "Danube", Duna: "Danube", Dunav: "Danube", "Dunărea": "Danube", Dunaj: "Danube",
