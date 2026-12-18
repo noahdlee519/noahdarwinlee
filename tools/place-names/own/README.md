@@ -66,3 +66,20 @@ What came out is in `names/`: `chosen.json` (each name with its language, the na
 
 To change a name, edit `FIX` (or `names/chosen.json`) and run `python3 own_build.py`.
 
+## The second pass (14 December 2026)
+
+The first pass recorded its names but not the rows it left out, so a missed name (Kingdom of Spain, Oporto, Rangoon) could not be told from a deliberate one. `own_gaps.py` lists everything with no choice yet, in names/chosen.json, names/same.json, names/auto.json, `FIX`, or names/left-out.json, and writes task files for a second naming pass, run like the first from the briefs (`briefs/states.md` or `briefs/places.md`, with `briefs/second-pass.md` for where things go). A city's earlier name is keyed to its city's item (`q|Q36433|Oporto`), which the build checks and the atlas reads first (see "Names in their own language" in `chronia/README.md`), so a name shared with another place cannot clash.
+
+From the work folder, after the lookup:
+
+```
+python3 <this folder>/own_gaps.py            # tasks2/*.tsv
+# the naming agents write done2/<task>.json and done2/<task>-out.json
+python3 <this folder>/own_gaps.py --merge    # screens the answers, writes review2/*.tsv for the review
+# the review writes review2/<sheet>.json (changes, or null to drop)
+python3 <this folder>/own_gaps.py --apply    # names into names/chosen.json, leave-outs into names/left-out.json
+python3 <this folder>/own_build.py
+```
+
+The pass of 14 December 2026 named 161 rows (64 states and 97 earlier city names; a second reader changed four and dropped nine) and left out 1,785, by reason: unsure, same, ancient, unwritten, english, wrong item, or dropped in review. A row in names/left-out.json is not offered again; to name one, add it to names/chosen.json or `FIX`.
+

@@ -4354,7 +4354,7 @@
     return cityTierBy.map.get(c) || 0;
   }
   // A city's name at t: a city-name edit's, or its own of the time.
-  function cityShownNameL(c, t) { var n = cityShownName(c, t); return placeNameL(n, n === c.name ? c.qid : null); }
+  function cityShownNameL(c, t) { var n = cityShownName(c, t); return placeNameL(n, c.qid); }
   function cityShownName(c, t) {
     var v = edits.cityN ? editAt("city-name", c.id, t) : null;
     return v ? v.name : namedAt(c.steps, c.name, t);
@@ -10312,7 +10312,7 @@
       out.push({ kind: p.band ? "Band" : p.people ? "People" : "State", name: name, alt2: name !== polityName(p.id) ? polityName(p.id) : "", alt3: nameR !== name && nameR !== polityName(p.id) ? nameR : "", sub: sub, w: p.label[5], km2: p.label[5], id: p.id, ll: [p.label[0], p.label[1]] });
     });
     if (cities) cityRanked(now).forEach(function (x) {
-      var c = x.c, nm = cityShownName(c, now), nmL = placeNameL(nm, nm === c.name ? c.qid : null), nmR = placeNameR(nm, nm === c.name ? c.qid : null);
+      var c = x.c, nm = cityShownName(c, now), nmL = placeNameL(nm, c.qid), nmR = placeNameR(nm, c.qid);
       out.push({ kind: x.tier <= 2 ? "City" : "Town", name: nmL, alt: nm !== c.name ? c.name : "", alt2: nmL !== nm ? nm : "", alt3: nmR !== nmL && nmR !== nm ? nmR : "", sub: nm !== c.name ? T("now {name}", { name: placeNameL(c.name, c.qid) }) : "", w: x.pop, city: c, tier: x.tier, ll: [c.lon, c.lat] });
     });
     SEAS.forEach(function (sl, k) { out.push({ kind: sl.tier === 1 ? "Ocean" : "Sea", name: sl.name,
