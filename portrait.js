@@ -136,10 +136,12 @@
       canvas.width = Math.round(cssW * dpr);
       canvas.height = Math.round(viewH * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, -OFF * dpr);
+      MAX_GEN = DEEPEST;
       if (!fine) {
         MAX_GEN = 0;
         while (MAX_GEN < DEEPEST && base / Math.pow(2, MAX_GEN + 1) >= 2) MAX_GEN++;
       }
+      while (MAX_GEN > 0 && (base * dpr) / Math.pow(2, MAX_GEN) < dotMin - 0.01) MAX_GEN--;
       revealed = [];
       var now = performance.now();
       roots = [];
