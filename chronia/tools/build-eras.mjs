@@ -10,7 +10,7 @@ import { applyWW2 } from "./ww2-borders.mjs";
 import { buildColonies, NATIVE_KEEP, BRITISH_AMERICA, COLONIES_TO } from "./na-colonies.mjs";
 import * as NA_TABLE from "./na-nations.mjs";
 import { buildNapoleonic, NAPOLEONIC_FROM, NAPOLEONIC_TO } from "./napoleonic.mjs";
-import { europeFromCShapes, CSE_HOLDER } from "./cshapes-europe.mjs";
+import { europeFromCShapes, statesOfDay, CSE_HOLDER } from "./cshapes-europe.mjs";
 import { healNodes } from "./heal-nodes.mjs";
 import { tidyLines } from "./tidy-lines.mjs";
 import { buildMedieval, MEDIEVAL_FROM, MEDIEVAL_TO, EXT_FROM, BRIDGE_TO } from "./medieval.mjs";
@@ -5087,8 +5087,8 @@ const LAST_RULER = [
 ];
 // Land that CShapes draws from 1886 as a territory of its own, which the sources before 1886 draw as part of its ruler: the whole
 // pieces (islands, or a mainland apart) of the holder's own spans within the years whose centres lie in the boxes become a
-// dependency of that name: [holder, first year, last year, boxes, name, Wikipedia title]. Iceland and the Faroes from Kiel, Alaska
-// from its purchase (1867).
+// dependency of that name: [holder, first year, last year, boxes, name, Wikipedia title, status]. Iceland and the Faroes from
+// Kiel, Alaska from its purchase (1867). The status is a dependency's (5) unless given.
 const LAST_PART = [
   // Ireland from the Restoration to 1708, which Cliopatria draws as plain land of England, then of Great Britain: the kingdom it is
   // before 1648 and from 1709 (LAST_RULER).
@@ -5096,7 +5096,17 @@ const LAST_PART = [
   ["Kingdom of Great Britain", 1707, 1708, [[-11, 51.2, -5.3, 55.5]], "Kingdom of Ireland", "Kingdom of Ireland"],
   ["Denmark", 1814, 1885, [[-25, 63, -13, 67]], "Iceland", "Iceland"],
   ["Denmark", 1814, 1885, [[-8, 61.2, -6, 62.5]], "Faroe Islands", "Faroe Islands"],
-  ["United States", 1867, 1885, [[-180, 50, -129, 72], [170, 50, 180, 56]], "Alaska", "Department of Alaska"]
+  ["United States", 1867, 1885, [[-180, 50, -129, 72], [170, 50, 180, 56]], "Alaska", "Department of Alaska"],
+  // Malta and Cyprus, which changed their look on 1 January 1886 (16 December 2026): the sources draw both as plain land of the
+  // United Kingdom, and CShapes Malta as a colony from 1886 and Cyprus as Ottoman until Britain annexed it. Malta is Britain's
+  // from the surrender of the French garrison (5 September 1800; a protectorate until the Treaty of Paris of 30 May 1814 made
+  // it a possession, drawn as the colony throughout, since a span can't change its status part-way). Cyprus stayed the
+  // Sultan's by the Cyprus Convention (4 June 1878), "occupied and administered by England": occupied land (4) under the
+  // United Kingdom, as Bosnia and Herzegovina is under Austria-Hungary, from 1880, the year the sources first draw it British,
+  // and from 1886 to the annexation of 5 November 1914 (CS_EARLIER).
+  ["Kingdom of Great Britain", 1800, 1800, [[14.1, 35.7, 14.7, 36.15]], "Malta", "Malta Protectorate", 1],
+  ["United Kingdom", 1801, 1885, [[14.1, 35.7, 14.7, 36.15]], "Malta", "Crown Colony of Malta", 1],
+  ["United Kingdom", 1878, 1885, [[32.0, 34.4, 34.8, 35.8]], "Cyprus", "British Cyprus", 4]
 ];
 const lastWord = (list) => {
   const names = new Map(LAST_NAME.map(([a, b, y, w]) => [a, [b, y ?? -Infinity, w]]));
@@ -5129,11 +5139,11 @@ const lastWord = (list) => {
   for (const s of out) {
     const rules = s.ruler || s.people || s.claims || !s.polys ? [] : LAST_PART.filter(([holder, y0, y1]) => s.name === holder && s.first >= y0 && s.last <= y1);
     let rest = s.polys;
-    for (const [, , , boxes, name, wiki] of rules) {
+    for (const [, , , boxes, name, wiki, st] of rules) {
       const take = rest.filter((poly) => boxes.some((b) => within(centre(poly), b)));
       if (!take.length) continue;
       rest = rest.filter((poly) => !take.includes(poly));
-      res.push(withBox({ ...s, name, ruler: s.name, part: "", status: 5, wiki, cap: null, polys: take, name0: s.name0 || s.name, geoHash: undefined }));
+      res.push(withBox({ ...s, name, ruler: s.name, part: "", status: st ?? 5, wiki, cap: null, polys: take, name0: s.name0 || s.name, geoHash: undefined }));
       parted++;
     }
     if (rest === s.polys) res.push(s);
@@ -5336,6 +5346,39 @@ if (!NA_ONLY) {
   if (!EUPEN || !EUPEN.length) throw new Error("Eupen: no German land of 1885 in CShapes' Belgium");
   console.log("Eupen and Malmedy: " + Math.round(EUPEN.reduce((t, q) => t + polyKm2(q), 0)) + " km² of the German Empire's land of 1885 in CShapes' Belgium");
 }
+// Three more places where CShapes 2.0 draws a border of 1886 in the wrong place and the table has it right, found when the seam
+// of 1886 was closed across Europe (Noah, 16 December 2026: "the transition between 1885 and 1886 in europe has borders that
+// are slightly changing all around. this needs to be rectified"). Each is the land that the table's state of 1885 holds inside
+// CShapes' neighbour of 1886, in a box, in pieces of at least SEAM_KM2 that are SEAM_REAL_KM wide on average (so not the strips
+// where the two only draw one line differently). CS_MOVE gives the land back in the rows from 1886, and the seam step leaves
+// it alone before:
+// - the Vosges and Briey: CShapes draws the line of the Treaty of Frankfurt (10 May 1871) west of the crest of the Vosges, with
+//   Gérardmer and La Bresse in Germany, and west of the Moselle's new border, with Briey in Germany. Both stayed French: the
+//   treaty's line follows the crest of the Vosges, and left the arrondissement of Briey to France.
+// - Château-Salins and Dannemarie: the same line drawn too far east, with Château-Salins and Dannemarie in France. Both were
+//   in the Reichsland Elsass-Lothringen from 1871 to 1918.
+// - the Bay of Kotor: CShapes draws Kotor, Budva, and the coast between them in Montenegro. They were Austrian from the
+//   Congress of Vienna (1815) to 1918; the Congress of Berlin (1878) gave Montenegro the coast from Bar to Ulcinj only.
+const SEAM_KM2 = 40, SEAM_REAL_KM = 3, SEAM_WIDTH_KM = 4;
+const SEAM_FIX = [
+  { key: "the Vosges and Briey", holder: "French Third Republic", wrong: "255", wrongName: "German Empire", right: "220", until: "1919-06-27", box: [5.6, 47.6, 7.3, 49.6] },
+  { key: "Château-Salins and Dannemarie", holder: "German Empire", wrong: "220", wrongName: "French Third Republic", right: "255", until: "1919-06-27", box: [6.2, 47.4, 7.3, 48.95] },
+  { key: "the Bay of Kotor", holder: "Austria-Hungary", wrong: "341", wrongName: "Principality of Montenegro", right: "300", until: "1918-11-02", box: [18.3, 42.1, 19.1, 42.7] }
+];
+if (!NA_ONLY) {
+  const topo = JSON.parse(readFileSync(cshapesPath, "utf8")), obj = Object.values(topo.objects)[0];
+  for (const fix of SEAM_FIX) {
+    const g0 = obj.geometries.find((x) => String(x.properties.gwcode) === fix.wrong && x.properties.start === "1886-01-01");
+    if (!g0) { console.log("seam of 1886: no CShapes shape of " + fix.wrong + " for " + fix.key); continue; }
+    const [x0, y0, x1, y1] = fix.box, boxPoly = [[[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]]];
+    const mine = dated.filter((s) => s.first <= 1885 && s.last >= 1885 && s.name === fix.holder && s.polys && boxHit(s.box || boxOf(s.polys), fix.box))
+      .map((s) => tryClip(clip.intersection, s.polys, [boxPoly])).filter((x) => x && x.length);
+    const g = mine.length ? tryClip(clip.union, ...mine) : null, both = g ? tryClip(clip.intersection, rewind(polysOf(client.feature(topo, g0).geometry)), g) : null;
+    fix.shape = both ? rewind(both).filter((q) => { const km2 = polyKm2(q), per = q.reduce((t, r) => t + ringKm(r), 0); return km2 >= SEAM_KM2 && per > 0 && (2 * km2) / per >= SEAM_REAL_KM; }) : [];
+    console.log("seam of 1886, " + fix.key + ": " + fix.shape.length + " pieces, " + Math.round(fix.shape.reduce((t, q) => t + polyKm2(q), 0)) + " km² of " + fix.holder + "'s land of 1885 in CShapes' " + fix.wrongName +
+      " (" + fix.shape.map((q) => Math.round(polyKm2(q)) + " km² at " + boxOf([q]).map((v) => v.toFixed(2)).join(",")).join("; ") + ")");
+  }
+}
 // Two errors of CShapes 2.0 from 1886 to the end of the First World War, mended here and in CS_MOVE: it draws Memel and the land
 // north of the Neman (the Memel Territory, Prussian from the Treaty of Melno of 1422 to the Treaty of Versailles) in Russia, and
 // the land north of the Sava and the Danube at Belgrade (Zemun, Pančevo, and Kovin, Habsburg from the Treaty of Belgrade of 1739
@@ -5435,6 +5478,55 @@ if (!NA_ONLY) {
     dated = europeFromCShapes(dated, feats, { clip, tryClip, rewind, polyKm2, boxOf, boxHit, withBox, log: console.log }, {
       from, to, holder, own: new Set(own), keep: new Set(), refuse: (a, b, f, l, box) => !codes.has(a) || !codes.has(b) || !inBox(box, R), stay: [], islands: true, clipBox: R, withClaims: true,
       pieceKm2: 0.5, widthKm: 0, minKm2: 0, protect: 2, debugBox: R, tag: "csl", label
+    }).map((s) => (s.cse === "csl" && s.bsrc !== "csl" ? { ...s, bsrc: "csl", nameSrc: s.nameSrc || (NAME_OWN.has(s.src) ? "source" : "editors") } : s));
+  }
+}
+// The seam of 1 January 1886 across Europe (Noah, 16 December 2026: "the transition between 1885 and 1886 in europe has borders
+// that are slightly changing all around. this needs to be rectified"). The table draws Europe to 1885 on today's districts and
+// provinces, and the map from 1886 is CShapes 2.0's, so every border that nothing happened to that night moved by about a
+// kilometre: 881 strips, 14,500 km² in all, between 31 December 1885 and 1 January 1886 (measured on the build of 8 December
+// 2026). The same step that closed the seam in the Low Countries, in Finland, at Memel, and at Belgrade now runs over the
+// whole table, from 1648 to 1885, against the map of 1 January 1886 in the build before this one (prev1886, as Africa's
+// year 1885 reads it), with the three corrections above made in it:
+// - Each of the table's spans is measured against the state of 1886 that holds most of its land (statesOfDay), whatever it
+//   was called in its own years: Bavaria and Prussia against the German Empire, Sardinia against Italy, Congress Poland
+//   against Russia.
+// - Only the strips move: pieces under SEAM_KM2 or narrower than SEAM_WIDTH_KM on average, down to half a square kilometre.
+//   These are where the two drawings of one line differ. A larger piece is land a border really crossed in those years
+//   (Savoy before 1860, Alsace-Lorraine before 1871, Venetia before 1866, Thessaly before 1881), and stays.
+// - In SEAM_WIDE a piece of any size moves, because the table's units are the ones in error there and the line of 1886 is
+//   the treaty's: Denmark's border of the Treaty of Vienna (30 October 1864), which left Ribe and the eight parishes south
+//   of Kolding to Denmark, where the table drew all of North Schleswig as one block; Serbia's of the Treaty of Berlin (13
+//   July 1878), which ran north of Bujanovac and Preševo, Ottoman until 1912, where the table gave Serbia the whole district
+//   of Pčinja; and Eastern Rumelia's and Bulgaria's with the Ottoman Empire east of the Rhodopes' western end, where the
+//   table drew today's provinces: Svilengrad and Malko Tarnovo were Ottoman until the Balkan Wars, and Chepelare was
+//   Eastern Rumelia's.
+// So a border that did not move has one line from the year it last changed to today. What is left: land the two sides
+// really draw differently (the Rila Monastery's valley, Bulgarian from 1878, which CShapes gives the Ottomans; Astypalaia),
+// the microstates' outlines, and a tenth or two of a kilometre from the two files' different simplifying.
+const SEAM_EUROPE = [-12, 34, 46, 72];
+const SEAM_WIDE = [[8.3, 55.2, 9.75, 55.55, 1865, 1885], [21.4, 42.15, 22.6, 42.65, 1879, 1885], [24.5, 41.5, 28.1, 42.3, 1879, 1885]];
+if (!NA_ONLY) {
+  const rows = prev1886();
+  if (!rows) console.log("seam of 1886 in Europe: no earlier build to read 1 January 1886 from, so the step is left out");
+  else {
+    const h = { clip, tryClip, rewind, polyKm2, boxOf, boxHit, withBox, log: console.log };
+    // The map of 1886 with the corrections made, as CS_MOVE makes them in this build's rows.
+    let day0 = rows.filter((r) => !r.people && boxHit(r.box, SEAM_EUROPE)).map((r) => ({ name: r.name, polys: r.polys, box: r.box }));
+    for (const fix of SEAM_FIX) {
+      if (!fix.shape || !fix.shape.length) continue;
+      let given = false;
+      day0 = day0.map((r) => {
+        if (r.name === fix.wrongName) { const d = tryClip(clip.difference, r.polys, fix.shape); return d ? { ...r, polys: rewind(d), box: boxOf(rewind(d)) } : r; }
+        if (r.name === fix.holder && !given && boxHit(r.box, fix.box)) { given = true; const u = tryClip(clip.union, r.polys, fix.shape); return u ? { ...r, polys: rewind(u), box: boxOf(rewind(u)) } : r; }
+        return r;
+      });
+    }
+    const day = statesOfDay(day0, SEAM_EUROPE, h);
+    const sov = (s) => (s.src !== "napoleonic" || s.people || s.claims || s.small || !s.polys ? null : day.sov(s));
+    dated = europeFromCShapes(dated, day.features(1648, 1885), h, {
+      from: 1648, to: 1885, sov, near: (s, c) => day.near(s, c), round: true, keep: new Set(), refuse: () => false, stay: [], pieceKm2: 0.5, widthKm: 0, minKm2: 0, protect: 2,
+      thin: { km2: SEAM_KM2, widthKm: SEAM_WIDTH_KM }, wide: SEAM_WIDE, tag: "csl", label: "seam of 1886 in Europe (" + day.states.length + " states of 1 January 1886)"
     }).map((s) => (s.cse === "csl" && s.bsrc !== "csl" ? { ...s, bsrc: "csl", nameSrc: s.nameSrc || (NAME_OWN.has(s.src) ? "source" : "editors") } : s));
   }
 }
@@ -5904,14 +5996,20 @@ const CS_FROM_COW = [["255", "1938-03-14", "1945-04-12"], ["305", "1938-03-14", 
 const CS_CARVE = [["291", "1939-08-31", "255"]];
 // Land CShapes gives a state before it held it, given back to the state that did: [code, to the day, code it goes to, shape].
 // Eupen and Malmedy, Germany's until the Treaty of Versailles came into force on 10 January 1920 (EUPEN, from the seam above).
-const CS_MOVE = [["211", "1920-01-09", "255", () => EUPEN], ["365", "1920-01-09", "255", () => MEMEL], ["368", "1920-01-09", "255", () => MEMEL], ["340", "1918-11-02", "300", () => NORTH_BANK]];
+const CS_MOVE = [["211", "1920-01-09", "255", () => EUPEN], ["365", "1920-01-09", "255", () => MEMEL], ["368", "1920-01-09", "255", () => MEMEL], ["340", "1918-11-02", "300", () => NORTH_BANK],
+  // The three corrections of the seam of 1886 (SEAM_FIX): each until the day before CShapes next redraws the two states, the
+  // Treaty of Versailles for France and Germany and Austria-Hungary's end for Kotor. A correction that found no land is skipped.
+  ...SEAM_FIX.map((fix) => [fix.wrong, fix.until, fix.right, () => fix.shape || [], true])];
 const LOOSE_TO = dayOf("1933-01-01");
 // A state that CShapes begins late, drawn before that as a dependency inside the state that held it: its first shape is cut out of
 // the holder's spans, from the first day given to the day before CShapes' first, less the land it gained later (the part of the first
 // shape, inside the box, that its shape of the day given no longer has). The Grand Duchy of Finland, Russia's from 1809 to its
 // independence on 6 December 1917, as the map draws it to 1885: CShapes' Finland of 1917 has Petsamo, Finland's only from the
 // Treaty of Tartu (14 October 1920), and its Finland of 12 March 1940 no longer has it, so the Grand Duchy is drawn without.
-const CS_EARLIER = [{ gw: "375", from: "1886-01-01", of: "365", status: "dependency", less: { on: "1940-03-12", box: [27, 67.9, 34, 71] } }];
+const CS_EARLIER = [{ gw: "375", from: "1886-01-01", of: "365", status: "dependency", less: { on: "1940-03-12", box: [27, 67.9, 34, 71] } },
+  // Cyprus under British occupation from 1886 to the annexation (see LAST_PART): cut from the Ottoman Empire's rows, under the
+  // United Kingdom (`owner`, where the state it is cut from is not the one that holds it).
+  { gw: "352", from: "1886-01-01", of: "640", owner: "200", status: "occupied" }];
 // CShapes, following Gleditsch and Ward, counts Canada as independent from 1867; it was a dominion under the United Kingdom until the Statute of Westminster of 11 December 1931.
 // The South African Republic (the Transvaal) and the Orange Free State, which CShapes counts as independent until the Union
 // of South Africa, were British colonies from the Treaty of Vereeniging, 31 May 1902. [code, from, to, owner, status].
@@ -5991,7 +6089,7 @@ const csWithExtras = (rows) => {
     }
     list = next;
   }
-  for (const { gw, from, of, status, less } of CS_EARLIER) {
+  for (const { gw, from, of, owner, status, less } of CS_EARLIER) {
     const own = list.filter((r) => String(r.p.gwcode) === gw).sort((a, b) => (a.p.start < b.p.start ? -1 : 1));
     if (!own.length) throw new Error("CS_EARLIER: no span of " + gw);
     const me = own[0], until = isoAdd(me.p.start, -1);
@@ -6009,7 +6107,7 @@ const csWithExtras = (rows) => {
       next.push({ p: { ...r.p, start: r.p.start < from ? from : r.p.start, end: r.p.end > until ? until : r.p.end }, geometry: { type: "MultiPolygon", coordinates: clip.difference(polysOf(r.geometry), shape) } });
       if (r.p.end > until) next.push({ p: { ...r.p, start: me.p.start }, geometry: r.geometry });
     }
-    next.push({ p: { ...me.p, start: from, end: until, status, owner: of }, geometry: { type: "MultiPolygon", coordinates: shape } });
+    next.push({ p: { ...me.p, start: from, end: until, status, owner: owner || of }, geometry: { type: "MultiPolygon", coordinates: shape } });
     list = next;
   }
   for (const [code, end, from] of CS_CARVE) {
@@ -6027,8 +6125,9 @@ const csWithExtras = (rows) => {
     }
     list = next;
   }
-  for (const [code, until, to, shapeOf] of CS_MOVE) {
+  for (const [code, until, to, shapeOf, optional] of CS_MOVE) {
     const shape = shapeOf();
+    if (optional && (!shape || !shape.length)) { console.log("CS_MOVE: nothing to move from " + code + " to " + to); continue; }
     if (!shape || !shape.length) throw new Error("CS_MOVE: no shape for " + code);
     const next = [];
     for (const r of list) {
