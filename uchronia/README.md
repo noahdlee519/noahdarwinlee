@@ -606,7 +606,7 @@ it there). Built on the bones of `/greatercircle/`.
   TopoJSON lines with the rank as `r` and the name as `n` (the English name
   where Natural Earth has one that is not garbled, with a few common
   exonyms such as Rhine and Danube). Points that fall in the sea or in a
-  lake the map shows are dropped, splitting the line there. The first file
+  lake the map shows are dropped, splitting the line there. The points of CHRONIA's `LAND_FILL` (`chronia/tools/land-fill.mjs`), river islands that the provinces leave out, count as land, so the Uruguay is not cut at the Isla Brasilera. The first file
   holds ranks 1 to 6 simplified to a fifth of their points, the second
   ranks 1 to 9 at 45%. Built by `tools/build-rivers.mjs`.
 - **data/relief-4096.webp**: the terrain layer's shaded relief of the
@@ -615,7 +615,10 @@ it there). Built on the bones of `/greatercircle/`.
   north-west with fills from the north and west, plus a broader one so that
   whole ranges read at world scale. Built by `tools/build-relief.mjs`
   (sharp and pngjs). Closer in, the page fetches the same tiles at zoom 6
-  to 11 and shades them itself.
+  to 11 and shades them itself. Each tile, and each satellite tile, is
+  placed in the grid that is current when it arrives, so a download begun
+  before the map moved is not lost, and a terrain tile that fails is asked
+  for again twice.
 - **data/earth-2048.webp**, **data/earth-4096.webp**: NASA Blue Marble Next
   Generation with shaded sea floor, equirectangular. The polar rows and the
   columns at the date line are evened out so that the wrap is seamless, and

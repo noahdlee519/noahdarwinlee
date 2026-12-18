@@ -1425,7 +1425,7 @@
     reliefRes = res;
     reliefCanvas.width = Math.max(1, Math.round(W * dpr * res)); reliefCanvas.height = Math.max(1, Math.round(H * dpr * res));
   }
-  var rd = { key: "", rect: null, cache: new Map(), gen: 0, put: new Set(), off: false, failed: 0, ok: 0 };
+  var rd = { key: "", rect: null, cache: new Map(), gen: 0, retry: {}, put: new Set(), off: false, failed: 0, ok: 0 };
   var RELIEF_URL = "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png", RELIEF_MAX_Z = 11;
   function reliefOn() {
     if (!ui.terrain || ui.satellite) return false;
@@ -1478,18 +1478,18 @@
       if (!relief.beginDetail(want)) { rd.off = true; return; }
       rd.rect = want; rd.gen++; rd.put = new Set();
     }
-    var n = 1 << want.z, gen = rd.gen, any = false;
+    var n = 1 << want.z, any = false;
     for (var j = 0; j < want.ny; j++) for (var i = 0; i < want.nx; i++) {
       var x = (want.x0 + i) % n, y = want.y0 + j, k = want.z + "/" + x + "/" + y;
       if (rd.put.has(k)) continue;
       var t = rd.cache.get(k);
       if (t && t.canvas) { if (relief.putTile(t.canvas, i, j)) { rd.put.add(k); any = true; } continue; }
-      if (!t) reliefTile(want.z, x, y, k, gen);
+      if (!t) reliefTile(want.z, x, y, k);
     }
     if (rd.cache.size > 200) { var it = rd.cache.keys(); while (rd.cache.size > 160) { var nk = it.next(); if (nk.done) break; if (!rd.put.has(nk.value)) rd.cache.delete(nk.value); else break; } }
     if (any) scheduleRender();
   }
-  function reliefTile(z, x, y, key, gen) {
+  function reliefTile(z, x, y, key) {
     var t = { canvas: null }, img = new Image();
     rd.cache.set(key, t);
     img.crossOrigin = "anonymous";
@@ -1497,11 +1497,17 @@
     img.onload = function () {
       try { t.canvas = hillshade(img, z, y); } catch (e) { console.warn("terrain tile", e); rd.off = true; return; }
       rd.ok++;
-      if (rd.gen !== gen || !rd.rect || rd.rect.z !== z) return;
+      if (!rd.rect || rd.rect.z !== z || rd.put.has(key)) return;
       var r = rd.rect, n = 1 << z, i = ((x - r.x0) % n + n) % n, j = y - r.y0;
       if (i < r.nx && j >= 0 && j < r.ny && relief.putTile(t.canvas, i, j)) { rd.put.add(key); scheduleRender(); }
     };
-    img.onerror = function () { rd.cache.delete(key); rd.failed++; if (!rd.ok && rd.failed > 6) { rd.off = true; relief.endDetail(); rd.rect = null; scheduleRender(); } };
+    img.onerror = function () {
+      rd.cache.delete(key); rd.failed++;
+      if (!rd.ok && rd.failed > 6) { rd.off = true; relief.endDetail(); rd.rect = null; scheduleRender(); return; }
+      var tries = (rd.retry[key] || 0) + 1;
+      rd.retry[key] = tries;
+      if (tries <= 2) setTimeout(function () { rd.key = ""; scheduleRender(); }, 1500 * tries);
+    };
     img.src = RELIEF_URL.replace("{z}", z).replace("{x}", x).replace("{y}", y);
   }
   function hillshade(img, z, y) {
@@ -5277,7 +5283,7 @@
     requestTiles();
   }
   function requestTiles() {
-    var r = detail.rect, n = 1 << r.z, gen = detail.gen, changedAny = false;
+    var r = detail.rect, n = 1 << r.z, changedAny = false;
     for (var j = 0; j < r.ny; j++) for (var i = 0; i < r.nx; i++) {
       var x = (r.x0 + i) % n, y = r.y0 + j, key = r.z + "/" + x + "/" + y;
       if (detail.put.has(key)) continue;
@@ -5288,19 +5294,19 @@
         continue;
       }
       if (t) continue;
-      loadTile(r.z, x, y, key, gen);
+      loadTile(r.z, x, y, key);
     }
     trimTiles();
     if (changedAny) scheduleRender();
   }
-  function loadTile(z, x, y, key, gen) {
+  function loadTile(z, x, y, key) {
     var t = { img: new Image(), ok: false };
     detail.cache.set(key, t);
     t.img.crossOrigin = "anonymous";
     t.img.decoding = "async";
     t.img.onload = function () {
       t.ok = true; detail.ok++;
-      if (detail.gen !== gen || !detail.rect) return;
+      if (!detail.rect) return;
       var r = detail.rect, n = 1 << r.z;
       if (r.z !== z) return;
       var i = ((x - r.x0) % n + n) % n, j = y - r.y0;
