@@ -2024,6 +2024,9 @@ select.ch-save-input {
 .ch-key-sample .k-c1 { fill: var(--ch-c1); }
 .ch-key-sample .k-stripes { fill: url(#k-stripes); }
 .ch-key-sample .k-stripe-line { fill: var(--ch-border); fill-opacity: 0.35; }
+/* A claim: the owner's fill with thin lines of the claimant's strong colour, at the other diagonal from the stripes. */
+.ch-key-sample .k-hatch { fill: url(#k-hatch); }
+.ch-key-sample .k-hatch-line { fill: var(--ch-b6); }
 .ch-key-sample .k-sword { fill: var(--ch-label); stroke: var(--ch-label-halo); stroke-width: 2; paint-order: stroke; }
 .ch-key-sample .k-front { fill: none; stroke: var(--ch-front); stroke-width: 1.4; }
 .ch-key-sample .k-c3 { fill: var(--ch-c3); }

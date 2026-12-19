@@ -782,6 +782,49 @@
     });
     return out;
   }
+  // ---- A claim: from here to the marker below, the functions are cut out and run by chronia/tools/claims.test.mjs, so
+  // they use nothing else of the page.
+  // Land a colony claimed and did not yet control (the partition of Africa; Noah, 17 December 2026: "a colony claimed but
+  // did not yet control should show the claim as well (for example hatched)") stays its African state's or people's, with
+  // one more polity on its row: the claimant, at index 10 of a row of modern.json and index 11 of a dated row. A row
+  // without the item, or with 0 or null there, has no claim, as every row had before.
+  function rowClaimant(r, at) { var c = r.length > at ? r[at] : null; return typeof c === "number" && c > 0 ? c : -1; }
+  // The first day of a claim: the earliest first day in the unbroken run of spans ([first day, last day]) of one owner with
+  // one claimant that reaches the day `from`. A span that begins before the run and lasts at least to the eve of its
+  // first day carries the claim back: the rows of one claim are cut wherever a neighbouring row changes (the strips the
+  // builder gives a zone where CShapes' colony and the zone disagree), and at 1 January 1886, where the dated rows end.
+  function claimRunStart(spans, from) {
+    var start = from, moved = true;
+    while (moved) {
+      moved = false;
+      for (var i = 0; i < spans.length; i++) if (spans[i][0] < start && spans[i][1] >= start - 1) { start = spans[i][0]; moved = true; }
+    }
+    return start;
+  }
+  // The claimant's own land on the map that day, which gives the hatching its colour (a colony is drawn in its ruler's:
+  // Belgium's for the Congo Free State) and the card its ruler: a shape of the claimant that is not a people, not
+  // disputed land, and not itself only claimed. Null where it has none that day (Southern Rhodesia before 1889).
+  function claimantShape(polys, id) {
+    for (var i = 0; i < polys.length; i++) {
+      var q = polys[i];
+      if (q && q.id === id && !q.people && !q.claims && !(q.claimant >= 0) && q.color >= 0) return { color: q.color, ruler: q.ruler };
+    }
+    return null;
+  }
+  // The hatching's ink: the claimant's colour slot, drawn in its strong form (the band's, as the borders' bands are), or -1
+  // for the borders' own dark ink where the claimant's colour is the owner's fill's, so the lines still show.
+  function claimInk(claim, owner) { return claim === owner ? -1 : claim; }
+  // ---- A claim: to here.
+  // The hatching's colour and the claimant's ruler, for each claimed shape of a snapshot, once its shapes are made.
+  // fallback(id) is the claimant's own colour where it has no land that day.
+  function settleClaims(polys, fallback) {
+    polys.forEach(function (p) {
+      if (!p || !(p.claimant >= 0)) return;
+      var c = claimantShape(polys, p.claimant);
+      p.claimColor = c ? c.color : fallback(p.claimant);
+      p.claimRuler = c ? c.ruler : -1;
+    });
+  }
   // The name in the data, whatever a country-name edit shows (the edits are keyed by it).
   function polityOwnName(id) { return id >= 0 && catalogue[id] ? catalogue[id][0] : ""; }
   // The borders before 1886 that a treaty fixed and those after that stayed unsettled ([one side's polities, the other's,
@@ -1196,8 +1239,9 @@
       // A row's tenth field, when there is one, marks a people (1, or 2 for a band), drawn hatched as before 1886: Africa's peoples go
       // on after the Berlin Conference on land no colony holds (Noah, 6 December 2026).
       var r = modern.rows[ri], people = !!r[9], hue = r[1] >= 0 && !people ? r[1] : r[0], claims = r[4] === DISPUTED && r[7] ? r[7] : null;
-      return { i: i, row: ri, sk: modern.src ? modern.src[ri] : -1, id: r[0], ruler: r[4] && !people ? r[1] : -1, part: -1, b: r[8] === 1 ? 1 : 3, soft: !!claims || r[8] === 1, people: people, band: r[9] === 2, label: r[6], hue: hue, color: claims ? -1 : ownColour(r[0], at, function () { return polityColor(hue, day, undefined, at); }), claims: claims, claimColors: claims ? apart(claims.map(function (c) { return polityColor(c, day, undefined, at); })) : null, status: r[4], cap: claims ? null : r[5], start: r[2], end: r[3] };
+      return { i: i, row: ri, sk: modern.src ? modern.src[ri] : -1, id: r[0], ruler: r[4] && !people ? r[1] : -1, part: -1, b: r[8] === 1 ? 1 : 3, soft: !!claims || r[8] === 1, people: people, band: r[9] === 2, label: r[6], hue: hue, color: claims ? -1 : ownColour(r[0], at, function () { return polityColor(hue, day, undefined, at); }), claims: claims, claimColors: claims ? apart(claims.map(function (c) { return polityColor(c, day, undefined, at); })) : null, claimant: claims ? -1 : rowClaimant(r, 10), status: r[4], cap: claims ? null : r[5], start: r[2], end: r[3] };
     });
+    settleClaims(polys, function (c) { return polityColor(c, day, undefined, at); });
     snap = finishSnap({
       year: null, key: key, modern: true, polys: polys, vague: pairsAt(borderPairs.vague, day), topo: { hi: modern.hi, lo: modern.lo },
       geoms: { hi: idx.map(function (i) { return modern.hi.objects.p.geometries[i]; }), lo: idx.map(function (i) { return modern.lo.objects.p.geometries[i]; }) }
@@ -1273,8 +1317,9 @@
     if (snap) { datedSnaps.delete(key); datedSnaps.set(key, snap); snap.used = performance.now(); return snap; }
     var polys = idx.map(function (ri, i) {
       var r = rows[ri], people = !!r[7], member = groupIds.has(r[0]) ? r[0] : groupIds.has(r[8]) && !people ? r[8] : -1, hue = member >= 0 ? member : r[1] >= 0 && !people ? r[1] : r[0], claims = r[4] === DISPUTED && r[10] ? r[10] : null;
-      return { i: i, row: ri, sk: c.data.src ? c.data.src[ri] : -1, id: r[0], ruler: people || claims ? -1 : r[1], part: r[8], member: member, b: r[9], people: people, band: r[7] === 2, label: r[6], hue: hue, color: people || claims ? -1 : ownColour(r[0], t, function () { return polityColor(hue, undefined, y, t); }), claims: claims, claimColors: claims ? apart(claims.map(function (c) { return polityColor(c, undefined, y, t); })) : null, soft: soft || (bordersKnown ? !(r[9] >= 3) : r[9] <= 1) || people || !!claims, status: r[4], cap: people || claims ? null : r[5], start: r[2], end: r[3], startDay: monthly && c.data.dayKnown[ri] & 1 ? c.data.dayFrom[ri] : null, endDay: monthly && c.data.dayKnown[ri] & 2 ? c.data.dayTo[ri] : null };
+      return { i: i, row: ri, sk: c.data.src ? c.data.src[ri] : -1, id: r[0], ruler: people || claims ? -1 : r[1], part: r[8], member: member, b: r[9], people: people, band: r[7] === 2, label: r[6], hue: hue, color: people || claims ? -1 : ownColour(r[0], t, function () { return polityColor(hue, undefined, y, t); }), claims: claims, claimColors: claims ? apart(claims.map(function (c) { return polityColor(c, undefined, y, t); })) : null, claimant: claims ? -1 : rowClaimant(r, 11), soft: soft || (bordersKnown ? !(r[9] >= 3) : r[9] <= 1) || people || !!claims, status: r[4], cap: people || claims ? null : r[5], start: r[2], end: r[3], startDay: monthly && c.data.dayKnown[ri] & 1 ? c.data.dayFrom[ri] : null, endDay: monthly && c.data.dayKnown[ri] & 2 ? c.data.dayTo[ri] : null };
     });
+    settleClaims(polys, function (c) { return polityColor(c, undefined, y, t); });
     snap = finishSnap({
       year: null, key: key, dated: true, chunk: k, soft: soft, polys: polys, firm: pairsAt(borderPairs.firm, y), line: borderPairs.line ? pairsAt(borderPairs.line, y) : null, topo: { hi: c.data.hi, lo: c.data.lo },
       geoms: { hi: idx.map(function (i) { return c.data.hi.objects.p.geometries[i]; }), lo: idx.map(function (i) { return c.data.lo.objects.p.geometries[i]; }) }
@@ -1347,12 +1392,18 @@
     var hueOf = function (g) { var p = polys[ix.get(g)]; return p ? p.hue : -1; };
     var groups = [];
     for (var c = 0; c < nColors(); c++) groups.push([]);
-    var peoples = [], unnamed = [], disputes = new Map();
+    var peoples = [], unnamed = [], disputes = new Map(), claimed = new Map();
     polys.forEach(function (p, i) {
       var dk = p && p.claims ? p.claimColors.join(",") : null;
       if (dk && !disputes.has(dk)) disputes.set(dk, { cols: p.claimColors, feats: [] });
       var target = !p ? unnamed : p.people ? peoples : dk ? disputes.get(dk).feats : groups[p.color];
       for (var j = 0; j < feats[i].length; j++) target.push(feats[i][j]);
+      // Claimed land is filled as its owner's, above, and also listed by the ink of the hatching laid over that fill.
+      if (p && p.claimant >= 0) {
+        var ink = claimInk(p.claimColor, p.people ? -1 : p.color);
+        if (!claimed.has(ink)) claimed.set(ink, { ink: ink, feats: [] });
+        for (var h = 0; h < feats[i].length; h++) claimed.get(ink).feats.push(feats[i][h]);
+      }
     });
     var kind = function (a, b) {
       var pa = polys[ix.get(a)], pb = polys[ix.get(b)];
@@ -1400,7 +1451,7 @@
     }, withinState(topo, polys));
     L = {
       topo: topo, geoms: geoms, polys: polys,
-      geo: geo, feats: feats, groups: groups, peoples: peoples, unnamed: unnamed, disputes: Array.from(disputes.values()),
+      geo: geo, feats: feats, groups: groups, peoples: peoples, unnamed: unnamed, disputes: Array.from(disputes.values()), claimed: Array.from(claimed.values()),
       hard: mesh(hardA).concat(edges.hard),
       soft: mesh(softA).concat(edges.soft),
       kin: mesh(kinA),
@@ -2051,6 +2102,14 @@
     if (bleed > 0.6) { ctx.strokeStyle = pal["people-fill"]; ctx.lineWidth = bleed; ctx.stroke(peopleBleed); }
     ctx.fillStyle = pal["people-fill"]; ctx.fill(peoplePath);
     ctx.fillStyle = pal.paper; ctx.fill(unnamedPath);
+    // Land a colony claimed and did not yet control: over its owner's fill (a state's colour or a people's), thin lines of
+    // the claimant's colour, far apart, at the other diagonal from disputed land's stripes (see hatch). Painted here, with
+    // the fills, as the stripes are, so the bands, the hover and selection tints, the relief, and the borders go over it
+    // as they go over any fill.
+    L.claimed.forEach(function (h) {
+      var cp = new Path2D(); traceAll(cp, h.feats);
+      ctx.fillStyle = hatch(h.ink); ctx.fill(cp);
+    });
     var held = paintHeld(snap, L), outside = null;
     if (held) {
       outside = new Path2D(); outside.rect(-10, -10, W + 20, H + 20); outside.addPath(held);
@@ -5617,7 +5676,7 @@
       el.appendChild(typeof v === "string" || typeof v === "number" ? document.createTextNode(String(v)) : v);
     });
   }
-  var stripeCache = new Map();
+  var stripeCache = new Map(), hatchCache = new Map();
   var stripeAnchor = null, stripeT = [0, 0], stripeNow = [0, 0];
   function setStripeT(p) {
     if (p && p.setTransform && window.DOMMatrix) p.setTransform(new DOMMatrix().translateSelf(stripeNow[0], stripeNow[1]).rotateSelf(45).scaleSelf(0.5));
@@ -5633,6 +5692,7 @@
     }
     stripeNow = fixed ? [0, 0] : stripeT;
     stripeCache.forEach(setStripeT);
+    hatchCache.forEach(setHatchT);
   }
   var STRIPE_LINE = 0.35;
   function stripes(cols) {
@@ -5649,6 +5709,30 @@
     p = ctx.createPattern(cv, "repeat");
     setStripeT(p);
     stripeCache.set(key, p);
+    return p;
+  }
+  // A claim's hatching (Noah, 17 December 2026): a tile of one thin line on nothing, repeated, so the owner's fill shows
+  // between the lines. It is anchored to the map as the stripes are (anchorStripes), so the lines move with the land, and
+  // turned the other way: the stripes of disputed land run from lower left to upper right, a claim's from upper left to
+  // lower right. At the stripes' scale of a half, HATCH_GAP of 18 puts the lines 9 pixels apart (a disputed stripe is 6
+  // wide) and HATCH_LINE of 2 makes them 1 pixel thick. The ink is the claimant's colour in its strong form (pal.bands,
+  // the colour of the band inside a border, as against the soft fill), or, where the claimant's colour is the owner's own
+  // (claimInk), the borders' ink at HATCH_DARK, as the stripes' dividing lines are drawn in it.
+  var HATCH_GAP = 18, HATCH_LINE = 2, HATCH_DARK = 0.55;
+  function setHatchT(p) {
+    if (p && p.setTransform && window.DOMMatrix) p.setTransform(new DOMMatrix().translateSelf(stripeNow[0], stripeNow[1]).rotateSelf(-45).scaleSelf(0.5));
+  }
+  function hatch(ink) {
+    var col = ink >= 0 ? pal.bands[ink] : pal.border, key = ink + "|" + col, p = hatchCache.get(key);
+    if (p) return p;
+    var cv = document.createElement("canvas");
+    cv.width = HATCH_GAP; cv.height = 2;
+    var g = cv.getContext("2d");
+    g.globalAlpha = ink >= 0 ? 1 : HATCH_DARK; g.fillStyle = col;
+    g.fillRect(0, 0, HATCH_LINE, 2);
+    p = ctx.createPattern(cv, "repeat");
+    setHatchT(p);
+    hatchCache.set(key, p);
     return p;
   }
   var TIP_ICONS = {
@@ -7200,6 +7284,40 @@
     el.appendChild(a);
   }
   var factsAsk = 0;
+  // The claimed shapes of a polity on a map, the largest first, one for each claimant.
+  function landClaimsOf(snap, id) {
+    var out = [], seen = new Set();
+    if (!snap || !snap.order) return out;
+    snap.order.forEach(function (q) { if (q.id === id && q.claimant >= 0 && !seen.has(q.claimant)) { seen.add(q.claimant); out.push(q); } });
+    return out;
+  }
+  // Every span of days in the loaded data in which this owner's land is claimed by this claimant: the rows of modern.json
+  // (from 1886; a last day of -1 is open) and of the dated files that are loaded (their rows' days, worked out by prepDays).
+  function claimSpans(id, claimant) {
+    var out = [];
+    if (modern && modern.rows) modern.rows.forEach(function (r) { if (r[0] === id && rowClaimant(r, 10) === claimant) out.push([r[2], r[3] < 0 ? Infinity : r[3]]); });
+    if (dated) dated.chunks.forEach(function (c) {
+      var d = c.data;
+      if (d && d.dayFrom) d.rows.forEach(function (r, i) { if (r[0] === id && rowClaimant(r, 11) === claimant) out.push([d.dayFrom[i], d.dayTo[i]]); });
+    });
+    return out;
+  }
+  // A claimed shape's claim's first day (claimRunStart: the first day of the earliest row of the unbroken run of this
+  // owner's rows with this claimant), as { day }, and, where the run reaches back to 1 January 1886 and the dated file
+  // holding 1885 is not loaded (a date from 1886 is shown), a promise of the day once that file has come (later).
+  function claimStart(q) {
+    var from = current && current.modern ? q.start : null;
+    if (from === null) {
+      var dc = current && current.dated ? dated.chunks[current.chunk].data : null;
+      from = dc && dc.dayFrom ? dc.dayFrom[q.row] : dayFromDate(q.start, 1, 1);
+    }
+    var first = claimRunStart(claimSpans(q.id, q.claimant), from), out = { day: first, later: null };
+    if (first === 0 && dated && dated.to >= 1885) {
+      var k = chunkIndexFor(1885);
+      if (!dated.chunks[k].data) out.later = loadChunk(k).then(function () { return claimRunStart(claimSpans(q.id, q.claimant), from); });
+    }
+    return out;
+  }
   function select(id) {
     if (id < 0) { closeCard(); return; }
     closeInv();
@@ -7391,6 +7509,19 @@
       }
       if (p.ruler >= 0) addPolity(line("Held by"), p.ruler);
       if (p.part >= 0 && p.part !== p.ruler) addPolity(line("Part of"), p.part);
+      // A claim (the partition of Africa, 17 December 2026): "Claimed by Congo Free State (Belgium) since July 1, 1885", one
+      // line for each colony that claims land of this state or people that day. The colony is a button to its card where it
+      // is on the map, with its ruler in brackets where its land that day has one, and the date is the claim's first day
+      // (claimStart), which a moment later may move back before 1886 once the file of 1885's rows has come.
+      landClaimsOf(current, selected).forEach(function (q) {
+        var el = line(""), who = document.createDocumentFragment(), since = document.createElement("span"), first = claimStart(q);
+        addPolity(who, q.claimant);
+        if (q.claimRuler >= 0) who.appendChild(document.createTextNode(" (" + polityNameL(q.claimRuler) + ")"));
+        since.textContent = fmtDate(first.day);
+        el.classList.add("ch-fact-claim");
+        addTpl(el, T("Claimed by {colony} since {date}"), { colony: who, date: since });
+        if (first.later) first.later.then(function (d) { if (factsAt === factsAsk) since.textContent = fmtDate(d); }, function () {});
+      });
       var capNow = polityCap(p);
       if (capNow) placeLine("Capital", capitalNameL(capNow), capNow[1], capNow[2]);
       var big = !e[4] && !p.people ? largestCity(p) : null;
@@ -10477,6 +10608,7 @@
     people: function (s) { return s.polys.some(function (p) { return p && p.people && !p.band; }); },
     band: function (s) { return s.polys.some(function (p) { return p && p.band; }); },
     disputed: function (s) { return s.polys.some(function (p) { return p && p.claims; }); },
+    claim: function (s) { return s.polys.some(function (p) { return p && p.claimant >= 0; }); },
     // The lines between members of a larger state (the Holy Roman Empire, the Roman provinces) are its first-level divisions.
     division: function (s) { return divDrawn || layers.subdivisions && s.polys.some(function (p) { return p && p.member >= 0 && p.id !== p.member; }); },
     control: function () { return ctlDrawn; }
@@ -12112,7 +12244,13 @@
       if (p) select(p.id);
       return !!p;
     },
-    hitAt: function (x, y) { var p = polityAt(x, y); return p ? polityName(p.id) : null; },
+    // The name of the state or people at a point, as before; with a third argument of true, { name, claim } instead, claim
+    // being the name of the colony that claims the land there (the partition of Africa), or null.
+    hitAt: function (x, y, full) {
+      var p = polityAt(x, y);
+      if (!full) return p ? polityName(p.id) : null;
+      return p ? { name: polityName(p.id), claim: p.claimant >= 0 ? polityName(p.claimant) : null } : null;
+    },
     project: function (lon, lat) { return projectLL(lon, lat); },
     labels: function () { return placedLabels.slice(); },
     cityAt: function (x, y) {

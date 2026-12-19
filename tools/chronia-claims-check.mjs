@@ -1,0 +1,174 @@
+// CHRONIA: land a colony claimed and did not yet control (the partition of Africa; Noah, 17 December 2026: "a colony
+// claimed but did not yet control should show the claim as well (for example hatched)"). The land stays its African
+// state's, in its colour and name, with thin lines of the claimant colony's colour over the fill; the card says "Claimed
+// by {colony} since {date}"; the key has "Claimed, not yet controlled"; and __chronia.hitAt(x, y, true) gives the claim.
+// First run on 18 December 2026 against a local preview (23 checks), which found that the card's function had the name of
+// an existing one (claimsOf, of the sign-in code) and threw on every click; it is landClaimsOf now.
+//   node tools/chronia-claims-check.mjs [claims URL] [today's URL]
+// The first address (or CHRONIA_CLAIMS_URL; default http://localhost:8123/chronia/) is a page whose data has claims: a copy
+// of chronia/ whose data/ is chronia/data/ with a build that has them copied over it (the fast build of the box 10° E to
+// 42° E, 35° S to 2° N in /home/claude/work/partition/out/sample, or the full build). The second (or CHRONIA_TODAY_URL),
+// when given, is a page with data built before claims (the live site's): there nothing may differ. The data's own part is
+// chronia/tools/claims.test.mjs, which needs no browser.
+import { createRequire } from "node:module";
+const { chromium } = createRequire(import.meta.url)("playwright");
+const claimsBase = process.argv[2] || process.env.CHRONIA_CLAIMS_URL || "http://localhost:8123/chronia/";
+const todayBase = process.argv[3] || process.env.CHRONIA_TODAY_URL || null;
+let bad = 0, n = 0;
+const say = (ok, what, got) => { n++; if (!ok) bad++; console.log((ok ? "ok   " : "FAIL ") + what + (ok || got === undefined ? "" : ": got " + JSON.stringify(got))); };
+
+const BUNKEYA = [26.97, -10.40];
+const browser = await chromium.launch();
+
+// A page in a context of its own, with the outside world stubbed, at twice the pixels (so a line one pixel wide on the
+// map is two on the canvas and keeps its colour in the middle), with the terrain, towns, capitals, and divisions off so
+// that the fills are the palette's own colours.
+async function open(base, query = "") {
+  const ctx = await browser.newContext({ viewport: { width: 1200, height: 800 }, deviceScaleFactor: 2 });
+  await ctx.addInitScript(() => { try { localStorage.setItem("chronia-tour", "1"); localStorage.setItem("chronia-key", "1"); } catch (e) {} });
+  await ctx.route(/wikipedia\.org|wikidata\.org|accounts\.google|googlesyndication|doubleclick|adtrafficquality/, (r) => r.fulfill({ status: 404, body: "" }));
+  await ctx.route(/functions\/v1\/|supabase\.co/, (r) => r.fulfill({ status: 204, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" } }));
+  const page = await ctx.newPage(), errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
+  await page.goto(base + query, { waitUntil: "load" });
+  await page.waitForFunction(() => window.__chronia && window.__chronia.ready(), null, { timeout: 120000 });
+  await page.getByText("Skip the tour").click({ timeout: 3000 }).catch(() => {});
+  await page.evaluate(() => { for (const l of ["relief", "cities", "capitals", "subdivisions", "grid"]) window.__chronia.setLayer(l, false); });
+  return { page, errors, close: () => ctx.close() };
+}
+// To a date and a view, and wait until the point reads `want` (a name, or any name if want is true).
+async function goTo(page, date, [lon, lat], zoom, want = true) {
+  await page.evaluate(([d, lon, lat, z]) => { window.__chronia.setYear(d); window.__chronia.setView(lon, lat, z); }, [date, lon, lat, zoom]);
+  for (let i = 0; i < 120; i++) {
+    await page.waitForTimeout(250);
+    const got = await page.evaluate(([lon, lat]) => { const q = window.__chronia.project(lon, lat); return window.__chronia.ready() && q ? window.__chronia.hitAt(q[0], q[1]) : null; }, [lon, lat]);
+    if (got && (want === true || got === want)) break;
+  }
+  await page.waitForTimeout(800);
+}
+const hitFull = (page, [lon, lat]) => page.evaluate(([lon, lat]) => { const q = window.__chronia.project(lon, lat); return q ? window.__chronia.hitAt(q[0], q[1], true) : null; }, [lon, lat]);
+const hitName = (page, [lon, lat]) => page.evaluate(([lon, lat]) => { const q = window.__chronia.project(lon, lat); return q ? window.__chronia.hitAt(q[0], q[1]) : null; }, [lon, lat]);
+// The card's facts once the claim's date has settled (it may move back before 1886 when the file of 1885 comes).
+async function cardFacts(page, name, until) {
+  await page.evaluate((nm) => window.__chronia.selectName(nm), name);
+  let facts = "";
+  for (let i = 0; i < 60; i++) { await page.waitForTimeout(250); facts = (await page.evaluate(() => window.__chronia.card().facts)) || ""; if (!until || until.test(facts)) break; }
+  return facts;
+}
+// The colours of the palette (fills --ch-c0 to 9, their strong forms --ch-b0 to 9, and the borders' ink).
+const palette = (page) => page.evaluate(() => {
+  const cs = getComputedStyle(document.documentElement), hex = (v) => { v = v.trim(); return [1, 3, 5].map((i) => parseInt(v.slice(i, i + 2), 16)); };
+  return { c: [...Array(10)].map((_, i) => hex(cs.getPropertyValue("--ch-c" + i))), b: [...Array(10)].map((_, i) => hex(cs.getPropertyValue("--ch-b" + i))), border: hex(cs.getPropertyValue("--ch-border")) };
+});
+const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+const nearest = (list, col) => { let k = -1, d = Infinity; list.forEach((x, i) => { const e = dist(x, col); if (e < d) { d = e; k = i; } }); return [k, d]; };
+// The pixels of the canvas on a grid over a box around a point, kept where the point and its four neighbours 6 pixels
+// away are all `name` (so no border, band, or label edge of another state is in them): each a cell of 6 by 6 canvas
+// pixels, returned as a flat list of [r, g, b].
+// With claimed set (true or false), only cells whose land is claimed or is not are counted: one people may be claimed in one
+// zone and not in the next (the Luvale on the Free State's side and on Angola's, in the full data).
+const cellsOf = (page, ll, name, claimed) => page.evaluate(([lon, lat, name, claimed]) => {
+  const C = window.__chronia, q = C.project(lon, lat);
+  if (!q) return [];
+  C.fillAt(lon, lat); // draws the frame
+  const c = document.getElementById("globe"), k = c.width / c.getBoundingClientRect().width, g = c.getContext("2d"), out = [];
+  for (let y = q[1] - 90; y <= q[1] + 90; y += 9) for (let x = q[0] - 90; x <= q[0] + 90; x += 9) {
+    if ([[0, 0], [6, 0], [-6, 0], [0, 6], [0, -6]].some(([dx, dy]) => { const h = C.hitAt(x + dx, y + dy, true); return !h || h.name !== name || (claimed != null && !!h.claim !== claimed); })) continue;
+    const d = g.getImageData(Math.round(x * k) - 3, Math.round(y * k) - 3, 6, 6).data;
+    for (let i = 0; i < d.length; i += 4) out.push([d[i], d[i + 1], d[i + 2]]);
+  }
+  return out;
+}, [ll[0], ll[1], name, claimed == null ? null : claimed]);
+// How many pixels are in the line's colour: nearer it than the fill, and within 40 of it.
+const inLine = (px, line, fill) => px.filter((p) => dist(p, line) < 40 && dist(p, line) < dist(p, fill)).length;
+
+// Part 1: a page with claims.
+{
+  const { page, errors, close } = await open(claimsBase);
+  const pal = await palette(page);
+
+  // Bunkeya, 1 July 1890: Msiri's Yeke Kingdom, claimed by the Congo Free State since its proclamation (1 July 1885).
+  await goTo(page, "1890-07-01", BUNKEYA, 14, "Yeke Kingdom");
+  const h1890 = await hitFull(page, BUNKEYA);
+  say(h1890 && h1890.name === "Yeke Kingdom" && h1890.claim === "Congo Free State", "Bunkeya on 1 July 1890 is the Yeke Kingdom, claimed by the Congo Free State", h1890);
+  say(await hitName(page, BUNKEYA) === "Yeke Kingdom", "hitAt without its third argument still gives the name alone");
+  say((await page.evaluate(() => window.__chronia.keyRows())).includes("claim"), "the key shows \"Claimed, not yet controlled\"");
+  say(await page.evaluate(() => { const li = document.querySelector('#key-list li[data-key="claim"]'); return li ? li.textContent.trim() : null; }) === "Claimed, not yet controlled", "the key's label");
+
+  // The hatching: the Free State's colour is read from its fill on its own land, and its strong form is the line's.
+  let cfs = null;
+  for (const ll of [[18, -1], [20, -3], [23, 0], [16, -4.6], [25, -2]]) { const h = await hitFull(page, ll); if (h && h.name === "Congo Free State") { cfs = ll; break; } }
+  say(!!cfs, "a point of the Congo Free State's own land on 1 July 1890 was found");
+  const yekeFill = await page.evaluate(([lon, lat]) => window.__chronia.fillAt(lon, lat), BUNKEYA);
+  const [yk] = nearest(pal.c, yekeFill);
+  const cfsFill = cfs ? await page.evaluate(([lon, lat]) => window.__chronia.fillAt(lon, lat), cfs) : null;
+  const [ck] = cfsFill ? nearest(pal.c, cfsFill) : [-1];
+  const line = ck >= 0 && ck !== yk ? pal.b[ck] : pal.border;
+  const yeke = await cellsOf(page, BUNKEYA, "Yeke Kingdom", true);
+  const inYeke = inLine(yeke, line, yekeFill);
+  say(yeke.length > 500 && inYeke > 0, `pixels in the claimant's line colour inside the Yeke Kingdom (${inYeke} of ${yeke.length})`, { inYeke, of: yeke.length, line, fill: yekeFill });
+
+  // A neighbouring state with no claim: none of those pixels.
+  let other = null;
+  for (const [dx, dy] of [[4, 0], [-4, 0], [0, 4], [0, -4], [5, 3], [-5, -3], [5, -3], [-5, 3], [7, 0], [0, -7]]) {
+    const ll = [BUNKEYA[0] + dx, BUNKEYA[1] + dy], h = await hitFull(page, ll);
+    if (h && !h.claim && !["Yeke Kingdom", "Luba Empire", "Congo Free State"].includes(h.name)) { other = { ll, name: h.name }; break; }
+  }
+  say(!!other, "an unclaimed neighbour of the Yeke Kingdom was found");
+  if (other) {
+    await page.evaluate(([lon, lat]) => window.__chronia.setView(lon, lat, 14), other.ll);
+    await page.waitForTimeout(1200);
+    const fill = await page.evaluate(([lon, lat]) => window.__chronia.fillAt(lon, lat), other.ll), px = await cellsOf(page, other.ll, other.name, false);
+    const k = inLine(px, line, fill);
+    say(px.length > 200 && k === 0, `no pixels in the claimant's line colour in ${other.name} (${k} of ${px.length})`, { k, of: px.length });
+  }
+
+  // The card: one line for the claim, with the claim's first day (July 1, 1885 in English).
+  await page.evaluate(([lon, lat]) => window.__chronia.setView(lon, lat, 14), BUNKEYA);
+  const f1890 = await cardFacts(page, "Yeke Kingdom", /1885/);
+  say(/Claimed by Congo Free State \(Belgium\) since July 1, 1885/.test(f1890), "the Yeke Kingdom's card: \"Claimed by Congo Free State (Belgium) since July 1, 1885\"", f1890);
+
+  // Bunkeya, 1 July 1892: Msiri was killed on 20 December 1891 and the zone is the Free State's own land.
+  await goTo(page, "1892-07-01", BUNKEYA, 14, "Congo Free State");
+  const h1892 = await hitFull(page, BUNKEYA);
+  say(h1892 && h1892.name === "Congo Free State" && h1892.claim === null, "Bunkeya on 1 July 1892 is the Congo Free State's, with no claim", h1892);
+  const f1892 = await cardFacts(page, "Congo Free State");
+  say(f1892 && !/Claimed by/.test(f1892), "the Congo Free State's card has no claim's line", f1892);
+  say(errors.length === 0, "no error on the page with claims", errors);
+  await close();
+}
+
+// Part 2: in French, the card's line is the French sentence ("1 juillet 1885", as the page writes a day in French).
+{
+  const { page, errors, close } = await open(claimsBase, "?lang=fr");
+  await goTo(page, "1890-07-01", BUNKEYA, 14, "Yeke Kingdom");
+  const f = await cardFacts(page, "Yeke Kingdom", /1885/);
+  say(/Revendiqué par .+ depuis le 1 juillet 1885/.test(f), "in French: \"Revendiqué par … depuis le 1 juillet 1885\"", f);
+  say(await page.evaluate(() => { const li = document.querySelector('#key-list li[data-key="claim"]'); return li ? li.textContent.trim() : null; }) === "Revendiqué, pas encore contrôlé", "in French, the key's label");
+  say(errors.length === 0, "no error on the French page", errors);
+  await close();
+}
+
+// Part 3: a page with data built before claims: nothing differs.
+if (todayBase) {
+  const { page, errors, close } = await open(todayBase);
+  for (const [date, ll, want] of [["1900-07-01", [2.35, 48.86], "French Third Republic"], ["1900-07-01", [13.4, 52.52], "German Empire"], ["1900-07-01", [12.5, 41.9], "Kingdom of Italy"]]) {
+    await goTo(page, date, ll, 14, want);
+    const h = await hitFull(page, ll), plain = await hitName(page, ll);
+    say(plain === want && h && h.name === want && h.claim === null, `today's data: ${want} on ${date}, with no claim`, { plain, h });
+  }
+  await goTo(page, "1890-07-01", BUNKEYA, 14);
+  const h = await hitFull(page, BUNKEYA);
+  say(h && h.claim === null, "today's data: Bunkeya on 1 July 1890 has no claim", h);
+  say(!(await page.evaluate(() => window.__chronia.keyRows())).includes("claim"), "today's data: the key's claim entry is hidden");
+  say(await page.evaluate(() => !!document.querySelector('#key-list li[data-key="claim"]')), "today's data: the key's claim entry is still in the page");
+  const f = await cardFacts(page, h && h.name ? h.name : "Congo Free State");
+  say(!/Claimed by/.test(f || ""), "today's data: no claim's line on the card", f);
+  say(errors.length === 0, "today's data: no error on the page", errors);
+  await close();
+} else console.log("(no address for a page with today's data: its part is skipped; give it as the second argument)");
+
+await browser.close();
+console.log(bad ? `${bad} of ${n} checks failed` : `all ${n} checks passed`);
+process.exit(bad ? 1 : 0);
