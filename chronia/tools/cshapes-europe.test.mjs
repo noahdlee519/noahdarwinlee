@@ -135,3 +135,35 @@ test("without the new options the step works as before: only pieces at least as 
   assert.equal(has(list, "Old West", 1815, [10.3, 45.75]), true);
   assert.equal(has(list, "Old West", 1816, [10.3, 45.75]), false);
 });
+
+test("pairs: the years in which two states' spans lie on the line of 1886, and those in which land stayed across it", (t) => {
+  if (need(t)) return;
+  const pairs = new Map(), beside = new Set(), { day } = run({ pairs, beside });
+  // The four spans of the table: the old west and the old east adjoin (0 and 1), and so do the west and the east (2 and 3).
+  assert.deepEqual([...beside].sort(), ["0|1", "2|3"]);
+  const code = Object.fromEntries(day.states.map((s) => [s.name, s.code])), a = code["West of 1886"], b = code["East of 1886"];
+  const pair = pairs.get(a < b ? a + "|" + b : b + "|" + a);
+  assert.ok(pair, "the two states were measured against each other");
+  // Every year of the table was measured; until 1860 the block lay across the line, and from 1861 nothing did.
+  for (const y of [1800, 1860, 1861, 1885]) assert.equal(pair.seen.has(y), true, "seen in " + y);
+  assert.equal(pair.off.has(1800), true);
+  assert.equal(pair.off.has(1860), true);
+  assert.equal(pair.off.has(1861), false);
+  assert.equal(pair.off.has(1885), false);
+});
+
+test("edges: a strip against the middle of a neighbour's long straight edge moves only when the edge's own points count", (t) => {
+  if (need(t)) return;
+  // The west holds a strip two hundredths of a degree wide east of the line, from 45.4° to 45.6° N. The east's outline beside it
+  // is one straight edge from 45° to 47° N, with vertices at its corners only, half a degree and more from the strip.
+  const strip = rect(10, 45.4, 10.02, 45.6), h = helpers(), day = statesOfDay(day1886(), [0, 40, 20, 50], h);
+  const table = () => [
+    withBox({ name: "West", first: 1861, last: 1885, src: "napoleonic", polys: rewind(clip.union([rect(8, 45, 10, 47)], [strip])) }),
+    withBox({ name: "East", first: 1861, last: 1885, src: "napoleonic", polys: [rect(10.02, 45, 12, 47)] })
+  ];
+  const opt = (edges) => ({ from: 1648, to: 1885, sov: (s) => day.sov(s), near: (s, c) => day.near(s, c), round: true, keep: new Set(), refuse: () => false, stay: [], pieceKm2: 0.01, widthKm: 0, minKm2: 0, protect: 2, thin: { km2: 40, widthKm: 4 }, tag: "csl", label: "test", edges });
+  const without = europeFromCShapes(table(), day.features(1648, 1885), h, opt(false)), withEdges = europeFromCShapes(table(), day.features(1648, 1885), h, opt(true));
+  assert.equal(has(without, "West", 1870, [10.01, 45.5]), true, "left with the west when only vertices count");
+  assert.equal(has(withEdges, "East", 1870, [10.01, 45.5]), true, "moved to the east when its edges count");
+  assert.equal(has(withEdges, "West", 1870, [10.01, 45.5]), false);
+});

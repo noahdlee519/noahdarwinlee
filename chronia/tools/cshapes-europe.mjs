@@ -74,7 +74,11 @@ const SMALL_OK = new Set([273, 275, 10021, 10037, 10022, 10020, 10006, 10010, 10
 // a millionth of a degree (a tenth of a metre) before they are cut and joined: hundreds of strips that each share a stretch of
 // the span's own outline made the clipper fail on the exact points after seconds of work, span after span, before it fell
 // back to the rounded ones. `wide` lists the places where a piece of any size moves, because there the map's own line is the
-// one in error: [west, south, east, north, first year, last year], for pieces whose middle lies in the box.
+// one in error: [west, south, east, north, first year, last year], for pieces whose middle lies in the box. `edges` lets a
+// piece touch a span along the middle of a long straight edge, where the span has no vertex of its own. `pairs` is a Map the
+// step fills with the years in which each two states' spans were measured against each other and the years in which land
+// stayed across the line between them (see pairOf below), and `beside` a Set it fills with the spans of different states that
+// adjoin.
 export function europeFromCShapes(list, features, h, o = {}) {
   const { clip, tryClip, rewind, polyKm2, boxOf, boxHit, withBox, log } = h;
   const FROM = o.from ?? CSE_FROM, TO = o.to ?? CSE_TO, HOLDER = o.holder ?? CSE_HOLDER, KEEP = o.keep ?? CSE_KEEP, MIN_KM2 = o.pieceKm2 ?? PIECE_KM2,
@@ -144,7 +148,20 @@ export function europeFromCShapes(list, features, h, o = {}) {
   const vertexSets = new Map();
   const vertsOf = (s) => {
     let v = vertexSets.get(s);
-    if (!v) { v = new Set(); for (const poly of s.polys) for (const ring of poly) for (const [x, y] of ring) v.add(key(Math.round(x * 100), Math.round(y * 100))); vertexSets.set(s, v); }
+    if (!v) {
+      v = new Set();
+      for (const poly of s.polys) for (const ring of poly) for (let i = 0; i < ring.length; i++) {
+        const [x, y] = ring[i];
+        v.add(key(Math.round(x * 100), Math.round(y * 100)));
+        // With o.edges, the points along a long edge count too (one every two hundredths of a degree at most): a strip that lies
+        // against the middle of a straight stretch of its neighbour has none of the neighbour's own vertices beside it.
+        if (o.edges && i) {
+          const [px, py] = ring[i - 1], n = Math.ceil(Math.max(Math.abs(x - px), Math.abs(y - py)) / 0.02);
+          for (let k = 1; k < n; k++) v.add(key(Math.round((px + ((x - px) * k) / n) * 100), Math.round((py + ((y - py) * k) / n) * 100)));
+        }
+      }
+      vertexSets.set(s, v);
+    }
     return v;
   };
   const touch = (q, t) => {
@@ -172,6 +189,27 @@ export function europeFromCShapes(list, features, h, o = {}) {
   };
   const edits = new Map();
   const editOf = (i) => { let e = edits.get(i); if (!e) edits.set(i, (e = { remove: [], add: [] })); return e; };
+  // o.pairs (a Map the caller hands in) records, for each two states whose spans were measured against each other, the years
+  // in which they were and adjoined (seen), and the years in which a piece stayed where it was though a span of the other state touched it
+  // (off: land the border really crossed, a move refused, or a span kept whole). In a year seen and not off, the border between
+  // the two states' spans is the dataset's line.
+  const pairOf = (H1, H2) => { const k = H1 < H2 ? H1 + "|" + H2 : H2 + "|" + H1; let v = o.pairs.get(k); if (!v) o.pairs.set(k, (v = { seen: new Set(), off: new Set() })); return v; };
+  const note = (what, H1, H2, a, b) => { if (!o.pairs) return; const set = pairOf(H1, H2)[what]; for (let y = a; y <= b; y++) set.add(y); };
+  // Whether a span adjoins a span of another state in some of the years a to b: only then is the pair seen, so that a state
+  // whose spans along a border are not measured (Cliopatria's Ottoman Empire in the Caucasus) is not taken to be on the line.
+  // o.beside (a Set the caller hands in) takes each two such spans, as "i|j" by their places in the list (the smaller first).
+  const beside = new Map();
+  const adjoins = (sub, H2, a, b) => {
+    let any = false;
+    for (const t of byHolder.get(H2) || []) {
+      if (t.s.last < a || t.s.first > b || !boxHit(t.box, [sub.box[0] - 0.03, sub.box[1] - 0.03, sub.box[2] + 0.03, sub.box[3] + 0.03])) continue;
+      const k = sub.i < t.i ? sub.i + "|" + t.i : t.i + "|" + sub.i;
+      if (!beside.has(k)) { beside.set(k, sub.s.polys.some((poly) => touch(poly, t.s) > 0)); if (beside.get(k) && o.beside) o.beside.add(k); }
+      if (beside.get(k)) any = true;
+    }
+    return any;
+  };
+  const touched = (q, H2, a, b) => { const bq = boxOf([q]); return (byHolder.get(H2) || []).some((t) => t.s.last >= a && t.s.first <= b && boxHit(t.box, bq) && touch(q, t.s) > 0); };
   let moved = 0, movedKm2 = 0, kept = 0, protectedYears = 0, failed = 0;
   const pairs = new Map(), guarded = new Map();
   for (const sub of subjects) {
@@ -195,18 +233,19 @@ export function europeFromCShapes(list, features, h, o = {}) {
       const pieces = [];
       let lost = 0;
       for (const r of others) {
+        if (o.pairs && adjoins(sub, r.h, a, b)) note("seen", H, r.h, a, b);
         const x = sharedWith(mine, mineKey, r);
         if (!x) { failed++; continue; }
         for (let q of rewind(x)) {
           const km2 = polyKm2(q);
           lost += km2;
-          if (!keepPiece(q, a, b) || refused(H, r.h, a, b, boxOf([q]))) continue;
+          if (!keepPiece(q, a, b) || refused(H, r.h, a, b, boxOf([q]))) { if (o.pairs && km2 >= MIN_KM2 && touched(q, r.h, a, b)) note("off", H, r.h, a, b); continue; }
           const bq = boxOf([q]), hit = discs.filter((d) => boxHit(boxOf([d]), bq));
           if (hit.length) { const d = tryClip(clip.difference, [q], ...hit.map((c) => [c])); if (!d) continue; for (const q2 of rewind(d)) if (keepPiece(q2, a, b)) pieces.push({ q: q2, H2: r.h, km2: polyKm2(q2) }); continue; }
           pieces.push({ q, H2: r.h, km2 });
         }
       }
-      if (lost > (o.protect ?? PROTECT_SHARE) * area) { protectedYears += b - a + 1; guarded.set(s.name, (guarded.get(s.name) || 0) + b - a + 1); continue; }
+      if (lost > (o.protect ?? PROTECT_SHARE) * area) { protectedYears += b - a + 1; guarded.set(s.name, (guarded.get(s.name) || 0) + b - a + 1); for (const r of others) note("off", H, r.h, a, b); continue; }
       for (const pc of pieces) {
         // The piece joins, year by year, the span of the other state it touches most that year, so a period that outlasts one
         // neighbour's span passes to the next.

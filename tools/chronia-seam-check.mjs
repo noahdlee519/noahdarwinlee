@@ -3,12 +3,15 @@
 // The map to 1885 is the table's (chronia/tools/napoleonic.mjs) and from 1886 CShapes 2.0's, and nothing happened to Europe's
 // borders that night. The check takes every state's land on 31 December 1885 and on 1 January 1886, inside a box over Europe,
 // and measures the land that has one name on the first day and another on the second, piece by piece:
-//   strips: pieces under 40 km², or narrower than 3 km on average: two drawings of one line;
+//   hairlines: strips narrower than 0.15 km on average, which no zoom of the page shows;
+//   strips: the other pieces under 40 km², or narrower than 3 km on average: two drawings of one line;
 //   larger pieces: land the two sides really draw differently, each named with its place.
 // Before the seam was closed across Europe (16 December 2026) there were 881 strips of 14,500 km² and 20 larger pieces of
-// 17,200 km²; after it, 874 strips of 2,200 km² (three quarters of that in strips under 0.6 km wide, from the two files'
-// different simplifying and grids) and 3 larger pieces of 2,600 km². It fails if the strips come to more than STRIPS_KM2, or if a larger piece is not one of KNOWN (each a difference
-// that is recorded in the ledger as left out). --list prints every strip of 5 km² or more.
+// 17,200 km². The first build with the step (18 December) left 874 of 2,200 km² and 3 larger pieces; with the points of 1886
+// kept in the files to 1885, and the strips the step had not reached, 163 hairlines of 145 km², 21 strips of 188 km² (three
+// quarters of it round Andorra, Liechtenstein, San Marino, and Monaco, whose outlines are their own), and the 2 larger pieces
+// of KNOWN. It fails if the strips come to more than STRIPS_KM2, the hairlines to more than HAIRS_KM2, or a larger piece is not
+// one of KNOWN (each a difference that is recorded in the ledger as left out). --list prints every strip of 5 km² or more.
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { resolve, dirname } from "node:path";
@@ -19,12 +22,13 @@ if (!modules) { console.error("set NODE_MODULES to a folder with polygon-clippin
 const require = createRequire(modules + "/"), clip = require("polygon-clipping"), client = require("topojson-client");
 const here = dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2), D = resolve(args.find((a) => !a.startsWith("--")) || resolve(here, "../chronia/data")) + "/";
-const BOX = [-11, 35, 41, 71.5], STRIPS_KM2 = 2500, STRIP_KM2 = 40, STRIP_KM = 3, FLOOR_KM2 = 0.5;
+// A hairline is a strip narrower than HAIR_KM on average, under a pixel at the page's deepest zoom (170 m): what the two files'
+// different grids leave of a border that both draw through the same points.
+const BOX = [-11, 35, 41, 71.5], STRIPS_KM2 = 400, HAIRS_KM2 = 400, STRIP_KM2 = 40, STRIP_KM = 3, HAIR_KM = 0.15, FLOOR_KM2 = 0.5;
 // The larger differences that are known and left as they are: [name of 1885, name of 1886, a point inside, what it is].
 const KNOWN = [
   ["Principality of Bulgaria", "Ottoman Empire", [23.3, 42.1], "the Rila Monastery's valley and the land west of it, Bulgarian from 1878, which CShapes gives the Ottomans to 1913"],
-  ["Kingdom of Greece", "Ottoman Empire", [26.35, 36.56], "Astypalaia, Ottoman until 1912, which the sources before 1886 draw as Greek"],
-  ["United Kingdoms of Sweden and Norway", "Russian Empire", [29.374, 69.29], "the strip along the Pasvik, where Russia's span to 1885 is not the table's, so the step does not reach it yet"]
+  ["Kingdom of Greece", "Ottoman Empire", [26.35, 36.56], "Astypalaia, Ottoman until 1912, which the sources before 1886 draw as Greek"]
 ];
 
 const polysOf = (g) => (!g ? [] : g.type === "Polygon" ? [g.coordinates] : g.type === "MultiPolygon" ? g.coordinates : []);
@@ -62,7 +66,7 @@ const add = (side, name, polys) => {
     add(1885, eras.polities[r[0]][0], polysOf(client.feature(t, dg[i]).geometry));
   });
 }
-let strips = 0, stripsKm2 = 0, bad = 0;
+let strips = 0, stripsKm2 = 0, hairs = 0, hairsKm2 = 0, bad = 0;
 const larger = [], listed = [];
 for (const [a, pa] of sides[1885]) for (const [b, pb] of sides[1886]) {
   if (a === b || !boxHit(boxOf(pa), boxOf(pb))) continue;
@@ -72,10 +76,11 @@ for (const [a, pa] of sides[1885]) for (const [b, pb] of sides[1886]) {
     if (km2 < FLOOR_KM2) continue;
     const per = q.reduce((t, r) => t + ringKm(r), 0), w = per ? (2 * km2) / per : 0, bq = boxOf([q]);
     if (km2 >= STRIP_KM2 && w >= STRIP_KM) larger.push({ a, b, km2, w, q, bq });
+    else if (w < HAIR_KM) { hairs++; hairsKm2 += km2; }
     else { strips++; stripsKm2 += km2; if (km2 >= 5) listed.push({ a, b, km2, w, bq }); }
   }
 }
-console.log("Europe, 31 December 1885 to 1 January 1886: " + sides[1885].size + " names before and " + sides[1886].size + " after; " + strips + " strips of " + Math.round(stripsKm2) + " km² in all, and " +
+console.log("Europe, 31 December 1885 to 1 January 1886: " + sides[1885].size + " names before and " + sides[1886].size + " after; " + hairs + " hairlines of " + Math.round(hairsKm2) + " km², " + strips + " strips of " + Math.round(stripsKm2) + " km², and " +
   larger.length + " larger pieces of " + Math.round(larger.reduce((t, p) => t + p.km2, 0)) + " km²");
 for (const p of larger.sort((x, y) => y.km2 - x.km2)) {
   const known = KNOWN.find(([a, b, pt]) => a === p.a && b === p.b && holds([p.q], pt));
@@ -87,5 +92,6 @@ for (const p of larger.sort((x, y) => y.km2 - x.km2)) {
 }
 if (args.includes("--list")) for (const p of listed.sort((x, y) => y.km2 - x.km2)) console.log("  strip  " + Math.round(p.km2) + " km², " + p.w.toFixed(1) + " km wide: " + p.a + " to " + p.b + " at " + p.bq.map((v) => v.toFixed(2)).join(","));
 if (stripsKm2 > STRIPS_KM2) { bad++; console.log("FAIL the strips come to more than " + STRIPS_KM2 + " km²"); }
+if (hairsKm2 > HAIRS_KM2) { bad++; console.log("FAIL the hairlines come to more than " + HAIRS_KM2 + " km²"); }
 console.log(bad ? bad + " FAILED" : "passed");
 process.exit(bad ? 1 : 0);

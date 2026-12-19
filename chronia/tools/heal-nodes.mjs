@@ -1,7 +1,8 @@
 // healNodes(topo, minKm2): on a quantized topology, joins arcs that meet at a point where no other arc ends (a cut build-eras.mjs made
 // only so that a line comes out the same in every dated file: see splitAtNodes there), and drops that point where the triangle it
 // makes with the points beside it is under minKm2, so the files are not weighed down with the meeting points of every other file.
-export function healNodes(topo, minKm2) {
+// keep (optional) says, of a point's key (x * 4194304 + y on the topology's grid), that it is never to be dropped.
+export function healNodes(topo, minKm2, keep = null) {
   const n = topo.arcs.length, t = topo.transform;
   const abs = topo.arcs.map((arc) => { let x = 0, y = 0; return arc.map((p) => { x += p[0]; y += p[1]; return [x, y]; }); });
   const used = new Uint8Array(n);
@@ -92,7 +93,7 @@ export function healNodes(topo, minKm2) {
     // Visvalingam's way, over the cut points alone: the one whose triangle with the points still beside it is smallest goes, and
     // the triangles beside it are measured again, until none is under the limit, so a curve cut at every point keeps its shape.
     const prev = pts.map((_, i) => i - 1), next = pts.map((_, i) => (i + 1 < pts.length ? i + 1 : -1));
-    const cand = new Set(seams.filter((i) => i > 0 && i + 1 < pts.length));
+    const cand = new Set(seams.filter((i) => i > 0 && i + 1 < pts.length && !(keep && keep(key(pts[i])))));
     for (;;) {
       let best = -1, area = Infinity;
       for (const i of cand) { const a = tri(pts[prev[i]], pts[i], pts[next[i]]); if (a < area) { area = a; best = i; } }

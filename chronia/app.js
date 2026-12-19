@@ -1276,7 +1276,7 @@
       return { i: i, row: ri, sk: c.data.src ? c.data.src[ri] : -1, id: r[0], ruler: people || claims ? -1 : r[1], part: r[8], member: member, b: r[9], people: people, band: r[7] === 2, label: r[6], hue: hue, color: people || claims ? -1 : ownColour(r[0], t, function () { return polityColor(hue, undefined, y, t); }), claims: claims, claimColors: claims ? apart(claims.map(function (c) { return polityColor(c, undefined, y, t); })) : null, soft: soft || (bordersKnown ? !(r[9] >= 3) : r[9] <= 1) || people || !!claims, status: r[4], cap: people || claims ? null : r[5], start: r[2], end: r[3], startDay: monthly && c.data.dayKnown[ri] & 1 ? c.data.dayFrom[ri] : null, endDay: monthly && c.data.dayKnown[ri] & 2 ? c.data.dayTo[ri] : null };
     });
     snap = finishSnap({
-      year: null, key: key, dated: true, chunk: k, soft: soft, polys: polys, firm: pairsAt(borderPairs.firm, y), topo: { hi: c.data.hi, lo: c.data.lo },
+      year: null, key: key, dated: true, chunk: k, soft: soft, polys: polys, firm: pairsAt(borderPairs.firm, y), line: borderPairs.line ? pairsAt(borderPairs.line, y) : null, topo: { hi: c.data.hi, lo: c.data.lo },
       geoms: { hi: idx.map(function (i) { return c.data.hi.objects.p.geometries[i]; }), lo: idx.map(function (i) { return c.data.lo.objects.p.geometries[i]; }) }
     });
     snap.groups = (c.data.groups || []).filter(function (g) { return g[1] <= y && y <= g[2] && g[4]; }).map(function (g) {
@@ -1365,6 +1365,11 @@
       // from 1886 is dotted.
       if (pa && pb && !pa.people && !pb.people) {
         if (soft && snap.firm && pa.b >= 2 && pb.b >= 2 && snap.firm.has(pa.id + "|" + pb.id)) soft = false;
+        // Europe's borders that lie on the line of 1886 in a year (borders.line in eras.json: the build's step that closes the
+        // seam of 1 January 1886 lists them) are solid whatever the two spans' precision, so that a border that did not move that
+        // night does not turn from dotted to solid (Noah, 16 December 2026: "the transition between 1885 and 1886 in europe has
+        // borders that are slightly changing all around. this needs to be rectified").
+        else if (soft && snap.line && snap.line.has(pa.id + "|" + pb.id)) soft = false;
         else if (!soft && snap.vague && snap.vague.has(pa.id + "|" + pb.id)) soft = true;
       }
       if (pa && pb && pa.member >= 0 && pa.member === pb.member) return 4;
