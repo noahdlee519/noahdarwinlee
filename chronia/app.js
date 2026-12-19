@@ -1276,7 +1276,7 @@
       return { i: i, row: ri, sk: c.data.src ? c.data.src[ri] : -1, id: r[0], ruler: people || claims ? -1 : r[1], part: r[8], member: member, b: r[9], people: people, band: r[7] === 2, label: r[6], hue: hue, color: people || claims ? -1 : ownColour(r[0], t, function () { return polityColor(hue, undefined, y, t); }), claims: claims, claimColors: claims ? apart(claims.map(function (c) { return polityColor(c, undefined, y, t); })) : null, soft: soft || (bordersKnown ? !(r[9] >= 3) : r[9] <= 1) || people || !!claims, status: r[4], cap: people || claims ? null : r[5], start: r[2], end: r[3], startDay: monthly && c.data.dayKnown[ri] & 1 ? c.data.dayFrom[ri] : null, endDay: monthly && c.data.dayKnown[ri] & 2 ? c.data.dayTo[ri] : null };
     });
     snap = finishSnap({
-      year: null, key: key, dated: true, chunk: k, soft: soft, polys: polys, firm: pairsAt(borderPairs.firm, y), topo: { hi: c.data.hi, lo: c.data.lo },
+      year: null, key: key, dated: true, chunk: k, soft: soft, polys: polys, firm: pairsAt(borderPairs.firm, y), line: borderPairs.line ? pairsAt(borderPairs.line, y) : null, topo: { hi: c.data.hi, lo: c.data.lo },
       geoms: { hi: idx.map(function (i) { return c.data.hi.objects.p.geometries[i]; }), lo: idx.map(function (i) { return c.data.lo.objects.p.geometries[i]; }) }
     });
     snap.groups = (c.data.groups || []).filter(function (g) { return g[1] <= y && y <= g[2] && g[4]; }).map(function (g) {
@@ -1365,6 +1365,11 @@
       // from 1886 is dotted.
       if (pa && pb && !pa.people && !pb.people) {
         if (soft && snap.firm && pa.b >= 2 && pb.b >= 2 && snap.firm.has(pa.id + "|" + pb.id)) soft = false;
+        // Europe's borders that lie on the line of 1886 in a year (borders.line in eras.json: the build's step that closes the
+        // seam of 1 January 1886 lists them) are solid whatever the two spans' precision, so that a border that did not move that
+        // night does not turn from dotted to solid (Noah, 16 December 2026: "the transition between 1885 and 1886 in europe has
+        // borders that are slightly changing all around. this needs to be rectified").
+        else if (soft && snap.line && snap.line.has(pa.id + "|" + pb.id)) soft = false;
         else if (!soft && snap.vague && snap.vague.has(pa.id + "|" + pb.id)) soft = true;
       }
       if (pa && pb && pa.member >= 0 && pa.member === pb.member) return 4;
@@ -1668,7 +1673,7 @@
     else { o.e = [B.ex, B.ey, B.ez]; o.n = [B.nx, B.ny, B.nz]; o.c = [B.cx, B.cy, B.cz]; o.r = B.r; }
     relief.draw(o);
   }
-  var rd = { key: "", rect: null, cache: new Map(), gen: 0, put: new Set(), off: false, failed: 0, ok: 0, used: 0 };
+  var rd = { key: "", rect: null, cache: new Map(), gen: 0, retry: {}, put: new Set(), off: false, failed: 0, ok: 0, used: 0 };
   var RELIEF_URL = "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png", RELIEF_MAX_Z = 11, RELIEF_MAX_TILES = 40;
   function mercY(lat) { var p = lat * D2R; return (1 - Math.log(Math.tan(Math.PI / 4 + p / 2)) / Math.PI) / 2; }
   function reliefWanted() {
@@ -1712,19 +1717,19 @@
       if (!relief.beginDetail(want)) { rd.off = true; return; }
       rd.rect = want; rd.gen++; rd.put = new Set();
     }
-    var n = 1 << want.z, gen = rd.gen, any = false;
+    var n = 1 << want.z, any = false;
     for (var j = 0; j < want.ny; j++) for (var i = 0; i < want.nx; i++) {
       var x = (want.x0 + i) % n, y = want.y0 + j, k = want.z + "/" + x + "/" + y;
       if (rd.put.has(k)) continue;
       var t = rd.cache.get(k);
       if (t && t.canvas) { if (relief.putTile(t.canvas, i, j)) { rd.put.add(k); any = true; } continue; }
-      if (!t) reliefTile(want.z, x, y, k, gen);
+      if (!t) reliefTile(want.z, x, y, k);
     }
     rd.used = performance.now();
     if (rd.cache.size > RELIEF_KEEP) { var it = rd.cache.keys(); while (rd.cache.size > RELIEF_KEEP * 0.8) { var nk = it.next(); if (nk.done) break; if (!rd.put.has(nk.value)) rd.cache.delete(nk.value); else break; } }
     if (any) scheduleRender();
   }
-  function reliefTile(z, x, y, key, gen) {
+  function reliefTile(z, x, y, key) {
     var t = { canvas: null }, img = new Image();
     rd.cache.set(key, t);
     img.crossOrigin = "anonymous";
@@ -1732,11 +1737,17 @@
     img.onload = function () {
       try { t.canvas = hillshade(img, z, y); } catch (e) { console.warn("terrain tile", e); rd.off = true; return; }
       rd.ok++;
-      if (rd.gen !== gen || !rd.rect || rd.rect.z !== z) return;
+      if (!rd.rect || rd.rect.z !== z || rd.put.has(key)) return;
       var r = rd.rect, n = 1 << z, i = ((x - r.x0) % n + n) % n, j = y - r.y0;
       if (i < r.nx && j >= 0 && j < r.ny && relief.putTile(t.canvas, i, j)) { rd.put.add(key); scheduleRender(); }
     };
-    img.onerror = function () { rd.cache.delete(key); rd.failed++; if (!rd.ok && rd.failed > 6) { rd.off = true; relief.endDetail(); rd.rect = null; scheduleRender(); } };
+    img.onerror = function () {
+      rd.cache.delete(key); rd.failed++;
+      if (!rd.ok && rd.failed > 6) { rd.off = true; relief.endDetail(); rd.rect = null; scheduleRender(); return; }
+      var tries = (rd.retry[key] || 0) + 1;
+      rd.retry[key] = tries;
+      if (tries <= 2) setTimeout(function () { rd.key = ""; scheduleRender(); }, 1500 * tries);
+    };
     img.src = RELIEF_URL.replace("{z}", z).replace("{x}", x).replace("{y}", y);
   }
   function hillshade(img, z, y) {
@@ -4354,7 +4365,7 @@
     return cityTierBy.map.get(c) || 0;
   }
   // A city's name at t: a city-name edit's, or its own of the time.
-  function cityShownNameL(c, t) { var n = cityShownName(c, t); return placeNameL(n, n === c.name ? c.qid : null); }
+  function cityShownNameL(c, t) { var n = cityShownName(c, t); return placeNameL(n, c.qid); }
   function cityShownName(c, t) {
     var v = edits.cityN ? editAt("city-name", c.id, t) : null;
     return v ? v.name : namedAt(c.steps, c.name, t);
@@ -5337,11 +5348,14 @@
       applyView();
     }
   }
+  // A zoom past the limit leaves the view as it is, so it doesn't count as moving: the map would otherwise be drawn as
+  // while moving (one ripple line, a softer coast band) for as long as the wheel turns at the closest or farthest zoom.
   function zoomAt(z, x, y) {
-    var before = lonLatAt(x, y);
+    var before = lonLatAt(x, y), was = [view.lon, view.lat, view.zoom];
     view.zoom = z;
     applyView();
     keepAt(before, x, y);
+    if (Math.abs(view.zoom - was[2]) < 1e-9 && Math.abs(view.lon - was[0]) < 1e-9 && Math.abs(view.lat - was[1]) < 1e-9) return;
     nudge();
   }
 
@@ -10312,7 +10326,7 @@
       out.push({ kind: p.band ? "Band" : p.people ? "People" : "State", name: name, alt2: name !== polityName(p.id) ? polityName(p.id) : "", alt3: nameR !== name && nameR !== polityName(p.id) ? nameR : "", sub: sub, w: p.label[5], km2: p.label[5], id: p.id, ll: [p.label[0], p.label[1]] });
     });
     if (cities) cityRanked(now).forEach(function (x) {
-      var c = x.c, nm = cityShownName(c, now), nmL = placeNameL(nm, nm === c.name ? c.qid : null), nmR = placeNameR(nm, nm === c.name ? c.qid : null);
+      var c = x.c, nm = cityShownName(c, now), nmL = placeNameL(nm, c.qid), nmR = placeNameR(nm, c.qid);
       out.push({ kind: x.tier <= 2 ? "City" : "Town", name: nmL, alt: nm !== c.name ? c.name : "", alt2: nmL !== nm ? nm : "", alt3: nmR !== nmL && nmR !== nm ? nmR : "", sub: nm !== c.name ? T("now {name}", { name: placeNameL(c.name, c.qid) }) : "", w: x.pop, city: c, tier: x.tier, ll: [c.lon, c.lat] });
     });
     SEAS.forEach(function (sl, k) { out.push({ kind: sl.tier === 1 ? "Ocean" : "Sea", name: sl.name,

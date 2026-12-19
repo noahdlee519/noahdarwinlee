@@ -10,9 +10,10 @@ import { applyWW2 } from "./ww2-borders.mjs";
 import { buildColonies, NATIVE_KEEP, BRITISH_AMERICA, COLONIES_TO } from "./na-colonies.mjs";
 import * as NA_TABLE from "./na-nations.mjs";
 import { buildNapoleonic, NAPOLEONIC_FROM, NAPOLEONIC_TO } from "./napoleonic.mjs";
-import { europeFromCShapes, CSE_HOLDER } from "./cshapes-europe.mjs";
+import { europeFromCShapes, statesOfDay, CSE_HOLDER } from "./cshapes-europe.mjs";
 import { healNodes } from "./heal-nodes.mjs";
 import { tidyLines } from "./tidy-lines.mjs";
+import { checkLineBorders } from "./line-borders.mjs";
 import { buildMedieval, MEDIEVAL_FROM, MEDIEVAL_TO, EXT_FROM, BRIDGE_TO } from "./medieval.mjs";
 import { makeSoften } from "./soften.mjs";
 import { TAGS, tagsJSON } from "./country-tags.mjs";
@@ -29,6 +30,7 @@ import { buildCaribbean, CAR_FROM, CAR_TO, CAR_OFF_KM2, CAR_KEEP_KM2, CAR_KEEP_T
 import { buildAustralia, COLONIES as AUS_COLONIES, AUSTRALIA_FROM, AUSTRALIA_TO, AUSTRALIA_BOX, AUSTRALIA_OLD } from "./australia.mjs";
 import { buildItaly, ITALY_FROM, ITALY_TO, LATIN_LEAGUE, LEAGUE_FROM, LEAGUE_TO } from "./italy-early.mjs";
 import { buildSouthAsia, SA_FROM, SA_TO, SA_OFF_KM2, MARATHA, MARATHA_FROM, MARATHA_TO } from "./south-asia.mjs";
+import { fillLand } from "./land-fill.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 // The sources behind each span, for the card's Sources section (see the README's "Sources on the card"): tools/sources.json
@@ -666,13 +668,13 @@ function smoothArc(arc) {
   }
   return P;
 }
-function smoothTopo(topo) {
+function smoothTopo(topo, leave) {
   if (topo.transform) {
     const t = client.transform(topo.transform);
     topo.arcs = topo.arcs.map((arc) => arc.map((p, i) => { const o = t(p, i); return [o[0], o[1]]; }));
     delete topo.transform;
   }
-  topo.arcs = topo.arcs.map(smoothArc);
+  topo.arcs = topo.arcs.map((arc, i) => (leave && leave[i] ? arc : smoothArc(arc)));
   return topo;
 }
 const WORLD_BOX = [-180, -90, 180, 90];
@@ -783,7 +785,7 @@ function generalizeArc(arc) {
   genArcs++;
   return P;
 }
-function generalizeTopo(topo) {
+function generalizeTopo(topo, leave) {
   const gen = new Set(), fixed = new Set(), pos = new Set(), neg = new Set();
   const walk = (a, f) => { if (typeof a === "number") f(a); else if (a) a.forEach((x) => walk(x, f)); };
   for (const g of topo.objects.p.geometries) {
@@ -795,7 +797,7 @@ function generalizeTopo(topo) {
       if (pr.keep) fixed.add(j);
     });
   }
-  for (const j of gen) if (pos.has(j) && neg.has(j) && !fixed.has(j)) topo.arcs[j] = generalizeArc(topo.arcs[j]);
+  for (const j of gen) if (pos.has(j) && neg.has(j) && !fixed.has(j) && !(leave && leave[j])) topo.arcs[j] = generalizeArc(topo.arcs[j]);
   return topo;
 }
 // The meeting points a file's lines are cut at: every file's (healNodes joins the cuts again where nothing meets in this file).
@@ -923,17 +925,34 @@ function markNeedles(topo) {
   if (out.length) { topo.needles = out.sort((a, b) => a - b); needlesMarked += out.length; }
   return topo;
 }
-function topoFor(feats, km, q, smooth = true) {
-  const raw = splitAtNodes(rawTopo(feats, q), q), topo = smooth ? generalizeTopo(smoothTopo(raw)) : raw;
+// pin: the points of this grid that are kept whatever the simplifying would do (a Set of x * 4194304 + y), for the borders of 1
+// January 1886 in the files to 1885 (seamPins): a border the two sides of the seam share then has the same points on both, to the
+// grid's own step. An arc most of whose points are pinned is not smoothed or generalised either.
+let pinsKept = 0;
+function topoFor(feats, km, q, smooth = true, pin = null) {
+  const raw = splitAtNodes(rawTopo(feats, q), q);
+  let leave = null;
+  const kx = (WORLD_BOX[2] - WORLD_BOX[0]) / (q - 1), ky = (WORLD_BOX[3] - WORLD_BOX[1]) / (q - 1);
+  const pinned = (lon, lat) => pin.has(Math.round((lon - WORLD_BOX[0]) / kx) * 4194304 + Math.round((lat - WORLD_BOX[1]) / ky));
+  if (pin && pin.size && smooth) {
+    leave = new Uint8Array(raw.arcs.length);
+    raw.arcs.forEach((arc, i) => {
+      let x = 0, y = 0, n = 0;
+      for (const p of arc) { x += p[0]; y += p[1]; if (pin.has(x * 4194304 + y)) n++; }
+      if (n >= 2 && 2 * n >= arc.length) leave[i] = 1;
+    });
+  }
+  const topo = smooth ? generalizeTopo(smoothTopo(raw, leave), leave) : raw;
   const pre = simplify.presimplify(topo, simplify.sphericalTriangleArea);
   const kept = new Set();
   const walk = (a) => { if (typeof a === "number") kept.add(a < 0 ? ~a : a); else if (a) a.forEach(walk); };
   pre.objects.p.geometries.forEach((g) => { if (g.properties && g.properties.keep) walk(g.arcs); });
   kept.forEach((i) => pre.arcs[i].forEach((p) => { p[2] = Infinity; }));
+  if (leave) for (const arc of pre.arcs) for (const p of arc) if (p[2] !== Infinity && pinned(p[0], p[1])) { p[2] = Infinity; pinsKept++; }
   const done = stripZ(simplify.simplify(pre, weightFor(km)));
   if (!done.transform) done.bbox = WORLD_BOX.slice();
   const quantized = mergeTwinArcs(done.transform ? done : client.quantize(done, q));
-  if (nodesReady && NODES.has(q)) { const h = healNodes(quantized, km * km); arcsHealed += h.joined; pointsDropped += h.dropped; }
+  if (nodesReady && NODES.has(q)) { const h = healNodes(quantized, km * km, leave ? (k) => pin.has(k) : null); arcsHealed += h.joined; pointsDropped += h.dropped; }
   return outward(markNeedles(quantized));
 }
 function outward(topo) {
@@ -5363,8 +5382,8 @@ const LAST_RULER = [
 ];
 // Land that CShapes draws from 1886 as a territory of its own, which the sources before 1886 draw as part of its ruler: the whole
 // pieces (islands, or a mainland apart) of the holder's own spans within the years whose centres lie in the boxes become a
-// dependency of that name: [holder, first year, last year, boxes, name, Wikipedia title]. Iceland and the Faroes from Kiel, Alaska
-// from its purchase (1867).
+// dependency of that name: [holder, first year, last year, boxes, name, Wikipedia title, status]. Iceland and the Faroes from
+// Kiel, Alaska from its purchase (1867). The status is a dependency's (5) unless given.
 const LAST_PART = [
   // Ireland from the Restoration to 1708, which Cliopatria draws as plain land of England, then of Great Britain: the kingdom it is
   // before 1648 and from 1709 (LAST_RULER).
@@ -5372,7 +5391,17 @@ const LAST_PART = [
   ["Kingdom of Great Britain", 1707, 1708, [[-11, 51.2, -5.3, 55.5]], "Kingdom of Ireland", "Kingdom of Ireland"],
   ["Denmark", 1814, 1885, [[-25, 63, -13, 67]], "Iceland", "Iceland"],
   ["Denmark", 1814, 1885, [[-8, 61.2, -6, 62.5]], "Faroe Islands", "Faroe Islands"],
-  ["United States", 1867, 1885, [[-180, 50, -129, 72], [170, 50, 180, 56]], "Alaska", "Department of Alaska"]
+  ["United States", 1867, 1885, [[-180, 50, -129, 72], [170, 50, 180, 56]], "Alaska", "Department of Alaska"],
+  // Malta and Cyprus, which changed their look on 1 January 1886 (16 December 2026): the sources draw both as plain land of the
+  // United Kingdom, and CShapes Malta as a colony from 1886 and Cyprus as Ottoman until Britain annexed it. Malta is Britain's
+  // from the surrender of the French garrison (5 September 1800; a protectorate until the Treaty of Paris of 30 May 1814 made
+  // it a possession, drawn as the colony throughout, since a span can't change its status part-way). Cyprus stayed the
+  // Sultan's by the Cyprus Convention (4 June 1878), "occupied and administered by England": occupied land (4) under the
+  // United Kingdom, as Bosnia and Herzegovina is under Austria-Hungary, from 1880, the year the sources first draw it British,
+  // and from 1886 to the annexation of 5 November 1914 (CS_EARLIER).
+  ["Kingdom of Great Britain", 1800, 1800, [[14.1, 35.7, 14.7, 36.15]], "Malta", "Malta Protectorate", 1],
+  ["United Kingdom", 1801, 1885, [[14.1, 35.7, 14.7, 36.15]], "Malta", "Crown Colony of Malta", 1],
+  ["United Kingdom", 1878, 1885, [[32.0, 34.4, 34.8, 35.8]], "Cyprus", "British Cyprus", 4]
 ];
 const lastWord = (list) => {
   const names = new Map(LAST_NAME.map(([a, b, y, w]) => [a, [b, y ?? -Infinity, w]]));
@@ -5405,11 +5434,11 @@ const lastWord = (list) => {
   for (const s of out) {
     const rules = s.ruler || s.people || s.claims || !s.polys ? [] : LAST_PART.filter(([holder, y0, y1]) => s.name === holder && s.first >= y0 && s.last <= y1);
     let rest = s.polys;
-    for (const [, , , boxes, name, wiki] of rules) {
+    for (const [, , , boxes, name, wiki, st] of rules) {
       const take = rest.filter((poly) => boxes.some((b) => within(centre(poly), b)));
       if (!take.length) continue;
       rest = rest.filter((poly) => !take.includes(poly));
-      res.push(withBox({ ...s, name, ruler: s.name, part: "", status: 5, wiki, cap: null, polys: take, name0: s.name0 || s.name, geoHash: undefined }));
+      res.push(withBox({ ...s, name, ruler: s.name, part: "", status: st ?? 5, wiki, cap: null, polys: take, name0: s.name0 || s.name, geoHash: undefined }));
       parted++;
     }
     if (rest === s.polys) res.push(s);
@@ -5437,6 +5466,43 @@ const prev1886 = (() => {
       const polys = rewind(polysOf(geoms[i].geometry)), ruled = r[4] && r[1] >= 0;
       if (polys.length) memo.push({ name: pol[r[0]][0], ruler: ruled ? pol[r[1]][0] : "", status: ruled ? r[4] : 0, cap: r[5] ? r[5].slice(0, 3) : null, soft: r[8] === 1, people: r[9] ? 1 : 0, cs: csRow(i), label: !!r[6], wiki: wikiOf(r[0]), polys, box: boxOf(polys) });
     });
+    return memo;
+  };
+})();
+// The points of the borders of 1 January 1886 in Europe, in the build before this one, on the grid of the dated files' detailed
+// lines (HI_Q): every point of a line that two rows of that day with different names share (not disputed land), inside
+// SEAM_EUROPE. The step that closes the seam of 1886 gives the spans to 1885 these very lines, but the dated files are
+// simplified to HI_KM and the file from 1886 to CS_HI_KM, so each border still moved by up to half a kilometre that night, most
+// on the rivers (1,650 km² of strips in all, measured on the build of 18 December 2026). topoFor keeps these points in the
+// files from 1648, so both sides of the seam draw a shared border through the same points (the two grids differ, by up to
+// 65 m). null when there is no earlier build, or the step did not run.
+const seamPins = (() => {
+  let memo;
+  return () => {
+    if (memo !== undefined) return memo;
+    const mPath = resolve(out, "modern.json"), hPath = resolve(out, "modern-hi.json");
+    if (!seamRan || !existsSync(mPath) || !existsSync(hPath)) return (memo = null);
+    const m = JSON.parse(readFileSync(mPath, "utf8")), hi = JSON.parse(readFileSync(hPath, "utf8")).hi;
+    const users = new Map();
+    const walk = (a, id) => { if (typeof a === "number") { const k = a < 0 ? ~a : a; let u = users.get(k); if (!u) users.set(k, (u = new Set())); u.add(id); } else if (a) a.forEach((x) => walk(x, id)); };
+    m.rows.forEach((r, i) => { const g = hi.objects.p.geometries[i]; if (r[2] <= 0 && (r[3] >= 0 || r[3] === -1) && r[4] !== 6 && g && g.arcs) walk(g.arcs, r[0]); });
+    const t = hi.transform, kx = (WORLD_BOX[2] - WORLD_BOX[0]) / (HI_Q - 1), ky = (WORLD_BOX[3] - WORLD_BOX[1]) / (HI_Q - 1);
+    memo = new Set();
+    let arcs = 0, points = 0;
+    for (const [k, u] of users) {
+      if (u.size < 2) continue;
+      let x = 0, y = 0, any = false;
+      for (const p of hi.arcs[k]) {
+        x += p[0]; y += p[1];
+        const lon = x * t.scale[0] + t.translate[0], lat = y * t.scale[1] + t.translate[1];
+        if (lon < SEAM_EUROPE[0] || lon > SEAM_EUROPE[2] || lat < SEAM_EUROPE[1] || lat > SEAM_EUROPE[3]) continue;
+        // As the span's own points reach the grid: rounded to a millionth of a degree by the step, then to the grid.
+        memo.add(Math.round((Math.round(lon * 1e6) / 1e6 - WORLD_BOX[0]) / kx) * 4194304 + Math.round((Math.round(lat * 1e6) / 1e6 - WORLD_BOX[1]) / ky));
+        any = true; points++;
+      }
+      if (any) arcs++;
+    }
+    console.log("seam of 1886 in Europe: " + points + " points of " + arcs + " border lines of 1 January 1886 kept in the files from 1648 (" + memo.size + " on the detailed grid)");
     return memo;
   };
 })();
@@ -5631,6 +5697,39 @@ if (!NA_ONLY) {
   if (!EUPEN || !EUPEN.length) throw new Error("Eupen: no German land of 1885 in CShapes' Belgium");
   console.log("Eupen and Malmedy: " + Math.round(EUPEN.reduce((t, q) => t + polyKm2(q), 0)) + " km² of the German Empire's land of 1885 in CShapes' Belgium");
 }
+// Three more places where CShapes 2.0 draws a border of 1886 in the wrong place and the table has it right, found when the seam
+// of 1886 was closed across Europe (Noah, 16 December 2026: "the transition between 1885 and 1886 in europe has borders that
+// are slightly changing all around. this needs to be rectified"). Each is the land that the table's state of 1885 holds inside
+// CShapes' neighbour of 1886, in a box, in pieces of at least SEAM_KM2 that are SEAM_REAL_KM wide on average (so not the strips
+// where the two only draw one line differently). CS_MOVE gives the land back in the rows from 1886, and the seam step leaves
+// it alone before:
+// - the Vosges and Briey: CShapes draws the line of the Treaty of Frankfurt (10 May 1871) west of the crest of the Vosges, with
+//   Gérardmer and La Bresse in Germany, and west of the Moselle's new border, with Briey in Germany. Both stayed French: the
+//   treaty's line follows the crest of the Vosges, and left the arrondissement of Briey to France.
+// - Château-Salins and Dannemarie: the same line drawn too far east, with Château-Salins and Dannemarie in France. Both were
+//   in the Reichsland Elsass-Lothringen from 1871 to 1918.
+// - the Bay of Kotor: CShapes draws Kotor, Budva, and the coast between them in Montenegro. They were Austrian from the
+//   Congress of Vienna (1815) to 1918; the Congress of Berlin (1878) gave Montenegro the coast from Bar to Ulcinj only.
+const SEAM_KM2 = 40, SEAM_REAL_KM = 3, SEAM_WIDTH_KM = 4;
+const SEAM_FIX = [
+  { key: "the Vosges and Briey", holder: "French Third Republic", wrong: "255", wrongName: "German Empire", right: "220", until: "1919-06-27", box: [5.6, 47.6, 7.3, 49.6] },
+  { key: "Château-Salins and Dannemarie", holder: "German Empire", wrong: "220", wrongName: "French Third Republic", right: "255", until: "1919-06-27", box: [6.2, 47.4, 7.3, 48.95] },
+  { key: "the Bay of Kotor", holder: "Austria-Hungary", wrong: "341", wrongName: "Principality of Montenegro", right: "300", until: "1918-11-02", box: [18.3, 42.1, 19.1, 42.7] }
+];
+if (!NA_ONLY) {
+  const topo = JSON.parse(readFileSync(cshapesPath, "utf8")), obj = Object.values(topo.objects)[0];
+  for (const fix of SEAM_FIX) {
+    const g0 = obj.geometries.find((x) => String(x.properties.gwcode) === fix.wrong && x.properties.start === "1886-01-01");
+    if (!g0) { console.log("seam of 1886: no CShapes shape of " + fix.wrong + " for " + fix.key); continue; }
+    const [x0, y0, x1, y1] = fix.box, boxPoly = [[[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]]];
+    const mine = dated.filter((s) => s.first <= 1885 && s.last >= 1885 && s.name === fix.holder && s.polys && boxHit(s.box || boxOf(s.polys), fix.box))
+      .map((s) => tryClip(clip.intersection, s.polys, [boxPoly])).filter((x) => x && x.length);
+    const g = mine.length ? tryClip(clip.union, ...mine) : null, both = g ? tryClip(clip.intersection, rewind(polysOf(client.feature(topo, g0).geometry)), g) : null;
+    fix.shape = both ? rewind(both).filter((q) => { const km2 = polyKm2(q), per = q.reduce((t, r) => t + ringKm(r), 0); return km2 >= SEAM_KM2 && per > 0 && (2 * km2) / per >= SEAM_REAL_KM; }) : [];
+    console.log("seam of 1886, " + fix.key + ": " + fix.shape.length + " pieces, " + Math.round(fix.shape.reduce((t, q) => t + polyKm2(q), 0)) + " km² of " + fix.holder + "'s land of 1885 in CShapes' " + fix.wrongName +
+      " (" + fix.shape.map((q) => Math.round(polyKm2(q)) + " km² at " + boxOf([q]).map((v) => v.toFixed(2)).join(",")).join("; ") + ")");
+  }
+}
 // Two errors of CShapes 2.0 from 1886 to the end of the First World War, mended here and in CS_MOVE: it draws Memel and the land
 // north of the Neman (the Memel Territory, Prussian from the Treaty of Melno of 1422 to the Treaty of Versailles) in Russia, and
 // the land north of the Sava and the Danube at Belgrade (Zemun, Pančevo, and Kovin, Habsburg from the Treaty of Belgrade of 1739
@@ -5733,6 +5832,75 @@ if (!NA_ONLY) {
     }).map((s) => (s.cse === "csl" && s.bsrc !== "csl" ? { ...s, bsrc: "csl", nameSrc: s.nameSrc || (NAME_OWN.has(s.src) ? "source" : "editors") } : s));
   }
 }
+// The seam of 1 January 1886 across Europe (Noah, 16 December 2026: "the transition between 1885 and 1886 in europe has borders
+// that are slightly changing all around. this needs to be rectified"). The table draws Europe to 1885 on today's districts and
+// provinces, and the map from 1886 is CShapes 2.0's, so every border that nothing happened to that night moved by about a
+// kilometre: 881 strips, 14,500 km² in all, between 31 December 1885 and 1 January 1886 (measured on the build of 8 December
+// 2026). The same step that closed the seam in the Low Countries, in Finland, at Memel, and at Belgrade now runs over the
+// whole table, from 1648 to 1885, against the map of 1 January 1886 in the build before this one (prev1886, as Africa's
+// year 1885 reads it), with the three corrections above made in it:
+// - Each of the table's spans is measured against the state of 1886 that holds most of its land (statesOfDay), whatever it
+//   was called in its own years: Bavaria and Prussia against the German Empire, Sardinia against Italy, Congress Poland
+//   against Russia.
+// - Only the strips move: pieces under SEAM_KM2 or narrower than SEAM_WIDTH_KM on average, down to SEAM_FLOOR_KM2.
+//   These are where the two drawings of one line differ. A larger piece is land a border really crossed in those years
+//   (Savoy before 1860, Alsace-Lorraine before 1871, Venetia before 1866, Thessaly before 1881), and stays.
+// - In SEAM_WIDE a piece of any size moves, because the table's units are the ones in error there and the line of 1886 is
+//   the treaty's: Denmark's border of the Treaty of Vienna (30 October 1864), which left Ribe and the eight parishes south
+//   of Kolding to Denmark, where the table drew all of North Schleswig as one block; Serbia's of the Treaty of Berlin (13
+//   July 1878), which ran north of Bujanovac and Preševo, Ottoman until 1912, where the table gave Serbia the whole district
+//   of Pčinja; and Eastern Rumelia's and Bulgaria's with the Ottoman Empire east of the Rhodopes' western end, where the
+//   table drew today's provinces: Svilengrad and Malko Tarnovo were Ottoman until the Balkan Wars, and Chepelare was
+//   Eastern Rumelia's.
+// So a border that did not move has one line from the year it last changed to today, drawn through the same points on both
+// sides of the seam (seamPins) and solid on both (SEAM_LINE, below). What is left: land the two sides really draw differently
+// (the Rila Monastery's valley, Bulgarian from 1878, which CShapes gives the Ottomans; Astypalaia), the microstates'
+// outlines, and the 65 m at most by which the two files' grids differ.
+const SEAM_EUROPE = [-12, 34, 46, 72], SEAM_FLOOR_KM2 = 0.01;
+// What the step records of each two states of 1886 (see `pairs` in tools/cshapes-europe.mjs), and whether it ran.
+const SEAM_PAIRS = new Map(), SEAM_BESIDE = [];
+let seamRan = false;
+const SEAM_WIDE = [[8.3, 55.2, 9.75, 55.55, 1865, 1885], [21.4, 42.15, 22.6, 42.65, 1879, 1885], [24.5, 41.5, 28.1, 42.3, 1879, 1885]];
+if (!NA_ONLY) {
+  const rows = prev1886();
+  if (!rows) console.log("seam of 1886 in Europe: no earlier build to read 1 January 1886 from, so the step is left out");
+  else {
+    const h = { clip, tryClip, rewind, polyKm2, boxOf, boxHit, withBox, log: console.log };
+    // The map of 1886 with the corrections made, as CS_MOVE makes them in this build's rows.
+    let day0 = rows.filter((r) => !r.people && boxHit(r.box, SEAM_EUROPE)).map((r) => ({ name: r.name, polys: r.polys, box: r.box }));
+    for (const fix of SEAM_FIX) {
+      if (!fix.shape || !fix.shape.length) continue;
+      // A build that follows one with the correction already reads it in the rows of 1886, drawn as the map's own lines are:
+      // cutting and joining the piece again would lay the table's finer line over them.
+      const km2 = (polys) => polys.reduce((t, q) => t + polyKm2(q), 0);
+      if (day0.some((r) => r.name === fix.holder && boxHit(r.box, fix.box) && km2(tryClip(clip.intersection, r.polys, fix.shape) || []) >= 0.9 * km2(fix.shape))) continue;
+      let given = false;
+      day0 = day0.map((r) => {
+        if (r.name === fix.wrongName) { const d = tryClip(clip.difference, r.polys, fix.shape); return d ? { ...r, polys: rewind(d), box: boxOf(rewind(d)) } : r; }
+        if (r.name === fix.holder && !given && boxHit(r.box, fix.box)) { given = true; const u = tryClip(clip.union, r.polys, fix.shape); return u ? { ...r, polys: rewind(u), box: boxOf(rewind(u)) } : r; }
+        return r;
+      });
+    }
+    const day = statesOfDay(day0, SEAM_EUROPE, h);
+    // A span of the table, or one an earlier step of the seam had already drawn on CShapes' lines (Russia's north, which is
+    // Cliopatria's: without it the strip along the Pasvik had no Russian span to go to). Each keeps the state it was measured
+    // against (seamState), for the list of borders on the line below.
+    // seamId numbers them, since the spans are cut by years and renamed after this.
+    let seamIds = 0;
+    for (const s of dated) {
+      if (s.last < 1648 || s.first > 1885 || (s.src !== "napoleonic" && s.bsrc !== "csl") || s.people || s.claims || s.small || !s.polys) continue;
+      const H = day.sov(s);
+      if (H !== null && H !== undefined) { s.seamState = H; s.seamId = seamIds++; }
+    }
+    const before = dated, beside = new Set();
+    dated = europeFromCShapes(dated, day.features(1648, 1885), h, {
+      from: 1648, to: 1885, sov: (s) => s.seamState ?? null, near: (s, c) => day.near(s, c), round: true, edges: true, pairs: SEAM_PAIRS, beside, keep: new Set(), refuse: () => false, stay: [], pieceKm2: SEAM_FLOOR_KM2, widthKm: 0, minKm2: 0, protect: 2,
+      thin: { km2: SEAM_KM2, widthKm: SEAM_WIDTH_KM }, wide: SEAM_WIDE, tag: "csl", label: "seam of 1886 in Europe (" + day.states.length + " states of 1 January 1886)"
+    }).map((s) => (s.cse === "csl" && s.bsrc !== "csl" ? { ...s, bsrc: "csl", nameSrc: s.nameSrc || (NAME_OWN.has(s.src) ? "source" : "editors") } : s));
+    for (const k of beside) { const [i, j] = k.split("|").map(Number); SEAM_BESIDE.push([before[i].seamId, before[j].seamId]); }
+    seamRan = true;
+  }
+}
 dated = africa1885(lastPieces(lastWord(dated)));
 // The dated rows of the partition's years on the tables' land joined (joinRows): the six tables' own rows from 1880 (a row that begins
 // earlier is cut there, and its years before stay as they were, unless the joining leaves it as it was), inside the tables' land
@@ -5770,6 +5938,51 @@ if (PART.box) {
   console.log("dated rows joined on the tables' land: " + items.length + " rows there from " + Y0 + " become " + rows.length + " (" + J.joined + " joined into rows of the same condition, " + J.cut + " cuts where the rows of a polity beside a row change, " + J.quieted + " rows quiet beside a polity's labelled row; " + n0 + " dated rows before, " + dated.length + " after), " + Math.round((Date.now() - t0) / 1000) + " s");
 }
 checkSrc(dated, "until 1885");
+// The borders on the line of 1886 (SEAM_LINE): after the step above, the border between two of Europe's states is CShapes' line
+// in every year in which their spans adjoin and no land stayed across it. The table marks most of the Balkans, Russia's west,
+// and the pieces it adds to a neighbour as approximate (precision 1), since its units only approximate the old lines, so on 31
+// December 1885 the borders of Romania, Serbia, Montenegro, Greece, and Russia were dotted, and solid a day later. A pair of
+// names is on the line in a year when they have adjoining spans measured against different states, every such two are on the
+// line, and one of them is drawn at less than precision 3: [name, name, first year, last year], for the page to draw solid
+// whatever the two spans' precision (borders.line in eras.json). The list is checked at the end of the build against the lines
+// as written (tools/line-borders.mjs), which takes out the years in which the shared border is not on the lines of 1886. Bulgaria and Eastern Rumelia with the Ottoman Empire stay
+// dotted to 1885: the valley of the Rila Monastery lies across that line.
+const SEAM_LINE = [];
+if (seamRan && SEAM_PAIRS.size) {
+  const byId = new Map();
+  for (const s of dated) {
+    if (s.seamId === undefined || s.people || s.claims || s.last < 1648 || s.first > DATED_TO) continue;
+    if (!byId.has(s.seamId)) byId.set(s.seamId, []);
+    byId.get(s.seamId).push(s);
+  }
+  // For each two names with adjoining spans measured against different states: the years on the line, the years with land
+  // across it, and the years in which one of the two is drawn at less than precision 3.
+  const found = new Map();
+  for (const [i, j] of SEAM_BESIDE) for (const s of byId.get(i) || []) for (const t of byId.get(j) || []) {
+    if (s.seamState === t.seamState || s.name === t.name) continue;
+    const pr = SEAM_PAIRS.get(s.seamState < t.seamState ? s.seamState + "|" + t.seamState : t.seamState + "|" + s.seamState);
+    if (!pr) continue;
+    const k = s.name < t.name ? s.name + "\t" + t.name : t.name + "\t" + s.name, soft = precisionOf(s) < 3 || precisionOf(t) < 3;
+    let f = found.get(k);
+    if (!f) found.set(k, (f = { on: new Set(), off: new Set(), soft: new Set() }));
+    for (let y = Math.max(s.first, t.first, 1648); y <= Math.min(s.last, t.last, DATED_TO); y++) {
+      if (pr.off.has(y)) f.off.add(y); else if (pr.seen.has(y)) f.on.add(y);
+      if (soft) f.soft.add(y);
+    }
+  }
+  let pairs = 0, years = 0;
+  for (const [k, f] of found) {
+    const [a, b] = k.split("\t");
+    let run = null;
+    for (let y = 1648; y <= DATED_TO + 1; y++) {
+      if (y <= DATED_TO && f.on.has(y) && !f.off.has(y) && f.soft.has(y)) { if (run) run[3] = y; else SEAM_LINE.push((run = [a, b, y, y])); years++; }
+      else run = null;
+    }
+    if (SEAM_LINE.length && SEAM_LINE[SEAM_LINE.length - 1][0] === a && SEAM_LINE[SEAM_LINE.length - 1][1] === b) pairs++;
+  }
+  const at1885 = SEAM_LINE.filter((e) => e[3] === DATED_TO).map((e) => e[0] + " and " + e[1]);
+  console.log("seam of 1886 in Europe: " + SEAM_LINE.length + " runs of years in which " + pairs + " pairs of names lie on the line of 1886 though one is drawn as approximate (" + years + " years in all); in 1885: " + at1885.join("; "));
+}
 mkdirSync(resolve(out, "dated"), { recursive: true });
 const datedChunks = [];
 const datedLabel = new Map();
@@ -5792,7 +6005,7 @@ for (let n = 0; n < CHUNK_STARTS.length; n++) {
   const spans = dated.filter((s) => s.last >= c && s.first <= cEnd).sort((a, b) => a.first - b.first || a.uid - b.uid);
   const feats = spans.map((s, i) => dissolveFeat({ type: "Feature", properties: { i, keep: !!s.keep, gen: GEN_SRC.has(s.src) }, geometry: { type: "MultiPolygon", coordinates: s.polys } }));
   useNodes(n);
-  const hi = topoFor(feats, HI_KM, HI_Q), lo = topoFor(feats, LO_KM, LO_Q);
+  const hi = topoFor(feats, HI_KM, HI_Q, true, cEnd >= 1648 ? seamPins() : null), lo = topoFor(feats, LO_KM, LO_Q);
   let dayRows = null;
   if (cEnd >= DAYS_FROM && existsSync(daysPath)) {
     const geo = spans.map((s, i) => {
@@ -6246,14 +6459,20 @@ const CS_FROM_COW = [["255", "1938-03-14", "1945-04-12"], ["305", "1938-03-14", 
 const CS_CARVE = [["291", "1939-08-31", "255"]];
 // Land CShapes gives a state before it held it, given back to the state that did: [code, to the day, code it goes to, shape].
 // Eupen and Malmedy, Germany's until the Treaty of Versailles came into force on 10 January 1920 (EUPEN, from the seam above).
-const CS_MOVE = [["211", "1920-01-09", "255", () => EUPEN], ["365", "1920-01-09", "255", () => MEMEL], ["368", "1920-01-09", "255", () => MEMEL], ["340", "1918-11-02", "300", () => NORTH_BANK]];
+const CS_MOVE = [["211", "1920-01-09", "255", () => EUPEN], ["365", "1920-01-09", "255", () => MEMEL], ["368", "1920-01-09", "255", () => MEMEL], ["340", "1918-11-02", "300", () => NORTH_BANK],
+  // The three corrections of the seam of 1886 (SEAM_FIX): each until the day before CShapes next redraws the two states, the
+  // Treaty of Versailles for France and Germany and Austria-Hungary's end for Kotor. A correction that found no land is skipped.
+  ...SEAM_FIX.map((fix) => [fix.wrong, fix.until, fix.right, () => fix.shape || [], true])];
 const LOOSE_TO = dayOf("1933-01-01");
 // A state that CShapes begins late, drawn before that as a dependency inside the state that held it: its first shape is cut out of
 // the holder's spans, from the first day given to the day before CShapes' first, less the land it gained later (the part of the first
 // shape, inside the box, that its shape of the day given no longer has). The Grand Duchy of Finland, Russia's from 1809 to its
 // independence on 6 December 1917, as the map draws it to 1885: CShapes' Finland of 1917 has Petsamo, Finland's only from the
 // Treaty of Tartu (14 October 1920), and its Finland of 12 March 1940 no longer has it, so the Grand Duchy is drawn without.
-const CS_EARLIER = [{ gw: "375", from: "1886-01-01", of: "365", status: "dependency", less: { on: "1940-03-12", box: [27, 67.9, 34, 71] } }];
+const CS_EARLIER = [{ gw: "375", from: "1886-01-01", of: "365", status: "dependency", less: { on: "1940-03-12", box: [27, 67.9, 34, 71] } },
+  // Cyprus under British occupation from 1886 to the annexation (see LAST_PART): cut from the Ottoman Empire's rows, under the
+  // United Kingdom (`owner`, where the state it is cut from is not the one that holds it).
+  { gw: "352", from: "1886-01-01", of: "640", owner: "200", status: "occupied" }];
 // CShapes, following Gleditsch and Ward, counts Canada as independent from 1867; it was a dominion under the United Kingdom until the Statute of Westminster of 11 December 1931.
 // The South African Republic (the Transvaal) and the Orange Free State, which CShapes counts as independent until the Union
 // of South Africa, were British colonies from the Treaty of Vereeniging, 31 May 1902. [code, from, to, owner, status].
@@ -6333,7 +6552,7 @@ const csWithExtras = (rows) => {
     }
     list = next;
   }
-  for (const { gw, from, of, status, less } of CS_EARLIER) {
+  for (const { gw, from, of, owner, status, less } of CS_EARLIER) {
     const own = list.filter((r) => String(r.p.gwcode) === gw).sort((a, b) => (a.p.start < b.p.start ? -1 : 1));
     if (!own.length) throw new Error("CS_EARLIER: no span of " + gw);
     const me = own[0], until = isoAdd(me.p.start, -1);
@@ -6351,7 +6570,7 @@ const csWithExtras = (rows) => {
       next.push({ p: { ...r.p, start: r.p.start < from ? from : r.p.start, end: r.p.end > until ? until : r.p.end }, geometry: { type: "MultiPolygon", coordinates: clip.difference(polysOf(r.geometry), shape) } });
       if (r.p.end > until) next.push({ p: { ...r.p, start: me.p.start }, geometry: r.geometry });
     }
-    next.push({ p: { ...me.p, start: from, end: until, status, owner: of }, geometry: { type: "MultiPolygon", coordinates: shape } });
+    next.push({ p: { ...me.p, start: from, end: until, status, owner: owner || of }, geometry: { type: "MultiPolygon", coordinates: shape } });
     list = next;
   }
   for (const [code, end, from] of CS_CARVE) {
@@ -6369,8 +6588,9 @@ const csWithExtras = (rows) => {
     }
     list = next;
   }
-  for (const [code, until, to, shapeOf] of CS_MOVE) {
+  for (const [code, until, to, shapeOf, optional] of CS_MOVE) {
     const shape = shapeOf();
+    if (optional && (!shape || !shape.length)) { console.log("CS_MOVE: nothing to move from " + code + " to " + to); continue; }
     // A fast build has no shapes of Europe's seams (EUPEN, MEMEL, NORTH_BANK), and its box need not reach them.
     if ((!shape || !shape.length) && FAST_MODERN) continue;
     if (!shape || !shape.length) throw new Error("CS_MOVE: no shape for " + code);
@@ -6830,7 +7050,7 @@ const ownerName = (r) => {
 const csFeats = csParts.map((r, i) => dissolveFeat({ type: "Feature", properties: { i, keep: !!r.keep }, geometry: r.geometry }));
 NODES.clear();
 nodesReady = false;
-console.log("lines: " + arcsSplit + " arcs cut at the meeting points of all the files, " + arcsHealed + " joined again where nothing met, " + pointsDropped + " of those points dropped, " + twinsMerged + " twin arcs joined, " + needlesMarked + " arcs of needles listed");
+console.log("lines: " + arcsSplit + " arcs cut at the meeting points of all the files, " + arcsHealed + " joined again where nothing met, " + pointsDropped + " of those points dropped, " + twinsMerged + " twin arcs joined, " + needlesMarked + " arcs of needles listed" + (pinsKept ? ", " + pinsKept + " points kept on the borders of 1886" : ""));
 const csHi = topoFor(csFeats, CS_HI_KM, CS_HI_Q, false);
 // The coarse level leaves out pieces of land under 50 km² that pieceSpans added: at the zooms it is
 // drawn at, the page's coast fill covers them.
@@ -7349,9 +7569,10 @@ writeModern();
 // The treaty borders before 1886 and the unsettled ones after, by polity number (see FIRM and VAGUE).
 const pairIds = (names, what) => names.map((n) => { const i = idOf.get(n); if (i === undefined) console.warn(what + ": no polity named " + n); return i; }).filter((i) => i !== undefined);
 const firmPairs = FIRM.map(([a, b, y0, y1]) => [pairIds(a, "FIRM"), pairIds(b, "FIRM"), y0, y1]).filter(([a, b]) => a.length && b.length);
+const linePairs = SEAM_LINE.map(([a, b, y0, y1]) => [pairIds([a], "SEAM_LINE"), pairIds([b], "SEAM_LINE"), y0, y1]).filter(([a, b]) => a.length && b.length);
 const vaguePairs = VAGUE.map(([a, b, d0, d1]) => [pairIds(a, "VAGUE"), pairIds(b, "VAGUE"), dayOf(d0), dayOf(d1)]).filter(([a, b]) => a.length && b.length);
-console.log("borders: " + firmPairs.length + " treaty borders before 1886, " + vaguePairs.length + " unsettled ones after");
-writeFileSync(resolve(out, "eras.json"), JSON.stringify({ first: FIRST, srcKeys: SRC_KEYS, sources: SOURCES, borders: { firm: firmPairs, vague: vaguePairs }, maps: index, modern: { file: "modern.json", from: CS_FROM, to: CS_TO, changes: csChanges }, dated: { from: DATED_FROM, to: DATED_TO, chunks: datedChunks.map((c) => [c.from, c.file]), changes: datedChanges, days: datedDays }, polities: entries }));
+console.log("borders: " + firmPairs.length + " treaty borders before 1886, " + vaguePairs.length + " unsettled ones after, " + linePairs.length + " runs of years on the line of 1886");
+writeFileSync(resolve(out, "eras.json"), JSON.stringify({ first: FIRST, srcKeys: SRC_KEYS, sources: SOURCES, borders: { firm: firmPairs, vague: vaguePairs, line: linePairs }, maps: index, modern: { file: "modern.json", from: CS_FROM, to: CS_TO, changes: csChanges }, dated: { from: DATED_FROM, to: DATED_TO, chunks: datedChunks.map((c) => [c.from, c.file]), changes: datedChanges, days: datedDays }, polities: entries }));
 writeFileSync(resolve(out, "tags.json"), tagsJSON() + "\n");
 
 const landGeom = client.merge(prov, prov.objects.provinces.geometries);
@@ -7399,7 +7620,7 @@ const fitSmallLand = (polys, onlyCoast, label) => {
   console.log(label + ": small territories' land added where the land left it out: " + (added.join(", ") || "none") + "; taken away beside a fitted coast: " + (cutAway.join(", ") || "none"));
   return polys;
 };
-polys = fitSmallLand(polys, false, "land");
+polys = fillLand(fitSmallLand(polys, false, "land"), d3, "land");
 const land = { type: "FeatureCollection", features: [{ type: "Feature", properties: {}, geometry: { type: "MultiPolygon", coordinates: polys } }] };
 const landTopo = (km, q) => {
   const t = server.topology({ land }, q);
@@ -7412,7 +7633,7 @@ writeFileSync(resolve(out, "land.json"), JSON.stringify({ hi: landTopo(0.6, 5e5)
   else {
     const detail = JSON.parse(readFileSync(detailPath, "utf8"));
     const fineGeom = client.merge({ ...prov, arcs: detail.arcs, transform: detail.transform }, prov.objects.provinces.geometries);
-    const fine = { type: "FeatureCollection", features: [{ type: "Feature", properties: {}, geometry: { type: "MultiPolygon", coordinates: fitSmallLand(fineGeom.coordinates.filter((poly) => d3.geoArea({ type: "Polygon", coordinates: poly }) * R_KM * R_KM > 4), true, "the finest land") } }] };
+    const fine = { type: "FeatureCollection", features: [{ type: "Feature", properties: {}, geometry: { type: "MultiPolygon", coordinates: fillLand(fitSmallLand(fineGeom.coordinates.filter((poly) => d3.geoArea({ type: "Polygon", coordinates: poly }) * R_KM * R_KM > 4), true, "the finest land"), d3, "the finest land") } }] };
     const t = server.topology({ land: fine }, FINE_Q);
     writeFileSync(resolve(out, "land-detail.json"), JSON.stringify(client.quantize(stripZ(simplify.simplify(simplify.presimplify(t, simplify.sphericalTriangleArea), weightFor(FINE_KM))), FINE_Q)));
   }
@@ -7430,3 +7651,6 @@ console.log(index.length + " snapshot maps shown, " + dated.length + " dated spa
 
 // Last of all, each file's lines are tidied (tidy-lines.mjs): the slivers, gaps, and overlaps between two drawings of one border.
 tidyLines(out, require, { lo: LO_KM, hi: HI_KM, modernHi: CS_HI_KM });
+// And the borders listed as on the line of 1886 (SEAM_LINE) are measured against the lines as written (line-borders.mjs): the
+// step's record is kept state by state, and misses a border two states' spans share inside a third state's land of 1886.
+checkLineBorders(out);

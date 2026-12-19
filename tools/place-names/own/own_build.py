@@ -30,6 +30,8 @@ FIX={
  "pol|French Guiana":"Guyane française","pol|Surinam":"Suriname","pol|Danish West Indies":"Dansk Vestindien",
  "pol|Saint-Domingue":SAME,"pol|Guadeloupe":SAME,"pol|Martinique":SAME,"pol|Cuba":SAME,"pol|Puerto Rico":SAME,"pol|Santo Domingo":SAME,"pol|Curaçao":SAME,
  "pol|Jamaica":SAME,"pol|Barbados":SAME,"pol|Bahamas":SAME,"pol|Bermuda":SAME,"pol|Sultanate of Muscat and Oman":"Saltanat Masqat wa Uman",
+ # Guangzhou's Canton: the first pass gave it to Canton in Ohio (14 December 2026)
+ "q|Q16572|Canton":"Guangzhou",
  "city|Persepolis":"Parsa","pol|Vichy France":"État français","pol|Saudi Arabia":"As-Saudiyya",
  # today's countries: short names for short names, and the ones the first pass left out
  "pol|North Korea":"Joseon","pol|Bulgaria":"Balgariya","pol|Maldives":"Dhivehi Raajje","pol|Mauritius":SAME,"pol|Ireland":SAME,"pol|Isle of Man":SAME,
@@ -86,7 +88,9 @@ for k in same:
     part,rest=k.split("|",1)
     if rest not in T[part]: T[part][rest]=rest.split("|",1)[1] if part in("q","div") else rest; log["same "+part]+=1
 # one English name, several cities: a name in the `city` part is read for every city shown under that name that has
-# no entry of its own in `q`, so it must be right for all of them
+# no entry of its own in `q`, so it must be right for all of them; one that is not, and was chosen for a city with an
+# item, goes to `q` under that item (Guangzhou's Canton, not Canton in Ohio), as the atlas looks a city's every name up
+# by its item first (since 14 December 2026; before, only its main name)
 shown=collections.defaultdict(dict)   # name -> {city id: (qid or None, is main name)}
 for f in ("cities-dated.json","cities-dated-minor.json"):
     for row in json.load(open(R+"data/"+f))["rows"]:
@@ -105,7 +109,12 @@ for name in list(T["city"]):
         if own==name: continue                                           # the English name: harmless
         if main and qid: T["q"][qid+"|"+name]=name; log["shielded"]+=1; continue
         bad=True
-    if bad: del T["city"][name]; log["dropped: one name, several cities"]+=1; print("  dropped city|"+name,"=",own,list(ids))
+    if bad:
+        mine=ids.get(me,(None,False))[0] if me else None
+        if mine and (mine+"|"+name) not in T["q"]:
+            T["q"][mine+"|"+name]=T["city"][name]; log["moved to its own city's item"]+=1
+        else: print("  dropped city|"+name,"=",own,list(ids)); log["dropped: one name, several cities"]+=1
+        del T["city"][name]
 OK=re.compile(r"^[A-Za-zÀ-ÖØ-öø-ɏḀ-ỿəƏʻ' .’()–-]+$")
 # every key names something the atlas has, and no people
 bad=[]
@@ -114,7 +123,7 @@ states={p[0] for p in eras["polities"] if p[4]!=1}; peoples={p[0] for p in eras[
 divs=set(); di=json.load(open(R+"data/divisions.json"))
 for reg in di["regions"]:
     for row in json.load(open(R+"data/"+reg[5]))["rows"]: divs.add(reg[0]+"|"+row[0])
-mains={(v[0],n) for n,ids in shown.items() for cid,v in ids.items() if v[1] and v[0]}
+mains={(v[0],n) for n,ids in shown.items() for cid,v in ids.items() if v[0]}
 for k in T["pol"]:
     if k in peoples and k not in states: bad.append("a people: "+k)
     elif k not in states: bad.append("no such state: "+k)
