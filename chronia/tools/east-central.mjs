@@ -104,7 +104,7 @@ const D = {
   MAKOKO: "1880-09-10",           // the Makoko treaty
   BRAZZAVILLE: "1880-10-03",      // Brazza takes possession at Ncouna
   LOANGO_FR: "1883-03-12",        // the treaty with the Ma Loango
-  CFS: "1885-07-01",              // the Congo Free State proclaimed at Banana and Boma
+  CFS: "1885-07-01",              // the Congo Free State proclaimed at Vivi (the ceremonies at Banana followed on 18 and 19 July)
   // The savanna.
   LUBA: "1585-01-01",
   KUBA: "1625-01-01",
