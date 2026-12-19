@@ -78,7 +78,9 @@ for (const T of TABLES) {
 
 // ---- The built map -------------------------------------------------------------------------------------------------------------
 const DATA = process.env.AFRICA_FRAME_DATA ? resolve(process.env.AFRICA_FRAME_DATA) : null;
-const REF = resolve(here, "../data");
+// The data from before the partition, for "as it was": the repository's own data while a fast build is measured, and, once the built
+// data is the repository's, a copy of the data kept from before the build (AFRICA_FRAME_REF).
+const REF = process.env.AFRICA_FRAME_REF ? resolve(process.env.AFRICA_FRAME_REF) : resolve(here, "../data");
 const frames = new Map();
 const frameOf = async (dir, pts) => {
   const { frame, dayOf } = await import("./africa-frame.mjs");

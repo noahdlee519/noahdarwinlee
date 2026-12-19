@@ -82,6 +82,10 @@ const cellsOf = (page, ll, name, claimed) => page.evaluate(([lon, lat, name, cla
 }, [ll[0], ll[1], name, claimed == null ? null : claimed]);
 // How many pixels are in the line's colour: nearer it than the fill, and within 40 of it.
 const inLine = (px, line, fill) => px.filter((p) => dist(p, line) < 40 && dist(p, line) < dist(p, fill)).length;
+// The share of pixels that are not the fill (further than 30 from it): a claim's lines over a flat fill against a flat fill alone. On the
+// full data the count of pixels near the line's own colour proved too weak a sign (the lines are one pixel wide and antialiased: 13 of
+// 5,472 in the claimed Yeke Kingdom against 38 of 4,284 in the unclaimed Luvale beside it, 19 December 2026), so the share is what is asserted.
+const offFill = (px, fill) => px.length ? px.filter((p) => dist(p, fill) > 30).length / px.length : 0;
 
 // Part 1: a page with claims.
 {
@@ -107,7 +111,8 @@ const inLine = (px, line, fill) => px.filter((p) => dist(p, line) < 40 && dist(p
   const line = ck >= 0 && ck !== yk ? pal.b[ck] : pal.border;
   const yeke = await cellsOf(page, BUNKEYA, "Yeke Kingdom", true);
   const inYeke = inLine(yeke, line, yekeFill);
-  say(yeke.length > 500 && inYeke > 0, `pixels in the claimant's line colour inside the Yeke Kingdom (${inYeke} of ${yeke.length})`, { inYeke, of: yeke.length, line, fill: yekeFill });
+  const yekeOff = offFill(yeke, yekeFill);
+  say(yeke.length > 500 && inYeke > 0 && yekeOff > 0.05, `the claim's lines are drawn over the Yeke Kingdom's fill (${(yekeOff * 100).toFixed(1)}% of ${yeke.length} pixels are not the fill; ${inYeke} in the line's own colour)`, { inYeke, yekeOff, of: yeke.length, line, fill: yekeFill });
 
   // A neighbouring state with no claim: none of those pixels.
   let other = null;
@@ -121,7 +126,8 @@ const inLine = (px, line, fill) => px.filter((p) => dist(p, line) < 40 && dist(p
     await page.waitForTimeout(1200);
     const fill = await page.evaluate(([lon, lat]) => window.__chronia.fillAt(lon, lat), other.ll), px = await cellsOf(page, other.ll, other.name, false);
     const k = inLine(px, line, fill);
-    say(px.length > 200 && k === 0, `no pixels in the claimant's line colour in ${other.name} (${k} of ${px.length})`, { k, of: px.length });
+    const off = offFill(px, fill);
+    say(px.length > 200 && off < yekeOff / 2, `no lines over unclaimed ${other.name} (${(off * 100).toFixed(1)}% of ${px.length} pixels are not the fill, against ${(yekeOff * 100).toFixed(1)}% in the claimed Yeke Kingdom; ${k} in the line's colour)`, { k, off, yekeOff, of: px.length });
   }
 
   // The card: one line for the claim, with the claim's first day (July 1, 1885 in English).
