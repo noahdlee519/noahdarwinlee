@@ -5541,7 +5541,7 @@
       downAt = { x: e.clientX, y: e.clientY, t: e.timeStamp, moved: false };
       // A finger (or pen) held still opens the point menu, as the right button does.
       if (e.pointerType !== "mouse" && !invBoxing) holdTimer = setTimeout(function () {
-        if (pointers.size !== 1 || !downAt || downAt.moved) return;
+        if (pointers.size !== 1 || !downAt || downAt.moved || !introOver) return;
         downAt.moved = true; drag = null;
         openPin(downAt.x, downAt.y);
         if (navigator.vibrate) try { navigator.vibrate(12); } catch (err) {}
@@ -5635,6 +5635,8 @@
     if (moving) { clearTimeout(settleTimer); settleTimer = setTimeout(settle, SETTLE_MS); }
     var clickLike = downAt && !downAt.moved && e.timeStamp - downAt.t < 600 && e.type === "pointerup";
     if (clickLike) {
+      // Not while the page is still opening (hoverAt, above).
+      if (!introOver) { drag = null; downAt = null; return; }
       // The right button, clicked rather than dragged: the point menu (investigate, below). A click elsewhere closes it
       // and does nothing more; while an investigation is open, a click opens no card.
       if (e.pointerType === "mouse" && (e.button === 2 || (e.ctrlKey && /Mac/.test(navigator.platform)))) { openPin(e.clientX, e.clientY); drag = null; downAt = null; return; }
@@ -5669,7 +5671,7 @@
   }
   canvas.addEventListener("pointerup", endPointer);
   canvas.addEventListener("pointercancel", endPointer);
-  canvas.addEventListener("pointerleave", function (e) { if (e.pointerType === "mouse" && !pointers.size) { setHover(-1); setHoverPlace(""); hideTip(); } });
+  canvas.addEventListener("pointerleave", function (e) { if (e.pointerType === "mouse") hoverWaits = null; if (e.pointerType === "mouse" && !pointers.size) { setHover(-1); setHoverPlace(""); hideTip(); } });
   // No page zoom on a touch screen (see the note on touch-action in app.css): Safari's own pinch events are refused wherever they
   // begin, but on a page in the sheet. A Mac's trackpad, which sends them too, is left alone.
   if (navigator.maxTouchPoints > 0) ["gesturestart", "gesturechange", "gestureend"].forEach(function (type) {
@@ -5726,8 +5728,14 @@
   $("turn-north").addEventListener("click", function () { turnTo(0); });
   $("compass").addEventListener("click", function () { turnTo(0); });
 
-  var hoverRaf = 0, hoverXY = null;
+  // While the paper roll is still opening the page, the map does not answer the pointer: no shade, no tooltip, and no card
+  // or point menu from a click (Noah, 21 December 2026: "in the loading animation on page start, you can still hover over
+  // places that havent appeared just yet and see their tooltips. can you only make that possible after the loading
+  // animation finishes"). The place the mouse rests on is kept (hoverWaits) and answers when the opening ends (endIntro).
+  // Dragging and zooming are not held back.
+  var hoverRaf = 0, hoverXY = null, hoverWaits = null;
   function hoverAt(x, y) {
+    if (!introOver) { hoverWaits = [x, y]; return; }
     hoverXY = [x, y];
     if (hoverRaf) return;
     hoverRaf = requestAnimationFrame(function () {
@@ -11645,6 +11653,8 @@
   function afterIntro(f) { if (introOver) f(); else introQueue.push(f); }
   function endIntro() {
     introOver = true;
+    // The place the mouse has been resting on answers now (hoverAt).
+    if (hoverWaits) { var hw = hoverWaits; hoverWaits = null; if (!pointers.size) hoverAt(hw[0], hw[1]); }
     adsPlace();   // the banner under the top row, kept back while the page loads and opens, shows now in the room kept for it
     scheduleRender();
     var next = function () {
