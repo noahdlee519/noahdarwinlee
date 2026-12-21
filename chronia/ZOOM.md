@@ -113,7 +113,7 @@ Names and marks drawn in a 1440 by 900 window centred on 10° E, 48° N (Europe)
 ## What moves and what holds as the map moves
 
 - **States' and peoples' names are laid out on the ground**, in longitude and latitude, so a drag or a turn moves a name with its land. A name keeps its spot, form, and size while any letter of it is on the screen.
-- **A zoom can change a name's form.** Each state has several forms (one line or more, straight or along a curve, at one of several spots), and the form with the largest size wins. While the map moves, the form shown is kept unless another would be more than 25% larger; once it stops, the forms are ranked again with the one shown counted 12% larger. This is the movement the reader saw: a name jumping to a better spot when a zoom ends.
+- **A zoom can change a name's form.** Each state has several forms (one line or more, straight or along a curve, at one of several spots), and the form with the largest size wins. While the map moves, the form shown is kept unless another would be more than 25% larger; once it stops, the forms are ranked again with the one shown counted 12% larger. This is most likely the movement the reader saw: a name jumping to a better spot when a zoom ends.
 - **Names fade in and out** over 150 ms as they pass the size at which they show.
 - **Cities' names are placed beside their marks** on whichever side is free, after the states' names. A city's name can change sides when a neighbour comes in.
 - **During a zoom** (since 20 December 2026) the last layout is carried, scaled with the map, while the zoom stays within 30% of the one it was made at, and for 250 ms at most. Until then every frame of a zoom laid the names out afresh.
