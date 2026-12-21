@@ -116,7 +116,7 @@
                 <dt><kbd>8</kbd> <kbd>9</kbd> <kbd>0</kbd></dt><dd>Forward a day, a month, or a year</dd>
                 <dt><kbd>4</kbd> <kbd>7</kbd></dt><dd>Previous or next change on the map</dd>
                 <dt><kbd>←</kbd> <kbd>↑</kbd> <kbd>↓</kbd> <kbd>→</kbd></dt><dd>Move the map</dd>
-                <dt><kbd>P</kbd></dt><dd>Play or pause</dd>
+                <dt><kbd>Space</kbd> <kbd>P</kbd></dt><dd>Play or pause</dd>
                 <dt><kbd>O</kbd></dt><dd>Play backwards or pause</dd>
                 <dt><kbd>,</kbd> <kbd>.</kbd></dt><dd>Play slower or faster</dd>
                 <dt><kbd>M</kbd></dt><dd>Toggle the globe or flat map</dd>
@@ -142,8 +142,8 @@
         <button type="button" class="ch-ctl" id="search-btn" aria-expanded="false" aria-controls="search" aria-label="Search the map" data-tip="Search (/)">
           <svg class="ch-ico" width="25" height="25" viewBox="0 0 32 32" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><path d="M7 9.2h10.4M7 13.4h7.2M7 17.6h5.6" /><circle cx="20.2" cy="18.4" r="5.2" /><path class="h" d="M17.6 16.6c.5-1 1.3-1.6 2.4-1.9" /><path d="M24 22.2l4.2 4.2" /></svg><span class="ch-ctl-label">Find</span>
         </button>
-        <button type="button" class="ch-ctl" id="layers-btn" aria-expanded="false" aria-controls="layers" aria-label="View" data-tip="View">
-          <svg class="ch-ico" width="25" height="25" viewBox="0 0 32 32" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><path d="M16 5.2 27.4 11 16 16.8 4.6 11z" /><path class="h" d="M11.4 8.6l9.2 4.8M8.5 10.1l9.3 4.7M14.3 7.1l9.2 4.7" /><path d="M7.8 14.6 4.6 16.2 16 22l11.4-5.8-3.2-1.6" /><path d="M7.8 19.8 4.6 21.4 16 27.2l11.4-5.8-3.2-1.6" /><path class="h" d="M7.6 17.8 16 22.1M7.6 23 16 27.3" /></svg><span class="ch-ctl-label">View</span>
+        <button type="button" class="ch-ctl" id="layers-btn" aria-expanded="false" aria-controls="layers" aria-label="Settings" data-tip="Settings">
+          <svg class="ch-ico" width="25" height="25" viewBox="0 0 32 32" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9.2h7.4M17.8 9.2H27M5 16h13.4M23.8 16H27M5 22.8h3.4M13.8 22.8H27" /><circle cx="15.1" cy="9.2" r="2.7" /><circle cx="21.1" cy="16" r="2.7" /><circle cx="11.1" cy="22.8" r="2.7" /><path class="h" d="M13.9 10.2l2.4-2M19.9 17l2.4-2M9.9 23.8l2.4-2" /></svg><span class="ch-ctl-label">Settings</span>
         </button>
         <button type="button" class="ch-ctl" id="save-btn" aria-expanded="false" aria-controls="save" aria-label="Save an image or a timelapse" data-tip="Save">
           <svg class="ch-ico" width="25" height="25" viewBox="0 0 32 32" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><path d="M6.6 6.6h15.2l3.6 3.6v15.2H6.6z" /><path d="M10.6 6.6v5.8h9.6V6.6" /><path d="M17.4 8.2v2.6" /><path d="M10 25.4v-7.6h12v7.6" /><path class="h" d="M12.4 20.4h7.2M12.4 22.8h7.2" /></svg><span class="ch-ctl-label">Save</span>
@@ -271,7 +271,7 @@
           </div>
         </div>
         <div class="ch-layers" id="layers" role="group" aria-labelledby="layers-title" hidden>
-          <p class="ch-layers-title" id="layers-title">View</p>
+          <p class="ch-layers-title" id="layers-title">Settings</p>
           <fieldset class="ch-layer-set">
             <legend>Globe or flat map</legend>
             <label class="ch-layer"><input type="radio" name="projection" value="globe" id="view-globe" checked /> <span>Globe</span></label>
@@ -296,6 +296,17 @@
             <label class="ch-layer"><input type="checkbox" data-layer="grid" checked /> <span>Latitude and longitude</span></label>
             <label class="ch-layer"><input type="checkbox" data-layer="subdivisions" checked /> <span>First-level divisions</span></label>
             <label class="ch-layer"><input type="checkbox" data-layer="safe" /> <span>Color-blind safe colors</span></label>
+          </fieldset>
+          <!-- The size of the words in the cards, the key, Changes, the panels, and the timeline's events (a reader, 15 December
+               2026: "Having the ability to customize font reading size would be great"; Noah: "Text scale option"). -->
+          <fieldset class="ch-layer-set">
+            <legend>Text size</legend>
+            <div class="ch-text-sizes" id="text-sizes">
+              <label class="ch-text-size"><input type="radio" name="text-size" value="1" checked aria-label="Standard" /> <span aria-hidden="true">A</span></label>
+              <label class="ch-text-size"><input type="radio" name="text-size" value="1.15" aria-label="Large" /> <span aria-hidden="true">A</span></label>
+              <label class="ch-text-size"><input type="radio" name="text-size" value="1.3" aria-label="Larger" /> <span aria-hidden="true">A</span></label>
+              <label class="ch-text-size"><input type="radio" name="text-size" value="1.5" aria-label="Largest" /> <span aria-hidden="true">A</span></label>
+            </div>
           </fieldset>
           <fieldset class="ch-layer-set">
             <legend>Language</legend>
@@ -372,7 +383,6 @@
         <button type="button" class="ch-wiki-zoom" id="wiki-zoom" aria-label="See the picture larger" data-tip="See it larger" hidden><img class="ch-wiki-img" id="wiki-img" alt="" /></button>
         <p class="ch-wiki-text" id="wiki-text"></p>
         <p class="ch-wiki-by" id="wiki-by" hidden></p>
-        <p class="ch-wiki-more" id="wiki-more" hidden><a id="wiki-link" href="#" target="_blank" rel="noopener noreferrer">Read more on Wikipedia</a></p>
       </div>
       <details class="ch-src" id="src" hidden>
         <summary>Sources</summary>
@@ -432,11 +442,11 @@
           <span>Capital</span>
         </li>
         <li class="ch-key-row" data-key="city">
-          <svg class="ch-key-sample" width="30" height="18" viewBox="0 0 30 18" aria-hidden="true" focusable="false"><circle class="k-halo" cx="15" cy="9" r="3.4" /><circle class="k-city" cx="15" cy="9" r="2.4" /></svg>
+          <svg class="ch-key-sample" width="30" height="18" viewBox="0 0 30 18" aria-hidden="true" focusable="false"><circle class="k-halo" cx="15" cy="9" r="3.6" /><circle class="k-city" cx="15" cy="9" r="2.6" /></svg>
           <span>City</span>
         </li>
         <li class="ch-key-row" data-key="town">
-          <svg class="ch-key-sample" width="30" height="18" viewBox="0 0 30 18" aria-hidden="true" focusable="false"><circle class="k-halo" cx="15" cy="9" r="2.82" /><circle class="k-city" cx="15" cy="9" r="1.82" /></svg>
+          <svg class="ch-key-sample" width="30" height="18" viewBox="0 0 30 18" aria-hidden="true" focusable="false"><circle class="k-halo" cx="15" cy="9" r="3.28" /><circle class="k-town" cx="15" cy="9" r="1.75" /></svg>
           <span>Town</span>
         </li>
         <li class="ch-key-row" data-key="border">

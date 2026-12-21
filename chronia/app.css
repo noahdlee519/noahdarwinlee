@@ -254,7 +254,7 @@ body.ch-page {
   background-image: var(--ch-grain);
   background-size: 260px 260px;
   box-shadow: var(--ch-lift);
-  font-size: 15px;
+  font-size: calc(15px * var(--ch-text, 1));
   line-height: 1.3;
   text-align: center;
   pointer-events: none;
@@ -637,7 +637,7 @@ body.ch-page {
   right: auto;
   width: min(360px, calc(100vw - 48px));
   padding: 13px 16px 9px;
-  font-size: 13px;
+  font-size: calc(13px * var(--ch-text, 1));
   line-height: 1.45;
 }
 
@@ -679,13 +679,13 @@ body.ch-page {
   margin-top: 9px;
   padding-top: 8px;
   border-top: 1px solid color-mix(in srgb, var(--rule) 30%, transparent);
-  font-size: 12px;
+  font-size: calc(12px * var(--ch-text, 1));
 }
 
 .ch-about-tip .ch-keys-head {
   margin: 0 0 5px;
   font-family: var(--ch-sc);
-  font-size: 14px;
+  font-size: calc(14px * var(--ch-text, 1));
   letter-spacing: 0.02em;
   color: var(--ch-muted);
 }
@@ -716,7 +716,7 @@ body.ch-page {
   box-shadow: inset 0 1px 0 rgba(255, 250, 228, 0.9), inset 0 -1px 0 rgba(79, 58, 23, 0.4);
   color: var(--ch-on-brass);
   font: inherit;
-  font-size: 11px;
+  font-size: calc(11px * var(--ch-text, 1));
   line-height: 1.5;
   text-align: center;
 }
@@ -733,9 +733,12 @@ body.ch-page {
 
 .ch-layers {
   right: calc(-1 * var(--ch-bz));
-  width: 236px;
+  /* One width for every panel that drops from the top row (20 December 2026; until then 236, 276, and 300 pixels: Noah, "The
+     width of the drop down options should be standardized"), wider with larger text (--ch-text-w, set with --ch-text). */
+  width: calc(300px * var(--ch-text-w, 1));
+  max-width: calc(100vw - 2 * var(--ch-gap));
   padding: 12px 16px 12px;
-  font-size: 14.5px;
+  font-size: calc(14.5px * var(--ch-text, 1));
   line-height: 1.3;
 }
 
@@ -758,7 +761,7 @@ body.ch-page {
   right: calc(-1 * var(--ch-bz));
   z-index: 7;
   box-sizing: border-box;
-  width: 300px;
+  width: calc(300px * var(--ch-text-w, 1));
   max-width: calc(100vw - 2 * var(--ch-gap));
   padding: 12px 14px 10px;
   border: 1px solid var(--rule);
@@ -770,7 +773,7 @@ body.ch-page {
   background-size: 260px 260px;
   color: var(--ink);
   text-align: left;
-  font-size: 14.5px;
+  font-size: calc(14.5px * var(--ch-text, 1));
   line-height: 1.3;
 }
 
@@ -793,7 +796,7 @@ body.ch-page {
   box-shadow: var(--ch-well);
   color: var(--ink);
   font: inherit;
-  font-size: 16px;
+  font-size: calc(16px * var(--ch-text, 1));
 }
 
 /* A field being typed in is ringed in white (`--ch-lit`), here and on every other field. */
@@ -817,7 +820,7 @@ body.ch-page {
 
 .ch-search-hit small {
   color: var(--ch-muted);
-  font-size: 12.5px;
+  font-size: calc(12.5px * var(--ch-text, 1));
 }
 
 .ch-search-hit.is-on,
@@ -828,7 +831,7 @@ body.ch-page {
 .ch-search-none {
   margin: 8px 2px 2px;
   color: var(--ch-muted);
-  font-size: 13px;
+  font-size: calc(13px * var(--ch-text, 1));
 }
 
 /* The foot of the panel: the Index, every name on the map from A to Z, opened in the sheet below the map. */
@@ -839,7 +842,7 @@ body.ch-page {
   border-top: 1px solid color-mix(in srgb, var(--rule) 22%, transparent);
   color: var(--ink);
   font-family: var(--ch-sc);
-  font-size: 15px;
+  font-size: calc(15px * var(--ch-text, 1));
   letter-spacing: 0.02em;
   line-height: 1.3;
   text-decoration: underline;
@@ -864,7 +867,7 @@ body.ch-page {
 .ch-layers-title {
   margin: 0 0 2px;
   font-family: var(--ch-sc);
-  font-size: 16px;
+  font-size: calc(16px * var(--ch-text, 1));
   letter-spacing: 0.02em;
   color: var(--ink);
 }
@@ -887,7 +890,7 @@ body.ch-page {
   margin: 0 0 4px;
   padding: 0;
   font-family: var(--ch-sc);
-  font-size: 14px;
+  font-size: calc(14px * var(--ch-text, 1));
   letter-spacing: 0.02em;
   color: var(--ch-muted);
 }
@@ -938,11 +941,6 @@ body.ch-page {
   outline-offset: 3px;
 }
 
-.ch-save {
-  width: 276px;
-  max-width: calc(100vw - 2 * var(--ch-gap));
-}
-
 .ch-save-btn {
   display: block;
   width: 100%;
@@ -954,7 +952,7 @@ body.ch-page {
   box-shadow: var(--ch-raised);
   color: var(--ch-on-brass);
   font: inherit;
-  font-size: 14.5px;
+  font-size: calc(14.5px * var(--ch-text, 1));
   cursor: pointer;
 }
 
@@ -1020,7 +1018,7 @@ body.ch-page {
 }
 
 .ch-save-row label {
-  font-size: 13.5px;
+  font-size: calc(13.5px * var(--ch-text, 1));
 }
 
 .ch-save-input {
@@ -1034,7 +1032,7 @@ body.ch-page {
   box-shadow: var(--ch-well);
   color: var(--ink);
   font: inherit;
-  font-size: 14.5px;
+  font-size: calc(14.5px * var(--ch-text, 1));
 }
 
 select.ch-save-input {
@@ -1057,7 +1055,7 @@ select.ch-save-input {
 }
 .ch-img-opts .ch-layer {
   padding: 2px 0;
-  font-size: 14px;
+  font-size: calc(14px * var(--ch-text, 1));
 }
 .ch-img-opts input:disabled + span {
   color: var(--ch-muted);
@@ -1076,7 +1074,7 @@ select.ch-save-input {
   min-height: 1.3em;
   margin: 6px 0 0;
   color: var(--ch-muted);
-  font-size: 12.5px;
+  font-size: calc(12.5px * var(--ch-text, 1));
   line-height: 1.35;
 }
 
@@ -1121,7 +1119,7 @@ select.ch-save-input {
   justify-content: space-between;
   margin-top: 5px;
   color: var(--ch-muted);
-  font-size: 12.5px;
+  font-size: calc(12.5px * var(--ch-text, 1));
 }
 
 .ch-save-cancel {
@@ -1130,7 +1128,7 @@ select.ch-save-input {
   background: none;
   color: var(--ink);
   font: inherit;
-  font-size: 13px;
+  font-size: calc(13px * var(--ch-text, 1));
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
@@ -1653,7 +1651,7 @@ select.ch-save-input {
   position: absolute;
   top: 13px;
   font-family: var(--ch-serif, "IM Fell English", Georgia, serif);
-  font-size: 11px;
+  font-size: calc(11px * var(--ch-text, 1));
   line-height: 14px;
   color: var(--ch-muted);
   white-space: nowrap;
@@ -1723,7 +1721,7 @@ select.ch-save-input {
   position: absolute;
   translate: -50% 0;
   font-family: var(--ch-num);
-  font-size: 11.5px;
+  font-size: calc(11.5px * var(--ch-text, 1));
   color: var(--ch-muted);
   white-space: nowrap;
   font-variant-numeric: oldstyle-nums;
@@ -1826,7 +1824,7 @@ select.ch-save-input {
   color: var(--ink);
   font: inherit;
   font-family: var(--ch-sc);
-  font-size: 15px;
+  font-size: calc(15px * var(--ch-text, 1));
   letter-spacing: 0.02em;
   line-height: 1.2;
   cursor: pointer;
@@ -1903,7 +1901,7 @@ select.ch-save-input {
 .ch-wars-name,
 .ch-wars-none {
   margin: 0 0 5px;
-  font-size: 13.5px;
+  font-size: calc(13.5px * var(--ch-text, 1));
   line-height: 1.25;
 }
 
@@ -1926,7 +1924,7 @@ select.ch-save-input {
 }
 
 .ch-wars-vs {
-  font-size: 12px;
+  font-size: calc(12px * var(--ch-text, 1));
   color: var(--ch-muted);
 }
 
@@ -1995,7 +1993,7 @@ select.ch-save-input {
   align-items: center;
   gap: 9px;
   padding: 3px 0 2px;
-  font-size: 14px;
+  font-size: calc(14px * var(--ch-text, 1));
   line-height: 1.3;
 }
 
@@ -2003,7 +2001,7 @@ select.ch-save-input {
   display: block;
   max-width: 200px;
   margin-top: 1px;
-  font-size: 12.5px;
+  font-size: calc(12.5px * var(--ch-text, 1));
   line-height: 1.35;
   color: var(--ch-muted);
 }
@@ -2020,7 +2018,8 @@ select.ch-save-input {
 .ch-key-sample .k-halo { fill: var(--ch-city-halo); }
 .ch-key-sample .k-ring { fill: none; stroke: var(--ch-city); stroke-width: 1.1; }
 .ch-key-sample .k-city { fill: var(--ch-city); }
-.ch-key-sample .k-town { fill: var(--ch-town); }
+/* A town's mark is an open ring, as on the map (drawMark). */
+.ch-key-sample .k-town { fill: none; stroke: var(--ch-city); stroke-width: 1.05; }
 .ch-key-sample .k-c1 { fill: var(--ch-c1); }
 .ch-key-sample .k-stripes { fill: url(#k-stripes); }
 .ch-key-sample .k-stripe-line { fill: var(--ch-border); fill-opacity: 0.35; }
@@ -2051,7 +2050,7 @@ select.ch-save-input {
   --ch-card-top: max(calc(var(--ch-bar) + 2 * var(--ch-gap) + env(safe-area-inset-top, 0px)), var(--ch-ad-under, 0px));
   top: var(--ch-card-top);
   right: calc(var(--ch-gap) + env(safe-area-inset-right, 0px));
-  width: min(360px, calc(100vw - 2 * var(--ch-gap)));
+  width: min(calc(360px * var(--ch-text-w, 1)), calc(100vw - 2 * var(--ch-gap)));
   max-height: calc(100vh - var(--ch-card-top) - var(--ch-gap) - var(--ch-time-h));
   max-height: calc(100dvh - var(--ch-card-top) - var(--ch-gap) - var(--ch-time-h));
   box-sizing: border-box;
@@ -2107,7 +2106,7 @@ select.ch-save-input {
   flex: 1;
   min-width: 0;
   overflow: hidden;
-  font-size: 18px;
+  font-size: calc(18px * var(--ch-text, 1));
   line-height: 1.2;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -2193,7 +2192,7 @@ select.ch-save-input {
 .ch-card-kind {
   margin: 2px 32px 0 0;
   font-family: var(--ch-sc);
-  font-size: 15px;
+  font-size: calc(15px * var(--ch-text, 1));
   letter-spacing: 0.02em;
   color: var(--ch-muted);
 }
@@ -2204,7 +2203,7 @@ select.ch-save-input {
 
 .ch-card-name {
   margin: 6px 24px 0 0;
-  font-size: 27px;
+  font-size: calc(27px * var(--ch-text, 1));
   font-weight: 400;
   letter-spacing: 0.02em;
   line-height: 1.15;
@@ -2212,7 +2211,7 @@ select.ch-save-input {
 
 .ch-card-div {
   margin: 6px 0 0;
-  font-size: 14.5px;
+  font-size: calc(14.5px * var(--ch-text, 1));
   line-height: 1.4;
   color: var(--ch-muted);
 }
@@ -2241,7 +2240,7 @@ select.ch-save-input {
 
 .ch-card-facts {
   margin: 10px 0 0;
-  font-size: 14.5px;
+  font-size: calc(14.5px * var(--ch-text, 1));
   line-height: 1.5;
   color: var(--ch-muted);
 }
@@ -2391,7 +2390,7 @@ select.ch-save-input {
 .ch-lightbox-cap {
   max-width: min(640px, calc(100vw - 58px));
   margin: 9px 4px 0;
-  font-size: 15px;
+  font-size: calc(15px * var(--ch-text, 1));
   line-height: 1.4;
   text-align: center;
   color: var(--ch-muted);
@@ -2442,19 +2441,19 @@ select.ch-save-input {
 
 .ch-wiki-text {
   margin: 0;
-  font-size: 15.5px;
+  font-size: calc(15.5px * var(--ch-text, 1));
   line-height: 1.55;
 }
 
 .ch-wiki-text.is-quiet {
-  font-size: 14px;
+  font-size: calc(14px * var(--ch-text, 1));
   color: var(--ch-muted);
 }
 
 
 .ch-wiki-by {
   margin: 8px 0 0;
-  font-size: 13px;
+  font-size: calc(13px * var(--ch-text, 1));
   color: var(--ch-muted);
 }
 
@@ -2476,21 +2475,11 @@ select.ch-save-input {
   outline-offset: 2px;
 }
 
-.ch-wiki-more {
-  clear: both;
-  margin: 10px 0 0;
-  font-size: 13.5px;
-}
-
-.ch-wiki-more a {
-  color: var(--ink);
-}
-
 /* The Sources section at the end of a state's card: closed until asked for. */
 .ch-src {
   clear: both;
   margin: 10px 0 0;
-  font-size: 13.5px;
+  font-size: calc(13.5px * var(--ch-text, 1));
   line-height: 1.45;
 }
 
@@ -2578,7 +2567,7 @@ select.ch-save-input {
 
 .ch-cm {
   margin: 12px 0 0;
-  font-size: 14px;
+  font-size: calc(14px * var(--ch-text, 1));
   line-height: 1.45;
   overflow-wrap: anywhere;
 }
@@ -2586,7 +2575,7 @@ select.ch-save-input {
 .ch-cm-head {
   margin: 0;
   font-family: var(--ch-sc);
-  font-size: 17px;
+  font-size: calc(17px * var(--ch-text, 1));
   font-weight: 400;
   letter-spacing: 0.02em;
 }
@@ -2601,7 +2590,7 @@ select.ch-save-input {
   justify-content: space-between;
   gap: 2px 12px;
   margin: 12px 0 0 !important;
-  font-size: 13px;
+  font-size: calc(13px * var(--ch-text, 1));
   color: var(--ch-muted);
 }
 
@@ -2667,14 +2656,14 @@ select.ch-save-input {
 }
 
 .ch-cm-meta {
-  font-size: 13px;
+  font-size: calc(13px * var(--ch-text, 1));
   color: var(--ch-muted);
 }
 
 .ch-cm-user {
   color: var(--ink);
   font-family: var(--ch-sc);
-  font-size: 14.5px;
+  font-size: calc(14.5px * var(--ch-text, 1));
   letter-spacing: 0.02em;
 }
 
@@ -2697,13 +2686,13 @@ select.ch-save-input {
 .ch-cm-text {
   margin: 2px 0 0 !important;
   color: var(--ink);
-  font-size: 14.5px;
+  font-size: calc(14.5px * var(--ch-text, 1));
   white-space: pre-wrap;
 }
 
 .ch-cm-acts {
   margin: 3px 0 0 !important;
-  font-size: 12.5px;
+  font-size: calc(12.5px * var(--ch-text, 1));
   color: var(--ch-muted);
 }
 
@@ -2762,7 +2751,7 @@ select.ch-save-input {
   align-items: baseline;
   gap: 10px;
   margin: 4px 0 0;
-  font-size: 12.5px;
+  font-size: calc(12.5px * var(--ch-text, 1));
   color: var(--ch-muted);
 }
 
@@ -2778,7 +2767,7 @@ select.ch-save-input {
 
 .ch-cm-picnote {
   margin: 0 0 10px !important;
-  font-size: 13px;
+  font-size: calc(13px * var(--ch-text, 1));
   color: var(--ink);
 }
 
@@ -2792,7 +2781,7 @@ select.ch-save-input {
 .ch-cm-today,
 .ch-cm-msg {
   margin: 4px 0 0 !important;
-  font-size: 12.5px;
+  font-size: calc(12.5px * var(--ch-text, 1));
 }
 
 .ch-cm-today {
@@ -2848,7 +2837,7 @@ select.ch-save-input {
 .ch-cm-gone {
   padding-top: 5px;
   color: var(--ch-muted);
-  font-size: 14px;
+  font-size: calc(14px * var(--ch-text, 1));
   font-style: italic;
 }
 
@@ -2881,7 +2870,7 @@ select.ch-save-input {
 
 .ch-thread-name {
   margin: 6px 40px 0 0;
-  font-size: 24px;
+  font-size: calc(24px * var(--ch-text, 1));
   font-weight: 400;
   letter-spacing: 0.02em;
   overflow-wrap: anywhere;
@@ -2893,7 +2882,7 @@ select.ch-save-input {
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 6px 22px 18px;
-  font-size: 14px;
+  font-size: calc(14px * var(--ch-text, 1));
   line-height: 1.45;
   overflow-wrap: anywhere;
 }
@@ -2941,7 +2930,7 @@ select.ch-save-input {
 
 .ch-thread .ch-th-end {
   margin: 4px 0 0;
-  font-size: 12.5px;
+  font-size: calc(12.5px * var(--ch-text, 1));
   color: var(--ch-muted);
 }
 
@@ -2957,7 +2946,7 @@ select.ch-save-input {
 /* "Your comments" in the Account panel: one quiet line under the profile, a link to the page of them (comments/). */
 .ch-account .ch-mine {
   margin: 8px 0 0;
-  font-size: 13.5px;
+  font-size: calc(13.5px * var(--ch-text, 1));
 }
 
 @media (max-width: 640px) {
@@ -2977,7 +2966,7 @@ select.ch-save-input {
   }
 
   .ch-thread-name {
-    font-size: 21px;
+    font-size: calc(21px * var(--ch-text, 1));
     margin-right: 44px;
   }
 
@@ -3010,7 +2999,7 @@ select.ch-save-input {
 
 /* The profile form, in the composer the first time and in the Account panel after. */
 .ch-pf {
-  font-size: 14px;
+  font-size: calc(14px * var(--ch-text, 1));
   line-height: 1.4;
 }
 
@@ -3026,7 +3015,7 @@ select.ch-save-input {
 .ch-pf-label {
   display: block;
   margin: 0 0 3px;
-  font-size: 13.5px;
+  font-size: calc(13.5px * var(--ch-text, 1));
   color: var(--ink);
 }
 
@@ -3035,7 +3024,7 @@ select.ch-save-input {
 .ch-pf-picnote,
 .ch-pf-terms {
   margin: 4px 0 0 !important;
-  font-size: 12.5px;
+  font-size: calc(12.5px * var(--ch-text, 1));
   color: var(--ch-muted);
 }
 
@@ -3086,7 +3075,7 @@ select.ch-save-input {
 }
 
 .ch-pf-remove {
-  font-size: 13px;
+  font-size: calc(13px * var(--ch-text, 1));
 }
 
 .ch-pf-agebox {
@@ -3095,7 +3084,7 @@ select.ch-save-input {
   align-items: start;
   gap: 8px;
   margin: 12px 0 0;
-  font-size: 13.5px;
+  font-size: calc(13.5px * var(--ch-text, 1));
   color: var(--ink);
   cursor: pointer;
 }
@@ -3135,7 +3124,7 @@ select.ch-save-input {
 
 .ch-pf-msg {
   margin: 8px 0 0 !important;
-  font-size: 12.5px;
+  font-size: calc(12.5px * var(--ch-text, 1));
   color: var(--ink);
 }
 
@@ -3180,7 +3169,7 @@ select.ch-save-input {
 }
 
 .ch-pf-edit {
-  font-size: 13.5px;
+  font-size: calc(13.5px * var(--ch-text, 1));
 }
 
 .ch-account .ch-pf {
@@ -3224,7 +3213,7 @@ select.ch-save-input {
   pointer-events: none;
   padding: 5px 9px;
   border: 1px solid var(--rule);
-  font-size: 14px;
+  font-size: calc(14px * var(--ch-text, 1));
   line-height: 1.2;
   white-space: nowrap;
   transform: translate(14px, -50%);
@@ -3258,7 +3247,7 @@ select.ch-save-input {
 
 .ch-tip small {
   display: block;
-  font-size: 12.5px;
+  font-size: calc(12.5px * var(--ch-text, 1));
   color: var(--ch-muted);
 }
 
@@ -3274,7 +3263,7 @@ select.ch-save-input {
   border-radius: 2px;
   background-color: var(--ch-enamel);
   color: var(--ch-ivory);
-  font-size: 12.5px;
+  font-size: calc(12.5px * var(--ch-text, 1));
   line-height: 1.35;
   pointer-events: none;
   opacity: 0;
@@ -3402,7 +3391,7 @@ select.ch-save-input {
 
   .ch-wars-btn {
     padding: 5px 10px 5px 11px;
-    font-size: 14.5px;
+    font-size: calc(14.5px * var(--ch-text, 1));
   }
 
   .ch-wars-btn .ch-wars-ico {
@@ -3422,7 +3411,7 @@ select.ch-save-input {
   .ch-wars-name,
   .ch-wars-none {
     margin-bottom: 4px;
-    font-size: 12px;
+    font-size: calc(12px * var(--ch-text, 1));
   }
 
   .ch-wars-sides {
@@ -3434,7 +3423,7 @@ select.ch-save-input {
   }
 
   .ch-wars-vs {
-    font-size: 11px;
+    font-size: calc(11px * var(--ch-text, 1));
   }
 
   .ch-wars-flag svg {
@@ -3649,7 +3638,7 @@ select.ch-save-input {
 
   .ch-turn-how {
     margin: 3px 0 0;
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ch-text, 1));
     line-height: 1.3;
   }
 
@@ -3694,7 +3683,7 @@ select.ch-save-input {
 
   .ch-key-btn {
     padding: 5px 10px 5px 11px;
-    font-size: 14.5px;
+    font-size: calc(14.5px * var(--ch-text, 1));
   }
 
   .ch-card:not([hidden]) ~ .ch-key,
@@ -3757,7 +3746,7 @@ select.ch-save-input {
   }
 
   .ch-card-name {
-    font-size: 23px;
+    font-size: calc(23px * var(--ch-text, 1));
   }
 
   .ch-card-pin {
@@ -3938,10 +3927,6 @@ select.ch-save-input {
   display: none;
 }
 
-.ch-report {
-  width: 300px;
-}
-
 .ch-linkbtn {
   padding: 0;
   border: 0;
@@ -3961,7 +3946,7 @@ select.ch-save-input {
 .ch-report-label {
   display: block;
   color: var(--ink);
-  font-size: 13.5px;
+  font-size: calc(13.5px * var(--ch-text, 1));
 }
 
 .ch-report-place {
@@ -3970,7 +3955,7 @@ select.ch-save-input {
 
 .ch-report-where {
   color: var(--ink);
-  font-size: 13.5px;
+  font-size: calc(13.5px * var(--ch-text, 1));
   line-height: 1.35;
   overflow-wrap: anywhere;
 }
@@ -3978,7 +3963,7 @@ select.ch-save-input {
 .ch-report-now {
   display: block;
   margin: 2px 0 8px auto;
-  font-size: 12.5px;
+  font-size: calc(12.5px * var(--ch-text, 1));
   color: var(--ch-muted);
 }
 
@@ -4014,7 +3999,7 @@ select.ch-save-input {
   background: var(--ch-paper);
   box-shadow: var(--ch-lift);
   color: var(--ink);
-  font-size: 15px;
+  font-size: calc(15px * var(--ch-text, 1));
   white-space: nowrap;
 }
 .ch-pickbar[hidden] {
@@ -4360,7 +4345,7 @@ select.ch-save-input {
 }
 
 .ch-changes.is-open {
-  width: 320px;
+  width: calc(320px * var(--ch-text-w, 1));
 }
 
 .ch-changes[hidden],
@@ -4397,7 +4382,7 @@ select.ch-save-input {
   flex: 1;
   margin: 0;
   font-family: var(--ch-serif);
-  font-size: 15.5px;
+  font-size: calc(15.5px * var(--ch-text, 1));
   line-height: 1.2;
   text-align: center;
 }
@@ -4445,7 +4430,7 @@ select.ch-save-input {
 
 .ch-changes-line {
   margin: 7px 0 0;
-  font-size: 13.5px;
+  font-size: calc(13.5px * var(--ch-text, 1));
   line-height: 1.32;
 }
 
@@ -4457,7 +4442,7 @@ select.ch-save-input {
 
 .ch-changes-src {
   margin-left: 5px;
-  font-size: 12px;
+  font-size: calc(12px * var(--ch-text, 1));
   color: var(--ch-muted);
   white-space: nowrap;
 }
@@ -4507,7 +4492,7 @@ select.ch-save-input {
 
   .ch-changes-btn {
     padding: 5px 10px 5px 11px;
-    font-size: 14.5px;
+    font-size: calc(14.5px * var(--ch-text, 1));
   }
 
   .ch-changes-btn .ch-changes-ico {
@@ -4516,7 +4501,7 @@ select.ch-save-input {
   }
 
   .ch-changes-date {
-    font-size: 14px;
+    font-size: calc(14px * var(--ch-text, 1));
   }
 
   .ch-changes-list {
@@ -4525,7 +4510,7 @@ select.ch-save-input {
 
   .ch-changes-line {
     margin-top: 5px;
-    font-size: 12px;
+    font-size: calc(12px * var(--ch-text, 1));
   }
 }
 
@@ -4576,12 +4561,11 @@ select.ch-save-input {
     top: 50%;
   }
 }
+/* Their width is the one of every panel of the top row (.ch-layers; 284 pixels until 20 December 2026). */
 .ch-account,
 .ch-invite {
-  width: 284px;
-  max-width: calc(100vw - 2 * var(--ch-gap));
   padding: 12px 16px 12px;
-  font-size: 14.5px;
+  font-size: calc(14.5px * var(--ch-text, 1));
   line-height: 1.38;
   color: var(--ink);
 }
@@ -4722,7 +4706,7 @@ select.ch-save-input {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 1px 1px rgba(42, 28, 18, 0.25);
   color: var(--ink);
   font: inherit;
-  font-size: 14px;
+  font-size: calc(14px * var(--ch-text, 1));
   cursor: pointer;
 }
 .ch-account-alt:hover,
@@ -4749,7 +4733,7 @@ select.ch-save-input {
 .ch-account-note,
 .ch-account-small,
 .ch-account-email {
-  font-size: 13px;
+  font-size: calc(13px * var(--ch-text, 1));
   color: var(--ch-muted);
 }
 .ch-account a,
@@ -4758,7 +4742,7 @@ select.ch-save-input {
   text-underline-offset: 2px;
 }
 .ch-account-name {
-  font-size: 16px;
+  font-size: calc(16px * var(--ch-text, 1));
   margin-bottom: 0 !important;
 }
 .ch-account-acts,
@@ -4770,7 +4754,7 @@ select.ch-save-input {
 }
 .ch-invite-title {
   font-family: var(--ch-sc);
-  font-size: 16px;
+  font-size: calc(16px * var(--ch-text, 1));
 }
 .ch-invite[hidden] {
   display: none;
@@ -4831,13 +4815,69 @@ select.ch-save-input {
   outline-offset: 2px;
 }
 
+/* Text size, in Settings: four letters, each the size it stands for against the others, of which one is pressed in. */
+.ch-text-sizes {
+  clear: both;
+  display: flex;
+  gap: 6px;
+  padding: 2px 0 4px;
+}
+
+.ch-text-size {
+  position: relative;
+  flex: 1 1 0;
+  cursor: pointer;
+}
+
+.ch-text-size input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.ch-text-size span {
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--ch-brass-deep);
+  border-radius: 4px;
+  background: var(--ch-metal);
+  box-shadow: inset 0 1px 0 rgba(255, 250, 228, 0.9), 0 1px 1px rgba(42, 28, 18, 0.3);
+  color: var(--ch-on-brass);
+  font-family: var(--ch-serif, inherit);
+  line-height: 1;
+}
+
+.ch-text-size:nth-child(1) span { font-size: 13px; }
+.ch-text-size:nth-child(2) span { font-size: 16px; }
+.ch-text-size:nth-child(3) span { font-size: 19px; }
+.ch-text-size:nth-child(4) span { font-size: 22px; }
+
+.ch-text-size:hover span {
+  background: var(--ch-metal-lit);
+}
+
+.ch-text-size input:checked + span {
+  background: var(--ch-metal-down);
+  box-shadow: var(--ch-sunk);
+}
+
+.ch-text-size input:focus-visible + span {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
 .ch-turn[hidden],
 .ch-turn-how[hidden] {
   display: none;
 }
 .ch-turn-how {
   margin: 4px 0 2px;
-  font-size: 13px;
+  font-size: calc(13px * var(--ch-text, 1));
   line-height: 1.35;
   color: var(--ch-muted);
 }
@@ -5008,7 +5048,7 @@ select.ch-save-input {
   box-shadow: var(--ch-raised);
   color: var(--ch-on-brass);
   font: inherit;
-  font-size: 14.5px;
+  font-size: calc(14.5px * var(--ch-text, 1));
   cursor: pointer;
 }
 
@@ -5047,7 +5087,7 @@ select.ch-save-input {
   min-width: 0;
   margin: 0;
   overflow: hidden;
-  font-size: 15px;
+  font-size: calc(15px * var(--ch-text, 1));
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -5259,7 +5299,7 @@ html:active-view-transition-type(sheet-up)::view-transition-new(root) {
   background-image: var(--ch-grain);
   background-size: 260px 260px;
   box-shadow: var(--ch-lift);
-  font-size: 14.5px;
+  font-size: calc(14.5px * var(--ch-text, 1));
   line-height: 1.3;
 }
 .ch-pin-menu[hidden] {
@@ -5291,7 +5331,7 @@ html:active-view-transition-type(sheet-up)::view-transition-new(root) {
 .ch-pin-place {
   margin: 0 26px 3px 0;
   font-family: var(--ch-sc);
-  font-size: 15px;
+  font-size: calc(15px * var(--ch-text, 1));
   color: var(--ch-muted);
 }
 .ch-pin-place:empty {
@@ -5305,7 +5345,7 @@ html:active-view-transition-type(sheet-up)::view-transition-new(root) {
   background: none;
   color: var(--ink);
   font: inherit;
-  font-size: 15.5px;
+  font-size: calc(15.5px * var(--ch-text, 1));
   font-variant-numeric: tabular-nums;
   text-align: left;
   cursor: copy;
@@ -5320,7 +5360,7 @@ html:active-view-transition-type(sheet-up)::view-transition-new(root) {
 }
 .ch-pin-left {
   margin: 6px 0 0;
-  font-size: 13px;
+  font-size: calc(13px * var(--ch-text, 1));
   color: var(--ch-muted);
 }
 .ch-pin-left:empty {
@@ -5335,7 +5375,7 @@ body.is-boxing .ch-globe {
 /* The investigation: the card's plate, with the conversation and the question under it. */
 .ch-inv-where {
   margin: 2px 0 10px;
-  font-size: 13.5px;
+  font-size: calc(13.5px * var(--ch-text, 1));
   color: var(--ch-muted);
   font-variant-numeric: tabular-nums;
 }
@@ -5352,7 +5392,7 @@ body.is-boxing .ch-globe {
 }
 .ch-inv-msg p {
   margin: 0 0 8px;
-  font-size: 15.5px;
+  font-size: calc(15.5px * var(--ch-text, 1));
   line-height: 1.55;
 }
 .ch-inv-msg p:last-child {
@@ -5367,18 +5407,18 @@ body.is-boxing .ch-globe {
   background: rgb(255 255 255 / 0.35);
 }
 .ch-inv-msg.is-me p {
-  font-size: 14.5px;
+  font-size: calc(14.5px * var(--ch-text, 1));
   line-height: 1.4;
 }
 .ch-inv-msg.is-quiet p {
-  font-size: 14px;
+  font-size: calc(14px * var(--ch-text, 1));
   color: var(--ch-muted);
 }
 .ch-inv-src {
   margin: 6px 0 0;
   padding: 0;
   list-style: none;
-  font-size: 13px;
+  font-size: calc(13px * var(--ch-text, 1));
   line-height: 1.35;
 }
 .ch-inv-src li {
@@ -5400,7 +5440,7 @@ body.is-boxing .ch-globe {
 }
 .ch-inv-next p {
   margin: 0;
-  font-size: 13.5px;
+  font-size: calc(13.5px * var(--ch-text, 1));
   color: var(--ch-muted);
 }
 .ch-inv-ask {
@@ -5411,7 +5451,7 @@ body.is-boxing .ch-globe {
   background: rgb(255 255 255 / 0.35);
   color: var(--ink);
   font: inherit;
-  font-size: 14.5px;
+  font-size: calc(14.5px * var(--ch-text, 1));
   line-height: 1.35;
   text-align: left;
   cursor: pointer;
@@ -5425,7 +5465,7 @@ body.is-boxing .ch-globe {
 .ch-inv-label {
   display: block;
   margin: 0 0 4px;
-  font-size: 13.5px;
+  font-size: calc(13.5px * var(--ch-text, 1));
   color: var(--ch-muted);
 }
 .ch-inv-q {
@@ -5444,12 +5484,12 @@ body.is-boxing .ch-globe {
   cursor: default;
 }
 .ch-inv-left {
-  font-size: 13px;
+  font-size: calc(13px * var(--ch-text, 1));
   color: var(--ch-muted);
 }
 .ch-inv-fine {
   margin: 12px 0 0;
-  font-size: 12.5px;
+  font-size: calc(12.5px * var(--ch-text, 1));
   line-height: 1.35;
   color: var(--ch-muted);
 }
@@ -5467,7 +5507,7 @@ body.is-boxing .ch-globe {
 /* Recent investigations, kept in this browser: a fold in the point menu and at the top of the investigation's panel. */
 .ch-recent {
   margin: 9px 0 0;
-  font-size: 14px;
+  font-size: calc(14px * var(--ch-text, 1));
 }
 .ch-recent[hidden] {
   display: none;
@@ -5478,7 +5518,7 @@ body.is-boxing .ch-globe {
 .ch-recent summary {
   cursor: pointer;
   color: var(--ch-muted);
-  font-size: 13.5px;
+  font-size: calc(13.5px * var(--ch-text, 1));
 }
 .ch-recent summary:hover {
   color: var(--ink);
@@ -5506,7 +5546,7 @@ body.is-boxing .ch-globe {
   background: none;
   color: var(--ink);
   font: inherit;
-  font-size: 14px;
+  font-size: calc(14px * var(--ch-text, 1));
   line-height: 1.25;
   text-align: left;
   cursor: pointer;
@@ -5516,11 +5556,11 @@ body.is-boxing .ch-globe {
 }
 .ch-recent-item small {
   display: block;
-  font-size: 12.5px;
+  font-size: calc(12.5px * var(--ch-text, 1));
   color: var(--ch-muted);
 }
 .ch-recent-none {
   padding: 5px 2px;
-  font-size: 13px;
+  font-size: calc(13px * var(--ch-text, 1));
   color: var(--ch-muted);
 }

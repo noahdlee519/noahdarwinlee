@@ -3949,11 +3949,17 @@
   // what was left of a moving frame once the names came from sprites (on an M2, 7.5 ms of about 20 over Europe). A layout is
   // carried for LABEL_CARRY_MS, then made afresh, so names come in for land that has turned into view; a change of zoom, date,
   // level, or size lays them out at once, as does a name pinned by an edit. A name that turns out of view is dropped.
-  var LABEL_CARRY_MS = 250, labelCarryMs = null, labelStats = { layouts: 0, carried: 0, placesCarried: 0 };
-  function carrySig(snap) { return [snap.key, useLevel(), flat ? 1 : 0, view.zoom.toFixed(5), W, H, layoutEpoch].join("|"); }
+  // Through a zoom too (20 December 2026): until then every frame of a zoom laid all the names out afresh, the heaviest work of
+  // a frame, so that zooming was the one movement that dragged (a reader, 15 December 2026: "From a user perspective it feels
+  // pretty slow and draggy"), and the names jumped about from frame to frame as each layout fitted them anew ("The words are
+  // just moving location as one moves in and out"). A layout is now carried while the zoom stays within ZOOM_CARRY of the one
+  // it was made at, a name keeping its size and its place on the ground; past that, or after LABEL_CARRY_MS, it is made afresh.
+  var LABEL_CARRY_MS = 250, ZOOM_CARRY = 1.3, labelCarryMs = null, labelStats = { layouts: 0, carried: 0, placesCarried: 0 };
+  function carrySig(snap) { return [snap.key, useLevel(), flat ? 1 : 0, W, H, layoutEpoch].join("|"); }
+  function zoomCarried(z) { return z > 0 && Math.abs(Math.log(view.zoom / z)) <= Math.log(ZOOM_CARRY); }
   function carriedLabels(snap) {
     var from = labelCache.get("carry");
-    if (!from || skip.carry || edits.labelN || devGhost || from.sig !== carrySig(snap)) return null;
+    if (!from || skip.carry || edits.labelN || devGhost || from.sig !== carrySig(snap) || !zoomCarried(from.zoom)) return null;
     if (performance.now() - from.time >= (labelCarryMs === null ? LABEL_CARRY_MS : labelCarryMs)) return null;
     var scale = (flat ? FB.k : B.r) / GU, out = [], i, j, it, geo;
     for (i = 0; i < from.items.length; i++) {
@@ -3989,7 +3995,7 @@
         items = layoutPolities(snap, placed.slice(), kp);
         labelStats.layouts++;
         labelFresh = true;
-        labelCache.set("carry", { sig: carrySig(snap), time: performance.now(), items: items });
+        labelCache.set("carry", { sig: carrySig(snap), zoom: view.zoom, time: performance.now(), items: items });
       }
       memo = { key: key, items: items };
       labelCache.set("layout", memo);
@@ -4500,7 +4506,7 @@
   }
   // The marks are UCHRONIA's (22 November 2026, at Noah's asking): capitals, cities, and towns 30% larger than before, and a
   // town's dot in the cities' ink.
-  var MARK_BIG = 1.3;
+  var MARK_BIG = 1.3, CITY_R = 2, TOWN_R = 1.75, TOWN_LINE = 1.05;
   // A capital's mark is a five-pointed star in a ring on a pale disc (Noah, 6 December 2026: "change the icon for a capital city
   // from a circle with a ring around it to a star with a ring around it"). The star, point up, reaches just past the ring's
   // inner edge, so that its points barely touch the ring (2.2 of the ring's 3.2 at first, then 2.6; Noah, the same day: "can the
@@ -4531,9 +4537,16 @@
       starPath(x, y, 3.2 * k - 0.4); ctx.fillStyle = pal.city; ctx.fill();
       return;
     }
-    var r = kind === 1 ? 1.85 * k : 1.4 * k;
-    ctx.beginPath(); ctx.arc(x, y, r + 1, 0, TAU); ctx.fill();
-    ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fillStyle = pal.city; ctx.fill();
+    // A city is a solid dot and a town an open ring (20 December 2026). Until then both were dots, of 2.4 and 1.8 pixels
+    // across the middle, which a reader could not tell apart on the map or in the key (15 December 2026: "The difference
+    // between the City vs Town dot feels pretty miniscule"; Noah: "Symbology"). The shapes now differ, as an atlas's do.
+    if (kind === 1) {
+      ctx.beginPath(); ctx.arc(x, y, CITY_R * k + 1, 0, TAU); ctx.fill();
+      ctx.beginPath(); ctx.arc(x, y, CITY_R * k, 0, TAU); ctx.fillStyle = pal.city; ctx.fill();
+      return;
+    }
+    ctx.beginPath(); ctx.arc(x, y, TOWN_R * k + 1, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.arc(x, y, TOWN_R * k - TOWN_LINE / 2, 0, TAU); ctx.strokeStyle = pal.city; ctx.lineWidth = TOWN_LINE; ctx.stroke();
   }
   // The large cities' names are in capitals, a little smaller and more widely spaced, and the towns' names as they are written
   // (Noah, 6 December 2026: "make the text labels for city names all capitalized for large cities. Keep small cities
@@ -4557,7 +4570,7 @@
   function placeOne(placed, p, name, k, kind, held, ref, sel) {
     if (!sel && !(kind === 0 ? layers.capitals : layers.cities)) return false;
     var st = kind === 0 && !(ref && cityTierAt(ref.city, now) === 1) ? CITY_SMALL_CAPITAL : CITY_STYLE[kind], size = st.size * (k > 1 ? 1.05 : 1) * (sel ? 1.4 : 1);
-    var rm = sel ? ((kind === 0 ? 4.3 : kind === 1 ? 3.4 : 3) + 2.2) * k : kind === 0 ? 4.3 * MARK_BIG * k : (kind === 1 ? 1.85 : 1.4) * MARK_BIG * k + 1, h = size * 0.86, gap = rm + 3;
+    var rm = sel ? ((kind === 0 ? 4.3 : kind === 1 ? 3.4 : 3) + 2.2) * k : kind === 0 ? 4.3 * MARK_BIG * k : (kind === 1 ? CITY_R : TOWN_R) * MARK_BIG * k + 1, h = size * 0.86, gap = rm + 3;
     var mark = held ? null : { x: p[0] - rm, y: p[1] - rm, w: 2 * rm, h: 2 * rm };
     if (mark && !sel && (!insideView(mark) || collides(placed, mark))) return false;
     ctx.font = (sel ? "600 " : st.font) + size.toFixed(2) + "px " + SERIF;
@@ -4615,7 +4628,7 @@
       var list = cityRanked(now);
       for (i = 0; i < list.length && list[i].tier <= 1; i++) {
         pt = projectLL(list[i].c.lon, list[i].c.lat);
-        if (pt && pt[2] >= 0.25) add(pt, 1.85 * MARK_BIG * k + 2);
+        if (pt && pt[2] >= 0.25) add(pt, CITY_R * MARK_BIG * k + 2);
       }
     }
   }
@@ -4624,7 +4637,7 @@
   // (placesCarried). They are laid out afresh in the frames in which the states' names are, and after LABEL_CARRY_MS.
   var placeRec = null, placeLL = null, labelFresh = false;
   function placesSig(S) {
-    return [current ? current.key : "", now, flat ? 1 : 0, view.zoom.toFixed(5), W, H, layoutEpoch, layers.capitals ? 1 : 0, layers.cities ? 1 : 0, cities ? cities.rows.length : 0,
+    return [current ? current.key : "", now, flat ? 1 : 0, cityTier(S), W, H, layoutEpoch, layers.capitals ? 1 : 0, layers.cities ? 1 : 0, cities ? cities.rows.length : 0,
       selCity ? (selCity.id || selCity.lon + "," + selCity.lat) : "", hoverPlace, markSize(S), textSprites && !skip.sprites ? 1 : 0].join("|");
   }
   function placesCarried(placed, rec) {
@@ -4652,9 +4665,9 @@
   function drawPlaces(placed, S) {
     if (S < 230) return;
     var sig = placesSig(S), from = moving && !rangeActive && !skip.carry && !labelFresh && textSprites && !skip.sprites ? labelCache.get("places") : null;
-    if (from && from.sig === sig && performance.now() - from.time < (labelCarryMs === null ? LABEL_CARRY_MS : labelCarryMs)) { labelStats.placesCarried++; placesCarried(placed, from.rec); return; }
+    if (from && from.sig === sig && zoomCarried(from.zoom) && performance.now() - from.time < (labelCarryMs === null ? LABEL_CARRY_MS : labelCarryMs)) { labelStats.placesCarried++; placesCarried(placed, from.rec); return; }
     placeRec = [];
-    try { drawPlacesFresh(placed, S); } finally { labelCache.set("places", { sig: sig, time: performance.now(), rec: placeRec }); placeRec = null; placeLL = null; }
+    try { drawPlacesFresh(placed, S); } finally { labelCache.set("places", { sig: sig, zoom: view.zoom, time: performance.now(), rec: placeRec }); placeRec = null; placeLL = null; }
   }
   function drawPlacesFresh(placed, S) {
     var k = markSize(S), modernNow = current && current.modern, i;
@@ -5356,30 +5369,67 @@
     var c = Math.cos(view.roll * D2R), s = Math.sin(view.roll * D2R);
     return [c * dx + s * dy, -s * dx + c * dy];
   }
+  // On the globe a turn of so many degrees east moves the middle of the screen less the farther it is from the equator, by the
+  // cosine of its latitude, so the turn is made that much larger (20 December 2026). Until then a drag of 100 pixels east or
+  // west moved the map under the pointer 67 pixels over central Europe and 50 over Stockholm, while north and south it moved
+  // the full 100; the arrow keys and the glide after a drag were slow the same way. PAN_COS_LEAST keeps the turn finite
+  // near the poles: beyond 78° the map again lags the pointer.
+  var PAN_COS_LEAST = 0.2;
   function panBy(dx, dy) {
     var s = degPerPx(), d = unroll(dx, dy);
-    view.lon -= d[0] * s; view.lat += d[1] * s;
+    view.lon -= d[0] * s / (flat ? 1 : Math.max(PAN_COS_LEAST, Math.cos(view.lat * D2R))); view.lat += d[1] * s;
     applyView();
     nudge();
   }
-  // An arrow key moves the map a tenth of the screen's shorter side that way, eased over a fifth of a second (at once
-  // with reduced motion); held down, the key's repeats carry it on.
-  var panRaf = 0;
-  function panKey(key) {
-    var px = Math.min(W, H) / 10, dx = key === "ArrowLeft" ? px : key === "ArrowRight" ? -px : 0, dy = key === "ArrowUp" ? px : key === "ArrowDown" ? -px : 0;
+  // The arrow keys move the map for as long as they are held, at an even PAN_SPEED of the screen's shorter side a second
+  // (20 December 2026). Until then each press, and each of the keyboard's repeats, moved it a tenth of that side over a fifth
+  // of a second: a held key jerked off, stood still for the half second before the keyboard repeats, and then ran at about a
+  // screen and a third a second, each repeat cutting the last one's easing short (a reader, 15 December 2026: "the UX could be
+  // smoother and slightly slower, such that the user can still actively read and comprehend the states / details while they
+  // are interacting across the globe"). The speed now eases in and out over PAN_EASE_MS, two keys held together move the map
+  // aslant, Shift makes it PAN_FAST times as fast, and a tap counts as held for PAN_TAP_MS, which moves the map about a
+  // tenth of the side as a press did before. With reduced motion a press steps the map that tenth at once, as before.
+  var PAN_SPEED = 0.6, PAN_FAST = 2.5, PAN_EASE_MS = 110, PAN_TAP_MS = 150, PAN_FRAME_MOST = 250, panKeys = new Map(), panRaf = 0, panV = [0, 0], panLast = 0, panShift = false;
+  var PAN_DIR = { ArrowLeft: [1, 0], ArrowRight: [-1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] };
+  function panStep(t) {
+    // The speed eases by the time that has really passed; the move itself counts PAN_FRAME_MOST of it at most, so a stall
+    // does not throw the map across the screen.
+    var real = Math.max(0, t - panLast), dt = Math.min(PAN_FRAME_MOST, real), k = 1 - Math.exp(-real / PAN_EASE_MS), tx = 0, ty = 0, any = false;
+    panLast = t;
+    panKeys.forEach(function (st, key) {
+      // A key let go stays in until its tap's time is up. The time is counted in the frames that moved the map for it, not
+      // by the clock: a tap that fell in a slow frame (one longer than the tap's time) had otherwise moved nothing.
+      if (st.up && st.ran >= PAN_TAP_MS) { panKeys.delete(key); return; }
+      st.ran += real;
+      tx += PAN_DIR[key][0]; ty += PAN_DIR[key][1]; any = true;
+    });
+    var speed = Math.min(W, H) * PAN_SPEED * (panShift ? PAN_FAST : 1) / 1000, n = Math.hypot(tx, ty) || 1;
+    panV[0] += (tx / n * speed - panV[0]) * k;
+    panV[1] += (ty / n * speed - panV[1]) * k;
+    if (!any && Math.hypot(panV[0], panV[1]) < 0.004) { panV = [0, 0]; panRaf = 0; return; }
+    panBy(panV[0] * dt, panV[1] * dt);
+    panRaf = requestAnimationFrame(panStep);
+  }
+  function panKey(e) {
+    if (!PAN_DIR[e.key]) return;
+    if (reduceMotion) { var px = Math.min(W, H) / 10; stopInertia(); cancelAnimationFrame(flyRaf); flyEnd = null; panBy(PAN_DIR[e.key][0] * px, PAN_DIR[e.key][1] * px); return; }
+    panShift = !!e.shiftKey;
+    var st = panKeys.get(e.key);
+    // The keyboard's own repeats of a held key change nothing.
+    if (st && !st.up) return;
+    panKeys.set(e.key, { ran: 0, up: false });
     stopInertia();
     cancelAnimationFrame(flyRaf); flyEnd = null;
-    cancelAnimationFrame(panRaf);
-    if (reduceMotion) { panBy(dx, dy); return; }
-    var t0 = performance.now(), done = 0, DUR = 180;
-    var step = function (t) {
-      var k = Math.min(1, (t - t0) / DUR), e = 1 - Math.pow(1 - k, 3);
-      panBy(dx * (e - done), dy * (e - done));
-      done = e;
-      if (k < 1) panRaf = requestAnimationFrame(step);
-    };
-    panRaf = requestAnimationFrame(step);
+    if (!panRaf) { panLast = performance.now(); panRaf = requestAnimationFrame(panStep); }
   }
+  function panKeyUp(e) {
+    if (e.key === "Shift") { panShift = false; return; }
+    var st = panKeys.get(e.key);
+    if (st) st.up = true;
+  }
+  document.addEventListener("keyup", panKeyUp);
+  // A key whose release the page never hears of (the window left with it held) is let go.
+  window.addEventListener("blur", function () { panKeys.forEach(function (st) { st.up = true; }); panShift = false; });
   // Turns the globe by `deg` degrees clockwise about the centre of the screen.
   function rollBy(deg) {
     if (flat || !deg) return;
@@ -5418,6 +5468,41 @@
     nudge();
   }
 
+  // A zoom asked for by the wheel, a double click, or a key is eased (20 December 2026; a reader, 15 December 2026, of zooming
+  // in and out: "From a user perspective it feels pretty slow and draggy"). Until then each turn of the wheel set the zoom at
+  // once, in steps of 17% a notch: a mouse's wheel went in jerks, and a trackpad needed several swipes to cross a continent.
+  // zoomEase.to is the zoom wanted, and each frame closes a share of what is left to it (half in ZOOM_EASE_MS × ln 2, about
+  // 50 ms), about the point last asked for, so turns of the wheel add up and the map glides to where they lead. With reduced
+  // motion, and for a trackpad's pinch (which follows the fingers), the zoom is set at once.
+  var ZOOM_EASE_MS = 70, zoomEase = null;
+  function stopZoomEase() { if (zoomEase) { cancelAnimationFrame(zoomEase.raf); zoomEase = null; } }
+  function zoomToward(z, x, y, atOnce) {
+    var zr = zoomRange();
+    z = Math.max(zr[0], Math.min(zr[1], z));
+    if (reduceMotion || atOnce) { stopZoomEase(); zoomAt(z, x, y); return; }
+    if (zoomEase) { zoomEase.to = z; zoomEase.x = x; zoomEase.y = y; return; }
+    zoomEase = { to: z, x: x, y: y, last: performance.now(), set: view.zoom, raf: 0 };
+    var step = function (t) {
+      var a = zoomEase;
+      if (!a) return;
+      // Anything else that has set the zoom meanwhile (a pinch, a flight to a place) takes over.
+      if (Math.abs(view.zoom - a.set) > 1e-9) { zoomEase = null; return; }
+      // A frame's time is that of its start, which can be earlier than the turn of the wheel that asked for it: counted as
+      // it stood, that first frame zoomed the map the wrong way for an instant. It counts as one frame of a sixtieth.
+      var dt = t - a.last;
+      if (!(dt > 0)) dt = 16;
+      var k = 1 - Math.exp(-Math.min(100, dt) / ZOOM_EASE_MS), left = Math.log(a.to / view.zoom);
+      a.last = t;
+      if (Math.abs(left) < 0.004) { zoomAt(a.to, a.x, a.y); zoomEase = null; return; }
+      zoomAt(view.zoom * Math.exp(left * k), a.x, a.y);
+      a.set = view.zoom;
+      a.raf = requestAnimationFrame(step);
+    };
+    zoomEase.raf = requestAnimationFrame(step);
+  }
+  // The zoom the map is heading for: a further turn of the wheel builds on it, not on the zoom the easing has reached.
+  function zoomWanted() { return zoomEase ? zoomEase.to : view.zoom; }
+
   var pointers = new Map(), drag = null, pinch = null, inertia = null, downAt = null;
   function stopInertia() { if (inertia) { cancelAnimationFrame(inertia.raf); inertia = null; } }
   // Two-finger gestures. PINCH_MIN keeps fingers set down almost together from zooming wildly on a tiny spread;
@@ -5435,6 +5520,7 @@
   canvas.addEventListener("pointerdown", function (e) {
     lastDownType = e.pointerType;
     stopInertia();
+    stopZoomEase();
     lapseHold();
     try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -5590,17 +5676,22 @@
     // A page up in the sheet can be pinched, as the page of its own can (sheet.js).
     document.addEventListener(type, function (e) { if (!(window.CH_SHEET && window.CH_SHEET.isOpen())) e.preventDefault(); }, { passive: false });
   });
+  var WHEEL_RATE = 0.0026, PINCH_RATE = 0.01, WHEEL_MOST = 260;
   canvas.addEventListener("wheel", function (e) {
     e.preventDefault();
     stopInertia();
     lapseHold();
-    var dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
-    zoomAt(view.zoom * Math.exp(-dy * 0.0016), e.clientX, e.clientY);
+    // A notch of a mouse's wheel (100 pixels in Chrome) zooms by 30%, and a swipe of two fingers on a trackpad in proportion
+    // (WHEEL_RATE; 0.0016 until 20 December 2026, 17% a notch). A pinch on a trackpad comes as wheel events with Ctrl set and
+    // much smaller numbers, for which the browsers' own rate is PINCH_RATE: at the wheel's rate a full pinch zoomed by a
+    // fifth. One event counts for WHEEL_MOST pixels at most, so a flick of a free-spinning wheel does not cross the world.
+    var dy = Math.max(-WHEEL_MOST, Math.min(WHEEL_MOST, e.deltaMode === 1 ? e.deltaY * 16 : e.deltaMode === 2 ? e.deltaY * 100 : e.deltaY));
+    zoomToward(zoomWanted() * Math.exp(-dy * (e.ctrlKey ? PINCH_RATE : WHEEL_RATE)), e.clientX, e.clientY, e.ctrlKey);
   }, { passive: false });
   // A double click with a mouse zooms in. A double tap with a finger or a pen does not (since 23 November 2026): two quick taps
   // on a country, wanting its card, zoomed the map in instead; a finger has the pinch.
   var lastDownType = "mouse";
-  canvas.addEventListener("dblclick", function (e) { if (lastDownType === "mouse") zoomAt(view.zoom * 2, e.clientX, e.clientY); });
+  canvas.addEventListener("dblclick", function (e) { if (lastDownType === "mouse") zoomToward(zoomWanted() * 2, e.clientX, e.clientY); });
   // The right button turns the globe when dragged and opens the point menu when clicked, so the canvas keeps its own menu to
   // itself, on the flat map too (since 8 December 2026).
   canvas.addEventListener("contextmenu", function (e) { e.preventDefault(); });
@@ -6177,7 +6268,8 @@
     strip.className = "ch-strip";
     strip.style.width = width.toFixed(0) + "px";
     if (!evMeasure) evMeasure = document.createElement("canvas").getContext("2d");
-    evMeasure.font = "11px " + SERIF;
+    // At the reader's text size (Settings): the names are set that much larger, so they are measured that much larger.
+    evMeasure.font = (11 * (textSize || 1)).toFixed(2) + "px " + SERIF;
     // Two rows: a name goes on the lower row if it fits there, else on the upper one, else it is left out.
     // A tick under each name marks its date on the line.
     // An upper name's tick runs down past the lower row, so it may only pass through a gap there: a lower name
@@ -6694,8 +6786,9 @@
     // and the slider keeps the focus after a drag). The number keys move the date.
     if (e.key === "ArrowLeft" || e.key === "ArrowRight" || e.key === "ArrowUp" || e.key === "ArrowDown") {
       e.preventDefault();
-      panKey(e.key);
-    } else if (e.key === "Home") { e.preventDefault(); setTime(FIRST_T); }
+      panKey(e);
+    } else if (e.key === " " || e.code === "Space") { e.preventDefault(); if (!e.repeat) spacePlay(); }
+    else if (e.key === "Home") { e.preventDefault(); setTime(FIRST_T); }
     else if (e.key === "End") { e.preventDefault(); setTime(lastTime()); }
   });
   function commitYearInput() {
@@ -7016,6 +7109,21 @@
     syncPlayButtons();
   }
   function togglePlay(back) { if (playMode === playModeOf(back)) stopPlay(); else startPlay(back); }
+  // The space bar: pause whichever way the dates are running, or play forward.
+  // spaceTook: the press was taken here, so its release must not also click a button the pointer left focused (in Firefox a
+  // button answers the release of the space bar whatever was done with the press).
+  var spaceTook = false;
+  function spacePlay() { spaceTook = true; if (playMode) stopPlay(); else startPlay(false); }
+  document.addEventListener("keyup", function (e) { if ((e.key === " " || e.code === "Space") && spaceTook) { spaceTook = false; e.preventDefault(); } }, true);
+  // Whether the space bar belongs to the focused control: one reached by keyboard (the Tab key sets ch-tabbing on the page),
+  // a choice in a list, or anything inside an open dialog.
+  function spaceIsControls(t) {
+    if (!t || !t.closest) return false;
+    if (t.tagName === "SELECT" || t.isContentEditable || t.closest('[role="dialog"], [role="listbox"], .sh-host')) return true;
+    // A box to type in, of any kind (an e-mail address has spaces to refuse, not dates to run).
+    if (t.tagName === "INPUT" && !/^(checkbox|radio|range|button|submit|reset|color|file|image)$/.test(t.type)) return true;
+    return document.documentElement.classList.contains("ch-tabbing") && !!t.closest("button, a[href], summary, input, [role=button], [tabindex]:not(canvas)");
+  }
   $("play").addEventListener("click", function () { togglePlay(false); });
   $("play-back").addEventListener("click", function () { togglePlay(true); });
   var lapseTagOf = null, tagList = null, lapse = null, LAPSE_MIN_YEARS = 30, LAPSE_SECONDS = 75, LAPSE_WASH = 0.6, LAPSE_LABEL = 0.4, LAPSE_SPRING = 2.4, LAPSE_MAX_S = 6000, LAPSE_HOLD = 4000, LAPSE_FLY = 1300, LAPSE_PAUSE = 400, LAPSE_SETTLE_MAX = 8000, LAPSE_MONTH = 50;
@@ -8087,15 +8195,32 @@
     srcCtx.same.textContent = wiki && wiki.title === srcCtx.name ? T(", matching Wikipedia’s article title") : "";
     if (loc) wiki = loc;
     el.textContent = ""; el.appendChild(label);
+    var href = wiki && wiki.content_urls && wiki.content_urls.desktop && wiki.content_urls.desktop.page, linked = false;
+    if (!(href && WIKI_LINK.test(href))) href = "";
     if (mode === "done") el.appendChild(document.createTextNode(T("A note written by a language model from the card’s facts and the date; it can be wrong.")));
     else if (mode !== "ai" && wiki && wiki.extract) {
-      var href = wiki.content_urls && wiki.content_urls.desktop && wiki.content_urls.desktop.page;
       el.appendChild(document.createTextNode(T("Wikipedia, “")));
 
-      if (href && WIKI_LINK.test(href)) el.appendChild(srcLink(href, wiki.title || srcCtx.name)); else el.appendChild(document.createTextNode(wiki.title || srcCtx.name));
+      if (href) { el.appendChild(srcLink(href, wiki.title || srcCtx.name)); linked = true; } else el.appendChild(document.createTextNode(wiki.title || srcCtx.name));
       el.appendChild(document.createTextNode("”"));
-    } else { el.hidden = true; return; }
-    el.hidden = false;
+      el.hidden = false;
+    } else el.hidden = true;
+    if (mode === "done") el.hidden = false;
+    // The Wikipedia article, where the Text line has not already linked it (the card's text is a note of the atlas's own):
+    // the link stood under the card's text as "Read more on Wikipedia" until 20 December 2026 (a reader, 15 December 2026:
+    // "the Wikipedia link personally takes me out of the legitimacy, time, and research spent curating the descriptions";
+    // Noah: "Move to sources section").
+    var more = srcCtx.more;
+    if (!more) { more = srcCtx.more = srcLine("Read more"); more.hidden = true; if (el.parentNode) el.parentNode.insertBefore(more, el.nextSibling); }
+    var moreLabel = more.firstChild;
+    more.textContent = ""; more.appendChild(moreLabel);
+    srcCtx.wikiHref = href; srcCtx.wikiTitle = href ? wiki.title || srcCtx.name : "";
+    if (href && !linked) {
+      more.appendChild(document.createTextNode(T("Wikipedia, “")));
+      more.appendChild(srcLink(href, wiki.title || srcCtx.name));
+      more.appendChild(document.createTextNode("”"));
+      more.hidden = false;
+    } else more.hidden = true;
   }
   function fillNotes() {
     var ctx = srcCtx;
@@ -8120,8 +8245,8 @@
   }
   $("src").addEventListener("toggle", function () { srcOpen = $("src").open; if (srcOpen) fillNotes(); });
   function loadWiki(name, title, blurb, at) {
-    var ask = ++wikiAsk, text = $("wiki-text"), img = $("wiki-img"), zoom = $("wiki-zoom"), more = $("wiki-more"), by = $("wiki-by");
-    var wiki = null, wikiLoc = null, wikiState = 0, mode = blurb ? "ai" : "wiki", shownName = $("card-name").textContent;
+    var ask = ++wikiAsk, text = $("wiki-text"), img = $("wiki-img"), zoom = $("wiki-zoom"), by = $("wiki-by");
+    var wiki = null, wikiLoc = null, wikiState = 0, mode = blurb ? "ai" : "wiki";
     var quiet = function (t) { text.className = "ch-wiki-text is-quiet"; text.removeAttribute("lang"); text.textContent = t; };
     var paint = function () {
       if (ask !== wikiAsk) return;
@@ -8132,13 +8257,7 @@
           img.src = wiki.thumbnail.source; zoom.hidden = false;
           picture = { thumb: wiki.thumbnail.source, original: wiki.originalimage, title: wiki.title || name };
         } else { zoom.hidden = true; picture = null; }
-        var href = W.content_urls && W.content_urls.desktop && W.content_urls.desktop.page;
-        if (href && WIKI_LINK.test(href)) {
-          $("wiki-link").href = href;
-          $("wiki-link").textContent = W.title && W.title !== name && W.title !== shownName ? T("Read “{title}” on Wikipedia", { title: W.title }) : T("Read more on Wikipedia");
-          more.hidden = false;
-        } else more.hidden = true;
-      } else { zoom.hidden = true; more.hidden = true; picture = null; }
+      } else { zoom.hidden = true; picture = null; }
       if (mode === "ai" || mode === "done") return;
       if (wikiState === 0) quiet(T("Looking it up on Wikipedia"));
       else if (wikiState === 2) {
@@ -8189,7 +8308,7 @@
       by.hidden = false;
     };
     clearTimeout(blurbTimer);
-    zoom.hidden = true; more.hidden = true; by.hidden = true; picture = null;
+    zoom.hidden = true; by.hidden = true; picture = null;
     var key = at ? title + "@" + at[0].toFixed(2) + "," + at[1].toFixed(2) : title, job = wikiCache.get(key);
     if (!job) {
       if (at) job = wikiSummary(title).then(function (d) { return nearPage(d, at) || (title !== name ? wikiSummary(name).then(function (e) { return nearPage(e, at); }) : null); }).then(function (d) { return d || wikiSearchNear(name, at); });
@@ -8236,8 +8355,9 @@
         writing: $("wiki-text").classList.contains("is-writing"),
         by: by.hidden ? "" : by.textContent,
         offer: ask ? ask.textContent : "",
-        more: $("wiki-more").hidden ? "" : $("wiki-link").textContent,
-        href: $("wiki-more").hidden ? "" : $("wiki-link").href
+        // The Wikipedia article in the card's Sources (under the text itself until 20 December 2026).
+        more: srcCtx && srcCtx.wikiHref ? srcCtx.wikiTitle : "",
+        href: srcCtx && srcCtx.wikiHref ? srcCtx.wikiHref : ""
       };
     }
   };
@@ -8395,7 +8515,27 @@
   layersPanel.addEventListener("change", function (e) {
     var name = e.target && e.target.getAttribute("data-layer");
     if (name) setLayer(name, e.target.checked);
+    else if (e.target && e.target.name === "text-size") setTextSize(+e.target.value, true);
   });
+  // Text size (Settings, 20 December 2026): the words of the cards, the key, Changes, Wars, the panels, the tooltips, and the
+  // timeline's events, 1, 1.15, 1.3, or 1.5 times their size (--ch-text, which those rules in app.css multiply their font
+  // sizes by; the map's own names, the title, and the date keep theirs). The cards and panels widen by about half as much
+  // (--ch-text-w), so the lines keep a readable length. A reader, 15 December 2026: "The descriptions in the timeline, the
+  // wording in the key, and the 'changes' section all have an incredibly small font". The choice is kept in this browser.
+  var TEXT_KEY = "chronia-text", TEXT_SIZES = [1, 1.15, 1.3, 1.5], textSize = 1;
+  function setTextSize(v, keep) {
+    if (TEXT_SIZES.indexOf(v) < 0) v = 1;
+    textSize = v;
+    var root = document.documentElement;
+    if (v === 1) { root.style.removeProperty("--ch-text"); root.style.removeProperty("--ch-text-w"); }
+    else { root.style.setProperty("--ch-text", String(v)); root.style.setProperty("--ch-text-w", (1 + (v - 1) * 0.48).toFixed(3)); }
+    layersPanel.querySelectorAll('input[name="text-size"]').forEach(function (el) { el.checked = +el.value === v; });
+    if (keep) try { if (v === 1) localStorage.removeItem(TEXT_KEY); else localStorage.setItem(TEXT_KEY, String(v)); } catch (e) {}
+    // Everything that is placed by measuring (the scale beside Changes, the timeline's events, the card's height) is placed
+    // again; at the page's start that is still to come.
+    if (keep) { window.dispatchEvent(new Event("resize")); placeEvents(); }
+  }
+  try { var savedText = +localStorage.getItem(TEXT_KEY); if (savedText && savedText !== 1) setTextSize(savedText, false); } catch (e) {}
   layersBtn.addEventListener("click", function () { setLayersOpen(layersPanel.hidden, false); });
   aboutBtn.addEventListener("click", function () { if (!layersPanel.hidden) setLayersOpen(false, false); });
   document.addEventListener("pointerdown", function (e) {
@@ -9677,7 +9817,7 @@
     { at: ".ch-when-fwd", title: "Play", text: "Play runs the years forward, or backward, and the minus and plus set how fast they go." },
     { at: "#globe", title: "The map", text: "Drag to move it, scroll or pinch to zoom, and click a state to read about it. Its capital and largest city are links that take you there." },
     { at: "#search-btn", alt: "#menu-btn", pad: 0, title: "Search", text: "Find a state, a city, or a people, and the map goes to it." },
-    { at: "#layers-btn", alt: "#menu-btn", pad: 0, title: "View", text: "Choose the globe or a flat map, and show or hide zones of control, cities, rivers, terrain, first-level divisions, and more." },
+    { at: "#layers-btn", alt: "#menu-btn", pad: 0, title: "Settings", text: "Choose the globe or a flat map, and show or hide zones of control, cities, rivers, terrain, first-level divisions, and more." },
     { at: "#changes-btn", title: "Changes", text: "What changed on the map at this date, with buttons to step to the change before and the next one." },
     { at: "#about-btn", pad: 0, title: "About", text: "The atlas, its sources, and how it was made. You can take this tour again from here.", next: "Done" }
   ];
@@ -10518,6 +10658,7 @@
   function scaleFor(km2, lo, hi) { return Math.max(lo, Math.min(hi, 0.32 * Math.min(W, H) * R_KM / Math.sqrt(Math.max(1, km2)))); }
   function flyTo(lon, lat, S) {
     stopInertia();
+    stopZoomEase();
     cancelAnimationFrame(flyRaf);
     var zr = zoomRange(), z1 = Math.max(zr[0], Math.min(zr[1], S / (flat ? baseK : baseR)));
     var a = { lon: view.lon, lat: view.lat, z: view.zoom }, dl = ((lon - a.lon + 540) % 360) - 180;
@@ -11413,7 +11554,17 @@
     if (typing || exporting || e.metaKey || e.ctrlKey || e.altKey || t === range) return;
     // The arrow keys move the map a little that way (Noah, 25 November 2026); until then they moved the date, which the
     // number keys do now. 4 and 7 go to the previous change and the next (before, Shift ← and →).
-    if (e.key === "ArrowLeft" || e.key === "ArrowRight" || e.key === "ArrowUp" || e.key === "ArrowDown") { e.preventDefault(); panKey(e.key); }
+    if (e.key === "ArrowLeft" || e.key === "ArrowRight" || e.key === "ArrowUp" || e.key === "ArrowDown") { e.preventDefault(); panKey(e); }
+    // The space bar plays and pauses wherever the pointer last clicked (20 December 2026). Until then it did so only while
+    // the play button had the focus: after a click on the timeline or on a country it reached whatever that click had left
+    // focused, or nothing (a reader, 15 December 2026: "the space bar doesn't 'unpause' and instead 'captures' the timeline";
+    // Noah: "It happens when you click on a country, it should just pause"). A control reached with the Tab key still takes
+    // the space bar itself, as a reader who works by keyboard expects of a button.
+    else if (e.key === " " || e.code === "Space") {
+      if (spaceIsControls(t)) return;
+      e.preventDefault();
+      if (!e.repeat) spacePlay();
+    }
     else if (!e.shiftKey && (e.code === "Digit4" || e.code === "Numpad4")) { e.preventDefault(); stopPlay(); stepMap(-1); }
     else if (!e.shiftKey && (e.code === "Digit7" || e.code === "Numpad7")) { e.preventDefault(); stopPlay(); stepMap(1); }
     else if (e.key === "D" && e.shiftKey) openDev();
@@ -11428,8 +11579,8 @@
     else if (e.key === "[") $("turn-left").click();
     else if (e.key === "]") $("turn-right").click();
     else if (e.key === "n" || e.key === "N") turnTo(0);
-    else if (e.key === "+" || e.key === "=") zoomAt(view.zoom * 1.6, cx, cy);
-    else if (e.key === "-" || e.key === "_" || e.key === "−") zoomAt(view.zoom / 1.6, cx, cy);
+    else if (e.key === "+" || e.key === "=") zoomToward(zoomWanted() * 1.6, cx, cy);
+    else if (e.key === "-" || e.key === "_" || e.key === "−") zoomToward(zoomWanted() / 1.6, cx, cy);
   });
 
   // hashHeld: a write the sheet held back. While a page is up in the sheet (sheet.js) the address is the page's, and the
