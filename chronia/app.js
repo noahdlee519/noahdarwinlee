@@ -3591,12 +3591,19 @@
     return false;
   }
   var settleLabels = 0, LABEL_QUICK_MS = 8;
+  // MT is the reader's text size (Settings: 1, 1.15, 1.3, or 1.5; setTextSize), and it sizes the map's own names and marks
+  // too (Noah, 21 December 2026: "the text scale size should affect the size of icons and labels on the atlas map itself").
+  // Everything of a set size is that many times larger: the cities' and towns' names and their marks, a capital's star, the
+  // seas', lakes', rivers', and divisions' names, and the swords of a war. A state's or a people's name is sized to its land,
+  // so the size it aims for and the largest it may be are that many times larger, and it is still no larger than its land
+  // has room for; the smallest size at which a name shows stays as it is, so no name is lost to a larger text.
+  var MT = 1;
   function labelTarget(side, people, minF, cap) {
-    return Math.max(minF, Math.min(cap, (5 + 3.6 * Math.log2(Math.max(1, side) / 10)) * (people ? 0.85 : 1)));
+    return Math.max(minF, Math.min(cap, MT * (5 + 3.6 * Math.log2(Math.max(1, side) / 10)) * (people ? 0.85 : 1)));
   }
   function formSig(fm) { return fm.oi + (fm.ang ? "a" : "h") + (fm.tight ? "t" : "n") + (fm.pole ? "p" : ""); }
   function placeGround(p, name, G, side, placed, scale) {
-    var st = labelState.get(p.id), people = p.people, cap = people ? 15 : 26, minF = people ? 8.5 : 7.5, thr = st ? minF * 0.93 : minF;
+    var st = labelState.get(p.id), people = p.people, cap = (people ? 15 : 26) * MT, minF = people ? 8.5 : 7.5, thr = st ? minF * 0.93 : minF;
     var target = labelTarget(side, people, minF, cap), order = [], ci, k, near = -1, nd = 0.2;
     if (st && st.v) for (ci = 0; ci < G.cands.length; ci++) {
       var cv = G.cands[ci].v, dd = Math.acos(Math.min(1, cv[0] * st.v[0] + cv[1] * st.v[1] + cv[2] * st.v[2]));
@@ -3659,9 +3666,9 @@
     var name = polityNameL(p.id);
     if (!name) return null;
     var side = Math.sqrt(p.label[5]) * kp, people = !!p.people;
-    var f = v.size || Math.max(people ? 8.5 : 7.5, Math.min(people ? 15 : 26, labelTarget(side, people, people ? 8.5 : 7.5, people ? 15 : 26)));
+    var f = v.size ? v.size * MT : Math.max(people ? 8.5 : 7.5, Math.min((people ? 15 : 26) * MT, labelTarget(side, people, people ? 8.5 : 7.5, (people ? 15 : 26) * MT)));
     var opts = labelOptions(name, people), o = opts[0];
-    for (var k = 0; k < opts.length; k++) { o = opts[k]; if (o.w * f <= 260) break; }
+    for (var k = 0; k < opts.length; k++) { o = opts[k]; if (o.w * f <= 260 * MT) break; }
     var a = (v.angle || 0) * D2R, ca = Math.cos(a), sa = Math.sin(a), spx = o.space * f;
     var lines = o.lines.map(function (text, i) {
       var off = (i - (o.lines.length - 1) / 2) * f * LINE_H;
@@ -3720,7 +3727,7 @@
       var sm = small[j], at = projectLL(sm.p.label[0], sm.p.label[1]);
       if (at && at[2] < 0.45) continue;
       var opts = labelOptions(sm.name, false), lines = opts[sm.name.length > 24 && opts[2] ? 2 : sm.name.length > 10 && opts[1] ? 1 : 0].lines;
-      var boxes = seaSide(sm.s, 9, lines), st = labelState.get(sm.p.id), dirs = boxes && boxes.pref;
+      var sf = 9 * MT, boxes = seaSide(sm.s, sf, lines), st = labelState.get(sm.p.id), dirs = boxes && boxes.pref;
       if (!boxes) continue;
       if (st && st.dir >= 0) dirs = [st.dir].concat(dirs.filter(function (d) { return d !== st.dir; }));
       for (var q = 0; q < dirs.length; q++) {
@@ -3729,7 +3736,7 @@
         if (boxOnLand(L, b, shapes)) continue;
         placed.push(b);
         seen.add(sm.p.id);
-        items.push({ id: sm.p.id, name: sm.name, people: false, f: 9, sea: true, dir: dirs[q], at: lonLatAt(b.cx, b.cy), geo: { lines: straightLines(lines, b.cx, b.cy, 9, 1), boxes: [b], x: b.cx, y: b.cy, ang: 0 } });
+        items.push({ id: sm.p.id, name: sm.name, people: false, f: sf, sea: true, dir: dirs[q], at: lonLatAt(b.cx, b.cy), geo: { lines: straightLines(lines, b.cx, b.cy, sf, 1), boxes: [b], x: b.cx, y: b.cy, ang: 0 } });
         break;
       }
     }
@@ -3961,7 +3968,7 @@
   // just moving location as one moves in and out"). A layout is now carried while the zoom stays within ZOOM_CARRY of the one
   // it was made at, a name keeping its size and its place on the ground; past that, or after LABEL_CARRY_MS, it is made afresh.
   var LABEL_CARRY_MS = 250, ZOOM_CARRY = 1.3, labelCarryMs = null, labelStats = { layouts: 0, carried: 0, placesCarried: 0 };
-  function carrySig(snap) { return [snap.key, useLevel(), flat ? 1 : 0, W, H, layoutEpoch].join("|"); }
+  function carrySig(snap) { return [snap.key, useLevel(), flat ? 1 : 0, W, H, layoutEpoch, MT].join("|"); }
   function zoomCarried(z) { return z > 0 && Math.abs(Math.log(view.zoom / z)) <= Math.log(ZOOM_CARRY); }
   function carriedLabels(snap) {
     var from = labelCache.get("carry");
@@ -4028,7 +4035,7 @@
       var a = 1 - (time - x.t1) / FADE_MS, src = x.it.src;
       if (a <= 0 || !src) return false;
       live = true;
-      var f = Math.min(x.it.people ? 15 : 26, x.it.f * scale / src.scale), geo = !!src.fr.flat === flat ? glyphLayout(src.fr, src.fm, src.o, f, x.it.people, scale) : null;
+      var f = Math.min((x.it.people ? 15 : 26) * MT, x.it.f * scale / src.scale), geo = !!src.fr.flat === flat ? glyphLayout(src.fr, src.fm, src.o, f, x.it.people, scale) : null;
       if (geo) drawLabelItem({ f: f, people: x.it.people, band: x.it.band }, geo, a);
       return true;
     });
@@ -4067,7 +4074,7 @@
       if (!seaShown(sl.tier, S)) continue;
       var p = projectLL(sl.lon, sl.lat);
       if (!p || p[2] < 0.3) continue;
-      var size = sl.tier === 1 ? Math.max(11, Math.min(15, S / 45)) : sl.tier === 2 ? 12.5 : 11, spacing = size * (sl.tier === 1 ? 0.3 : 0.12);
+      var size = MT * (sl.tier === 1 ? Math.max(11, Math.min(15, S / 45)) : sl.tier === 2 ? 12.5 : 11), spacing = size * (sl.tier === 1 ? 0.3 : 0.12);
       ctx.font = "italic 400 " + size.toFixed(1) + "px " + SERIF;
       ctx.letterSpacing = spacing.toFixed(2) + "px";
       var w = 0;
@@ -4075,7 +4082,7 @@
       var lh = size * 1.3, box = mkBox(p[0], p[1], w / 2 + 2, size * 0.6 + lh * (sl.lines.length - 1) / 2, 0);
       if (!insideView(box) || collides(placed, box)) continue;
       placed.push(box);
-      ctx.lineWidth = 3; ctx.strokeStyle = pal.ocean; ctx.fillStyle = pal["sea-label"];
+      ctx.lineWidth = 3 * MT; ctx.strokeStyle = pal.ocean; ctx.fillStyle = pal["sea-label"];
       for (j = 0; j < sl.lines.length; j++) {
         var ly = p[1] + (j - (sl.lines.length - 1) / 2) * lh;
         inkText(sl.lines[j], p[0] + spacing / 2, ly);
@@ -4102,11 +4109,11 @@
   }
   function drawLakeLabels(placed, S, kp) {
     if (!layers.water || !lakes || S < LAKE_LABEL_S) return;
-    var list = lakesAt(), size = 11;
+    var list = lakesAt(), size = 11 * MT;
     ctx.save();
-    ctx.font = "italic 400 " + size + "px " + SERIF;
-    ctx.letterSpacing = "0.5px";
-    ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round"; ctx.lineWidth = 3;
+    ctx.font = "italic 400 " + size.toFixed(2) + "px " + SERIF;
+    ctx.letterSpacing = (0.5 * MT).toFixed(2) + "px";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round"; ctx.lineWidth = 3 * MT;
     ctx.strokeStyle = pal.ocean; ctx.fillStyle = pal["sea-label"];
     for (var i = 0; i < list.length; i++) {
       var L = list[i];
@@ -4309,9 +4316,9 @@
   function drawRiverLabels(placed, S) {
     var top = Math.min(riverLabelRank(S), riverRank(S));
     if (!layers.water || !rivers || !top || clamp01((S - RIVERS_FROM) / (RIVERS_FULL - RIVERS_FROM)) < 0.6) return;
-    var f = 11.5, font = "italic 400 " + f + "px " + SERIF, box = [4, 4, W - 4, H - 4], shown = 0, kp = kmPx(), list = riverNames(), names = [], gen0 = ink.glyph.flushed;
+    var f = +(11.5 * MT).toFixed(2), font = "italic 400 " + f + "px " + SERIF, box = [4, 4, W - 4, H - 4], shown = 0, kp = kmPx(), list = riverNames(), names = [], gen0 = ink.glyph.flushed;
     ctx.save();
-    ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round"; ctx.lineWidth = 3;
+    ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round"; ctx.lineWidth = 3 * MT;
     for (var i = 0; i < list.length && shown < 40; i++) {
       var rv = list[i];
       if (rv.r > top) break;
@@ -4476,7 +4483,7 @@
     return city && city.steps ? namedAt(city.steps, c[0], now) : c[0];
   }
   function cityTier(S) { return S < 330 ? 0 : S < 480 ? 1 : S < 800 ? 2 : S < 1400 ? 3 : 4; }
-  function markSize(S) { return S < 900 ? 1 : 1.15; }
+  function markSize(S) { return (S < 900 ? 1 : 1.15) * MT; }
   // A state drawn in several pieces can carry a capital on each, picked from the capitals on that piece's land (the Ottoman
   // Empire's Anatolia took Bursa, and its Thrace Edirne, while Constantinople was the capital). A state has one capital at a
   // time, so of its pieces' capitals the one in the largest city is the state's, on the map and on its card.
@@ -4539,8 +4546,8 @@
     k *= MARK_BIG;
     if (kind === 0) {
       ctx.beginPath(); ctx.arc(x, y, 4.3 * k, 0, TAU); ctx.fill();
-      ctx.beginPath(); ctx.arc(x, y, 3.2 * k, 0, TAU); ctx.strokeStyle = pal.city; ctx.lineWidth = 0.85 * MARK_BIG; ctx.stroke();
-      starPath(x, y, 3.2 * k - 0.4); ctx.fillStyle = pal.city; ctx.fill();
+      ctx.beginPath(); ctx.arc(x, y, 3.2 * k, 0, TAU); ctx.strokeStyle = pal.city; ctx.lineWidth = 0.85 * MARK_BIG * MT; ctx.stroke();
+      starPath(x, y, 3.2 * k - 0.4 * MT); ctx.fillStyle = pal.city; ctx.fill();
       return;
     }
     // A city is a solid dot and a town an open ring (20 December 2026). Until then both were dots, of 2.4 and 1.8 pixels
@@ -4552,7 +4559,7 @@
       return;
     }
     ctx.beginPath(); ctx.arc(x, y, TOWN_R * k + 1, 0, TAU); ctx.fill();
-    ctx.beginPath(); ctx.arc(x, y, TOWN_R * k - TOWN_LINE / 2, 0, TAU); ctx.strokeStyle = pal.city; ctx.lineWidth = TOWN_LINE; ctx.stroke();
+    ctx.beginPath(); ctx.arc(x, y, TOWN_R * k - TOWN_LINE * MT / 2, 0, TAU); ctx.strokeStyle = pal.city; ctx.lineWidth = TOWN_LINE * MT; ctx.stroke();
   }
   // The large cities' names are in capitals, a little smaller and more widely spaced, and the towns' names as they are written
   // (Noah, 6 December 2026: "make the text labels for city names all capitalized for large cities. Keep small cities
@@ -4575,7 +4582,10 @@
   function placeKey(city, name) { return city ? "c" + (city.id != null ? city.id : city.lon + "," + city.lat) : "n" + name; }
   function placeOne(placed, p, name, k, kind, held, ref, sel) {
     if (!sel && !(kind === 0 ? layers.capitals : layers.cities)) return false;
-    var st = kind === 0 && !(ref && cityTierAt(ref.city, now) === 1) ? CITY_SMALL_CAPITAL : CITY_STYLE[kind], size = st.size * (k > 1 ? 1.05 : 1) * (sel ? 1.4 : 1);
+    var st = kind === 0 && !(ref && cityTierAt(ref.city, now) === 1) ? CITY_SMALL_CAPITAL : CITY_STYLE[kind];
+    // At the reader's text size (MT): the name, its spacing, and its halo; the mark's size is in k already (markSize).
+    if (MT !== 1) st = { size: st.size * MT, font: st.font, ls: st.ls * MT, ink: st.ink, halo: st.halo * MT, caps: st.caps };
+    var size = st.size * (k > MT ? 1.05 : 1) * (sel ? 1.4 : 1);
     var rm = sel ? ((kind === 0 ? 4.3 : kind === 1 ? 3.4 : 3) + 2.2) * k : kind === 0 ? 4.3 * MARK_BIG * k : (kind === 1 ? CITY_R : TOWN_R) * MARK_BIG * k + 1, h = size * 0.86, gap = rm + 3;
     var mark = held ? null : { x: p[0] - rm, y: p[1] - rm, w: 2 * rm, h: 2 * rm };
     if (mark && !sel && (!insideView(mark) || collides(placed, mark))) return false;
@@ -4644,7 +4654,7 @@
   var placeRec = null, placeLL = null, labelFresh = false;
   function placesSig(S) {
     return [current ? current.key : "", now, flat ? 1 : 0, cityTier(S), W, H, layoutEpoch, layers.capitals ? 1 : 0, layers.cities ? 1 : 0, cities ? cities.rows.length : 0,
-      selCity ? (selCity.id || selCity.lon + "," + selCity.lat) : "", hoverPlace, markSize(S), textSprites && !skip.sprites ? 1 : 0].join("|");
+      selCity ? (selCity.id || selCity.lon + "," + selCity.lat) : "", hoverPlace, markSize(S), MT, textSprites && !skip.sprites ? 1 : 0].join("|");
   }
   function placesCarried(placed, rec) {
     ctx.textBaseline = "middle"; ctx.lineJoin = "round"; ctx.textAlign = "left";
@@ -5077,7 +5087,7 @@
     if (!ln || !SWORD) return null;
     var o = ln.straight ? { x: ln.mx, y: ln.my, tx: ln.tx, ty: ln.ty, nx: ln.nx, ny: ln.ny } : ln.gl[Math.floor(ln.gl.length / 2)];
     if (!o) return null;
-    var s = Math.max(0.55, Math.min(1.05, it.f * 0.065)), d = it.f * 0.62 + 12 * s;
+    var s = Math.max(0.55 * MT, Math.min(1.05 * MT, it.f * 0.065)), d = it.f * 0.62 + 12 * s;
     ctx.setTransform(dpr * o.tx, dpr * o.ty, -dpr * o.nx, -dpr * o.ny, dpr * o.x, dpr * o.y);
     ctx.translate(0, -d);
     ctx.scale(s, s);
@@ -5177,7 +5187,7 @@
       for (var k = 0; k < st.rows.length; k++) {
         var row = D.rows[st.rows[k]], lab = D.labels[row[3]];
         if (!lab || Math.max(lab[2], lab[6]) * kp < 7) continue;
-        var f = Math.round(2 * Math.max(8, Math.min(11, 7 + Math.max(lab[2], lab[6]) * kp / 14))) / 2, sp = f * 0.2, lh = f * 1.15;
+        var f = Math.round(2 * MT * Math.max(8, Math.min(11, 7 + Math.max(lab[2], lab[6]) * kp / 14))) / 2, sp = f * 0.2, lh = f * 1.15;
         ctx.font = DIV_STYLE + f.toFixed(1) + "px " + SERIF;
         ctx.letterSpacing = sp.toFixed(2) + "px";
         var opts = divText(divNameL(reg.key, row[0]), f), got = null;
@@ -5722,6 +5732,16 @@
     };
     turnAnim = requestAnimationFrame(step);
   }
+  // The line under the turn buttons names only the ways this reader has (Noah, 21 December 2026: it "should be changed
+  // depending on if the user is on mobile or computer because on computer you cant twist with your fingers and on mobile you
+  // cant use keys"): two fingers on a phone or a tablet, Shift or the right button on a computer, and all three on a
+  // computer with a touch screen.
+  function syncTurnHow() {
+    var touchOnly = coarseQuery.matches, touch = touchOnly || navigator.maxTouchPoints > 0;
+    $("turn-how").textContent = touchOnly ? T("Or twist two fingers.") : touch ? T("Or drag with Shift held, or the right button, or twist two fingers.") : T("Or drag with Shift held, or the right button.");
+  }
+  syncTurnHow();
+  if (coarseQuery.addEventListener) coarseQuery.addEventListener("change", syncTurnHow);
   function syncCompass() {
     var turned = !flat && Math.abs(view.roll) >= 0.05;
     $("compass").hidden = !turned;
@@ -8536,13 +8556,15 @@
   });
   // Text size (Settings, 20 December 2026): the words of the cards, the key, Changes, Wars, the panels, the tooltips, and the
   // timeline's events, 1, 1.15, 1.3, or 1.5 times their size (--ch-text, which those rules in app.css multiply their font
-  // sizes by; the map's own names, the title, and the date keep theirs). The cards and panels widen by about half as much
+  // sizes by; the title and the date keep theirs, and the map's own names and marks follow through MT since 21 December 2026). The cards and panels widen by about half as much
   // (--ch-text-w), so the lines keep a readable length. A reader, 15 December 2026: "The descriptions in the timeline, the
   // wording in the key, and the 'changes' section all have an incredibly small font". The choice is kept in this browser.
   var TEXT_KEY = "chronia-text", TEXT_SIZES = [1, 1.15, 1.3, 1.5], textSize = 1;
   function setTextSize(v, keep) {
     if (TEXT_SIZES.indexOf(v) < 0) v = 1;
     textSize = v;
+    // The map's own names and marks follow (MT, with labelTarget): what was laid out at the old size is let go.
+    if (MT !== v) { MT = v; labelCache.clear(); labelState.clear(); labelFading = []; divLayout = { key: "", items: [] }; scheduleRender(); }
     var root = document.documentElement;
     if (v === 1) { root.style.removeProperty("--ch-text"); root.style.removeProperty("--ch-text-w"); }
     else { root.style.setProperty("--ch-text", String(v)); root.style.setProperty("--ch-text-w", (1 + (v - 1) * 0.48).toFixed(3)); }

@@ -1622,15 +1622,17 @@ select.ch-save-input {
 }
 
 /* Events in history, in small type above the line (placeEvents in app.js). The bar is taller by their row. */
+/* The two rows are each 13 px at the standard text size and as much taller as the text is larger (--ch-text): the bar and
+   the strip grow by both rows' gain, so the rows never touch (they did at the larger sizes until 21 December 2026). */
 .ch-time {
-  padding-top: 38px;
+  padding-top: calc(38px + 26px * (var(--ch-text, 1) - 1));
 }
 .ch-events {
   position: absolute;
   left: 9px;
   right: 9px;
-  top: -29px;
-  height: 30px;
+  top: calc(-29px - 26px * (var(--ch-text, 1) - 1));
+  height: calc(30px + 26px * (var(--ch-text, 1) - 1));
   overflow: hidden;
   -webkit-mask-image: linear-gradient(to right, transparent, #000 46px, #000 calc(100% - 46px), transparent);
   mask-image: linear-gradient(to right, transparent, #000 46px, #000 calc(100% - 46px), transparent);
@@ -1649,10 +1651,10 @@ select.ch-save-input {
 }
 .ch-ev {
   position: absolute;
-  top: 13px;
+  top: calc(13px * var(--ch-text, 1));
   font-family: var(--ch-serif, "IM Fell English", Georgia, serif);
   font-size: calc(11px * var(--ch-text, 1));
-  line-height: 14px;
+  line-height: calc(14px * var(--ch-text, 1));
   color: var(--ch-muted);
   white-space: nowrap;
   cursor: pointer;
@@ -1666,7 +1668,7 @@ select.ch-save-input {
 /* The tick under a name, at its date: short from the lower row, longer from the upper. */
 .ch-ev i {
   position: absolute;
-  top: 14px;
+  top: calc(14px * var(--ch-text, 1));
   width: 1px;
   height: 3px;
   margin-left: -0.5px;
@@ -1675,7 +1677,7 @@ select.ch-save-input {
   pointer-events: none;
 }
 .ch-ev-row1 i {
-  height: 16px;
+  height: calc(3px + 13px * var(--ch-text, 1));
 }
 .ch-ev:hover {
   color: var(--ch-select);
@@ -2006,7 +2008,10 @@ select.ch-save-input {
   color: var(--ch-muted);
 }
 
+/* The samples are as large as the text beside them and the marks on the map (--ch-text; MT in app.js). */
 .ch-key-sample {
+  width: calc(30px * var(--ch-text, 1));
+  height: calc(18px * var(--ch-text, 1));
   flex: 0 0 auto;
   display: block;
   align-self: flex-start;
