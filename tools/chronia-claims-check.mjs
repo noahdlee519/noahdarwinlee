@@ -192,6 +192,33 @@ if (todayBase) {
   await close();
 } else console.log("(no address for a page with today's data: its part is skipped; give it as the second argument)");
 
+// Part 4: the nations inside the claims on today's United States, 1764 to 1885 (Noah, 21 December 2026: "can you run through the
+// rest of the world across history to find areas that were claimed but not controlled, starting with US expansion out west from
+// colonial times on"). The land is the nation's, claimed by whoever the treaties gave it to, until the nation ceded it (Royce's
+// areas); then it is the United States' with no claim. Skipped with CHRONIA_CLAIMS_US=0 (a page whose data is Africa's sample only).
+if (process.env.CHRONIA_CLAIMS_US !== "0") {
+  const { page, errors, close } = await open(claimsBase);
+  for (const [date, ll, want, claim, what] of [
+    ["1770-07-01", [-83, 40.2], "Shawnee", "Kingdom of Great Britain", "the Ohio Country in 1770 is the Shawnee's, claimed by Great Britain (the Treaty of Paris, 1763)"],
+    ["1770-07-01", [-94, 37.5], "Osage", "Spanish Louisiana", "the Osage in 1770, claimed by Spanish Louisiana"],
+    ["1810-07-01", [-88, 33], "Choctaw", "United States", "the Choctaw in 1810, claimed by the United States"],
+    ["1810-07-01", [-94, 37.5], "United States", null, "the Osage's land east of their line of 1808 is the United States' in 1810, with no claim"],
+    ["1830-07-01", [-101, 33], "Comanche", "Federated Republic of Mexico", "the Comanche in 1830, claimed by Mexico"],
+    ["1845-07-01", [-111.5, 32.0], "Akimel O'odham", "Centralist Mexico", "the Akimel O'odham in 1845, claimed by Mexico (the Gadsden Purchase came in 1854)"],
+    ["1845-07-01", [-88, 33], "United States", null, "the Choctaw's land east of the Mississippi is the United States' in 1845 (ceded in 1830)"],
+  ]) {
+    await goTo(page, date, ll, 12, want);
+    const h = await hitFull(page, ll);
+    say(h && h.name === want && (h.claim || null) === claim, what, h);
+  }
+  // The card of a nation says who claims it.
+  await goTo(page, "1810-07-01", [-88, 33], 12, "Choctaw");
+  const f = await cardFacts(page, "Choctaw", /Claimed by/);
+  say(/Claimed by United States/.test(f), "the Choctaw's card in 1810: \"Claimed by United States …\"", f);
+  say(errors.length === 0, "no error on the page with the United States' claims", errors);
+  await close();
+}
+
 await browser.close();
 console.log(bad ? `${bad} of ${n} checks failed` : `all ${n} checks passed`);
 process.exit(bad ? 1 : 0);

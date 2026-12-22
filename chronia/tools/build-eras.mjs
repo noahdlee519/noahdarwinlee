@@ -9,6 +9,7 @@ import { dateChanges, DAYS_FROM } from "./dated-days.mjs";
 import { applyWW2 } from "./ww2-borders.mjs";
 import { buildColonies, NATIVE_KEEP, BRITISH_AMERICA, COLONIES_TO } from "./na-colonies.mjs";
 import * as NA_TABLE from "./na-nations.mjs";
+import { readCessions, layNation, CLAIMS_FROM, CLAIMS_TO } from "./na-cessions.mjs";
 import { buildNapoleonic, NAPOLEONIC_FROM, NAPOLEONIC_TO } from "./napoleonic.mjs";
 import { europeFromCShapes, statesOfDay, CSE_HOLDER } from "./cshapes-europe.mjs";
 import { healNodes } from "./heal-nodes.mjs";
@@ -4022,10 +4023,24 @@ const usAcquisitions = () => {
   ];
   const rtCore = I(TX, ring([[RT_WEST[0][0], 80], ...RT_WEST, [RT_WEST[RT_WEST.length - 1][0], 0], [-20, 0], [-20, 80]]));
   const mexLand = I(land, spanish), mexStates = ["CA", "NV", "UT", "AZ", "NM", "CO", "WY", "KS", "OK", "TX", "LA", "AR", "OR", "ID", "NE", "MO"].map(st);
-  return { pieces, VT, oregon, txClaim, TX, rtCore, mexLand, mexStates, sized: Object.fromEntries(pieces.map((p) => [p.key, Math.round(km2Of(p.polys) / 1000)])) };
+  // The acquisitions as coarse outlines, not cut to the land (naClaims cuts a nation's land to the United States once, then to these,
+  // which are a few thousand points each where the pieces above carry the coasts): tools/na-cessions.mjs has the claims on each.
+  const oregonRing = ring([...DIVIDE, [-130, 42], [-130, 49], [-114.07, 49]]), redRing = ring([...RED_BASIN, [-95.15, 49]]);
+  const gadsdenRing = ring([...gila, [gila[gila.length - 1][0], 32.37], [-106.85, 32.37], [-106.55, 31.78], [-106.5, 31], [-115.5, 31], [-115.5, 32.73]]);
+  const eastRing = ring([[-95.21, 50], ...mississippi, [-89, 20], [-60, 20], [-60, 50]]);
+  const regions = [
+    { key: "Treaty of Paris", polys: D(eastRing, FL) }, { key: "Florida", polys: FL }, { key: "Louisiana Purchase", polys: D(west, spanish, oregonRing, redRing) },
+    { key: "Red River basin", polys: redRing }, { key: "Texas", polys: TX }, { key: "Oregon", polys: oregonRing },
+    { key: "Mexican Cession", polys: D(spanish, TX, gadsdenRing) }, { key: "Gadsden Purchase", polys: gadsdenRing }, { key: "Alaska", polys: AK },
+  ];
+  return { pieces, VT, oregon, txClaim, TX, rtCore, mexLand, mexStates, regions, land, sized: Object.fromEntries(pieces.map((p) => [p.key, Math.round(km2Of(p.polys) / 1000)])) };
 };
+let usAcq = null;
+const MEXICO_CITY = [-99.13, 19.43];
+const holdsPoint = (polys, p) => polys.some((poly) => { let k = false; for (const r of poly) for (let i = 0, j = r.length - 1; i < r.length; j = i++) if ((r[i][1] > p[1]) !== (r[j][1] > p[1]) && p[0] < r[i][0] + ((p[1] - r[i][1]) * (r[j][0] - r[i][0])) / (r[j][1] - r[i][1])) k = !k; return k; });
 const northAmerica = (list) => {
   const acq = usAcquisitions();
+  usAcq = acq;
   if (!acq) { console.log("north america: no ne_10m_rivers_lake_centerlines.geojson beside the Natural Earth file, so the United States keeps its source shapes"); return list; }
   const bc = neAll.find((f) => f.properties.iso_3166_2 === "CA-BC"), bcSouth = bc ? rewind(tryClip(clip.intersection, rewind(polysOf(bc.geometry)), [[[[-140, 40], [-110, 40], [-110, 54.67], [-140, 54.67], [-140, 40]]]]) || []) : [];
   const years = [...new Set([US_FROM, ...acq.pieces.map((p) => p.from)])].filter((y) => y <= US_TO).sort((a, b) => a - b);
@@ -4054,8 +4069,8 @@ const northAmerica = (list) => {
   // left blank strips and blocks along the Sabine, the Red River, the 100th meridian, the Arkansas, and the Continental Divide. Its land in
   // today's United States is cut away, then the whole of its side of the line is given to the span that holds Mexico City; Texas's claim and
   // the Republic of Texas are cut from it below, as they are from every span.
-  const MEXICO = /^(First Mexican Empire|Federated Republic of Mexico|Centralist Mexico|Mexico)$/, MX_FROM = 1822, MX_TO = 1847, MEXICO_CITY = [-99.13, 19.43];
-  const holds = (polys, p) => polys.some((poly) => { let k = false; for (const r of poly) for (let i = 0, j = r.length - 1; i < r.length; j = i++) if ((r[i][1] > p[1]) !== (r[j][1] > p[1]) && p[0] < r[i][0] + ((p[1] - r[i][1]) * (r[j][0] - r[i][0])) / (r[j][1] - r[i][1])) k = !k; return k; });
+  const MEXICO = /^(First Mexican Empire|Federated Republic of Mexico|Centralist Mexico|Mexico)$/, MX_FROM = 1822, MX_TO = 1847;
+  const holds = holdsPoint;
   const mexBox = boxOf(acq.mexLand), mexCut = [];
   for (const s of out) {
     if (!MEXICO.test(s.name) || s.people || s.claims || s.last < MX_FROM || s.first > MX_TO || !boxHit(s.box, mexBox)) continue;
@@ -4637,7 +4652,15 @@ const naNations = (list) => {
   const shapeNo = new Map(), noOf = (polys) => { if (!shapeNo.has(polys)) shapeNo.set(polys, n++); return shapeNo.get(polys); };
   const wrap = (f) => ({ uid: noOf(f.polys), name: f.name, first: f.first, last: f.last, polys: f.polys, box: f.box || boxOf(f.polys), cells: f.cells && f.cells.size !== undefined ? f.cells : cellsOf(f.polys) });
   const NA_REGION_BOX = [NA_TABLE.REGION_BOX[0], NA_TABLE.REGION_BOX[1] - 2, NA_TABLE.REGION_BOX[2], NA_TABLE.REGION_BOX[3]];
-  const states = list.filter((s) => !s.people && s.last >= NA_TABLE.NATIONS_FROM && s.polys.length && boxHit(s.box, NA_REGION_BOX)).map(wrap);
+  // The claims the nations do not give way to are not among them (naClaims, below): the United States' from 1784, Mexico's, and the
+  // disputes the acquisitions step draws. Under Mexico the nations give way to what Spain's provinces north of the border held in 1821
+  // (MEX_HELD), as they did to those provinces, so nothing changes on 1 January 1822.
+  const claimsOn = NA_CESSIONS && usAcq ? yieldsToNations(list) : new Set();
+  const heldMex = claimsOn.size ? list.filter((s) => MEX_HELD.test(s.name) && !s.people && !s.claims && s.first <= MEX_HELD_YEAR && MEX_HELD_YEAR <= s.last).map((s) => wrap({ ...s, first: MEX_HELD_YEAR + 1, last: MEX_HELD_TO })) : [];
+  // South of today's border the nations still give way to Mexico, as they did when its spans were among the states: one shape of all
+  // the land south of the line the table cuts Mexico's own peoples at (MEXICO_BORDER), from 1822.
+  const mexSouth = claimsOn.size ? [wrap({ name: "Mexico", first: MEX_HELD_YEAR + 1, last: DATED_TO, polys: rewind([[[[-180, 0], [-10, 0], [-10, NA_TABLE.MEXICO_BORDER[NA_TABLE.MEXICO_BORDER.length - 1][1]], ...NA_TABLE.MEXICO_BORDER.slice().reverse(), [-180, NA_TABLE.MEXICO_BORDER[0][1]], [-180, 0]]]]) })] : [];
+  const states = list.filter((s) => !s.people && s.last >= NA_TABLE.NATIONS_FROM && s.polys.length && boxHit(s.box, NA_REGION_BOX) && !claimsOn.has(s)).map(wrap).concat(heldMex, mexSouth);
   const before = [], out = [];
   let pieces = 0, remnants = 0;
   const REMNANT_KM2 = 2500;
@@ -4657,7 +4680,7 @@ const naNations = (list) => {
       const left = km2Of(kept);
       if (left < 0.1 * whole && left < REMNANT_KM2) { remnants++; continue; }
       pieces++;
-      out.push(withBox({ name: nat.name, ruler: "", part: nat.part || "", people: nat.state ? 0 : 1, b: 1, status: 0, wiki: nat.wiki || wikiFor(nat.name, 1600), src, nameSrc: "editors", first: r.first, last: r.last, polys: kept }));
+      out.push(withBox({ name: nat.name, ruler: "", part: nat.part || "", people: nat.state ? 0 : 1, b: 1, status: 0, wiki: nat.wiki || wikiFor(nat.name, 1600), src, nameSrc: "editors", laid: "nation", first: r.first, last: r.last, polys: kept }));
     }
     before.push(wrap({ name: nat.name, first, last, polys }));
   };
@@ -4680,6 +4703,72 @@ const naNations = (list) => {
   console.log("nations: " + removed + " spans of the sources' peoples in North America taken out from " + NA_TABLE.NATIONS_FROM + ", " + iroquois.length + " of their Iroquois joined to the Haudenosaunee, " + crossing + " of Mexico's peoples cut at the border, " + joins.length + " pieces of the table joined to the states of their name; " + table.length + " spans of the table and " + base.length + " nations of the base drawn, in " + pieces + " spans" + (missing.length ? "; source shapes not found: " + missing.join(", ") : "") + (unnamed.length ? "; with no one name, left out: " + unnamed.join(", ") : "") + ", " + Math.round((Date.now() - t0) / 1000) + " s");
   return list.concat(own);
 };
+// The nations' land inside the claims of states, 1764 to 1885 (Noah, 21 December 2026: "run through the rest of the world across
+// history to find areas that were claimed but not controlled, starting with US expansion out west from colonial times on";
+// tools/na-cessions.mjs has the claims and the cessions). naNations lays the nations out without giving way to the claims
+// (yieldsToNations); here each nation's land inside today's United States is laid over them (layNation): kept with its claimant where
+// a state claimed it, kept only in Royce's areas not yet ceded under the United States, and as it was in the years of no claim. The
+// claims' own shapes give up the land the nations keep, in its years. What a nation holds outside the United States is left as it was.
+// A piece is kept from CESSION_KM2 and CESSION_WIDTH_KM (a small reserve inside a state is not drawn).
+const CESSION_KM2 = 400, CESSION_WIDTH_KM = 8;
+const MEX_HELD = /^(Spanish Texas|Alta California|Santa Fe de Nuevo México)$/, MEX_HELD_YEAR = 1821, MEX_HELD_TO = 1853;
+const isUSClaim = (s) => s.src === "acq" && s.name === "United States" && !s.claims && !s.people;
+const NA_CESSIONS = (() => {
+  const path = resolve(here, "na-cessions.json");
+  return existsSync(path) ? readCessions(path, US_TO, boxOf) : null;
+})();
+// The spans the nations do not give way to: the United States' claim, the spans that hold Mexico City from 1822 to MEX_HELD_TO (Mexico
+// under each of its names), and the disputes of the acquisitions step (the Oregon Country, Texas's claim, and the land the United
+// States and Mexico both claimed in 1846 and 1847).
+const mexicoSpans = (list) => list.filter((s) => !s.people && !s.claims && s.last >= MEX_HELD_YEAR + 1 && s.first <= MEX_HELD_TO && s.polys.length && boxHit(s.box || boxOf(s.polys), [MEXICO_CITY[0], MEXICO_CITY[1], MEXICO_CITY[0], MEXICO_CITY[1]]) && holdsPoint(s.polys, MEXICO_CITY));
+const yieldsToNations = (list) => {
+  const out = new Set(mexicoSpans(list));
+  for (const s of list) if (isUSClaim(s) || (s.src === "acq" && s.claims && s.status === 6 && s.first >= 1819 && s.last <= 1847)) out.add(s);
+  return out;
+};
+const naClaims = (list) => {
+  if (!NA_CESSIONS || !usAcq) return list;
+  const t0 = Date.now();
+  const yields = [...yieldsToNations(list)];
+  if (!yields.length) return list;
+  const land = usAcq.land, landBox = boxOf(land), regions = usAcq.regions.map((r) => ({ key: r.key, polys: r.polys, box: boxOf(r.polys) }));
+  const mex = mexicoSpans(list), mexico = (y) => { const m = mex.find((s) => s.first <= y && y <= s.last); return m ? m.name : ""; };
+  const cut = (a, b) => { const r = tryClip(clip.intersection, a, b); return r ? rewind(r) : []; };
+  const ops = { boxOf, boxHit, intersect: cut, subtract, union: (sets) => unionSafe(sets[0], sets.slice(1)) };
+  const big = (q) => { const a = polyKm2(q); return a >= CESSION_KM2 && (2 * a) / ringKm(q[0]) >= CESSION_WIDTH_KM; };
+  const keep = (polys) => polys.filter(big);
+  // Only the spans naNations laid (`laid`): the United States' own spans are named by the editors too, and were once taken for a nation's.
+  const isNation = (s) => s.laid === "nation" && !s.claims && s.last >= CLAIMS_FROM && s.first <= CLAIMS_TO && boxHit(s.box || boxOf(s.polys), landBox);
+  const out = [], edits = [];
+  let nations = 0, claimed = 0, plain = 0, km2Years = 0, n = 0;
+  const todo = list.filter(isNation).length;
+  for (const s of list) {
+    if (!isNation(s)) { out.push(s); continue; }
+    if (++n % 100 === 0) console.log("claims: " + n + " of " + todo + " spans of the nations, " + Math.round((Date.now() - t0) / 1000) + " s");
+    const inUS = cut(s.polys, land);
+    if (!inUS.length) { out.push(s); continue; }
+    const whole = km2Of(s.polys), rest = km2Of(inUS) >= 0.999 * whole ? [] : subtract(s.polys, [land]).filter((q) => polyKm2(q) >= SLIVER_KM2 && (2 * polyKm2(q)) / ringKm(q[0]) >= SLIVER_WIDTH_KM);
+    const inBox = boxOf(inUS), parts = [];
+    for (const r of regions) { if (!boxHit(r.box, inBox)) continue; const polys = cut(inUS, r.polys).filter((q) => polyKm2(q) >= OWN_KM2); if (polys.length) parts.push({ key: r.key, polys }); }
+    const a = Math.max(s.first, CLAIMS_FROM), b = Math.min(s.last, CLAIMS_TO);
+    const pieces = parts.length ? layNation({ name: s.name, parts, rest, first: a, last: b, cess: NA_CESSIONS, mexico, ops, keep }) : null;
+    if (!pieces) { out.push(s); continue; }
+    nations++;
+    if (s.first < a) out.push({ ...s, last: a - 1, uid: uidNext++ });
+    for (const q of pieces) {
+      // Under the United States the piece's outline is Royce's as much as the nation's (sources.json's "ceded").
+      const span = withBox({ ...s, first: q.first, last: q.last, polys: q.polys, ...(q.claimant ? { claimant: q.claimant } : {}), ...(q.claimant === "United States" && SOURCES.borders.ceded ? { src: "ceded" } : {}) });
+      delete span.km2; delete span.pole; delete span.geoHash;
+      out.push(span);
+      if (q.claimant) { claimed++; km2Years += km2Of(q.polys) * (q.last - q.first + 1); } else plain++;
+      for (const y of yields) if (y.first <= q.last && q.first <= y.last && boxHit(y.box || (y.box = boxOf(y.polys)), span.box)) edits.push({ base: y, first: Math.max(y.first, q.first), last: Math.min(y.last, q.last), polys: q.polys, add: false });
+    }
+  }
+  console.log("claims: the nations laid, " + Math.round((Date.now() - t0) / 1000) + " s; cutting " + yields.length + " spans of the claims with " + edits.length + " cuts");
+  const result = reshape(out, edits, false).map((s) => (s.box ? s : withBox(s)));
+  console.log("claims: " + nations + " spans of the nations inside the claims on today's United States from " + CLAIMS_FROM + ", in " + claimed + " claimed pieces (" + Math.round(km2Years / 1e6) + " million km²-years) and " + plain + " with no claim, " + Math.round((Date.now() - t0) / 1000) + " s");
+  return result;
+};
 // Lines drawn by hand are the editors' (sources.json's "nations", if it has it).
 const NA_HAND_SRC = SOURCES.borders.nations ? "nations" : "carry";
 // The peoples of the sources are not carried into North America north of Mexico, which the nations' table draws (naNations).
@@ -4690,7 +4779,7 @@ const africaCarry = (list) => peopleCarry(list, { region: AFRICA_BOX, inRegion: 
 // A fast build with CHRONIA_MODERN whose box does not reach the Americas (its west edge east of 30° W) leaves out their steps too (naHere), which took a fast build of
 // Africa some minutes and drew nothing in it.
 const naHere = (f) => (FAST_MODERN && NA_BOX[0] > -30 ? (list) => list : f);
-dated = fillSmallGaps(resolveOverlaps(naHere(caribbean)(naStep(australia)(naStep(nile)(naStep(horn)(naStep(southern)(naStep(eastCentral)(naStep(guinea)(naStep(westAfrica)(naStep(centralAsia)(naStep(caucasus)(naStep(napoleonic)(naStep(medieval)(naStep(africaCarry)(naStep(nativeCarry)(naHere(naNations)(naHere(britishAmerica)(naHere(canada)(naHere(northAmerica)(naStep(southAsia)(naHere(colonies)(naStep(redraw1886)(naStep(italy)(naStep(stages)(dated))))))))))))))))))))))), "from " + DATED_FROM + " to " + DATED_TO));
+dated = fillSmallGaps(resolveOverlaps(naHere(caribbean)(naStep(australia)(naStep(nile)(naStep(horn)(naStep(southern)(naStep(eastCentral)(naStep(guinea)(naStep(westAfrica)(naStep(centralAsia)(naStep(caucasus)(naStep(napoleonic)(naStep(medieval)(naStep(africaCarry)(naStep(nativeCarry)(naHere(naClaims)(naHere(naNations)(naHere(britishAmerica)(naHere(canada)(naHere(northAmerica)(naStep(southAsia)(naHere(colonies)(naStep(redraw1886)(naStep(italy)(naStep(stages)(dated)))))))))))))))))))))))), "from " + DATED_FROM + " to " + DATED_TO));
 // Crumbs of Cliopatria's and historical-basemaps' shapes in empty land (Noah, 14 December 2026, of 15 July 1815: in the Empty Quarter west
 // of Oman, "one small dark patch" named "Emirate of Diriyah", "same random diriyah patch here"). Cliopatria draws the Emirate of Diriyah
 // (later Nejd) from 1803 to 1845 with outposts as detached specks of 24 to 170 km2 where no state is drawn at all (at 55.0 E 20.0 N, 55.6 E 21.8 N; the specks at 55.8 E 23.4 N
