@@ -2456,9 +2456,15 @@
     };
     tuft(4.5, 4.8); tuft(13.5, 10.8);
     marshPat = ctx.createPattern(cv, "repeat");
-    if (marshPat && marshPat.setTransform) marshPat.setTransform(new DOMMatrix([1 / dpr, 0, 0, 1 / dpr, 0, 0]));
+    setMarshT(marshPat);
     marshPatKey = key;
     return marshPat;
+  }
+  // The tufts belong to the land: the pattern is moved with the map, as the stripes of disputed land are (anchorStripes), so a
+  // dragged marsh carries its tufts and they are laid afresh only when the map is zoomed. Laid in the screen's own grid they stood
+  // still while the marsh slid under them (Noah, 21 December 2026: "the marshland texture should not be static").
+  function setMarshT(p) {
+    if (p && p.setTransform && window.DOMMatrix) p.setTransform(new DOMMatrix([1 / dpr, 0, 0, 1 / dpr, stripeNow[0], stripeNow[1]]));
   }
   function marshesNow() {
     return geog ? geog.marshes.filter(function (m) { return inSpan(m.from, m.to); }) : [];
@@ -5783,7 +5789,9 @@
   function anchorStripes(fixed) {
     if (!fixed) {
       var p = stripeAnchor ? projectLL(stripeAnchor.lon, stripeAnchor.lat) : null;
-      if (!p || Math.hypot(p[0] - cx, p[1] - cy) > (flat ? Math.max(W, H) : B.r * 0.6)) {
+      // On the globe a far point does not move as the middle of the screen does when the globe turns, so the anchor is kept within a
+      // screen of the middle (it was within 0.6 of the globe's radius, which is many screens away once zoomed in).
+      if (!p || Math.hypot(p[0] - cx, p[1] - cy) > (flat ? Math.max(W, H) : Math.min(B.r * 0.6, Math.max(W, H)))) {
         var ll = lonLatAt(cx, cy), q = ll ? projectLL(ll[0], ll[1]) : null;
         if (q) { stripeAnchor = { lon: ll[0], lat: ll[1], ox: stripeT[0] - q[0], oy: stripeT[1] - q[1] }; p = q; }
       }
@@ -5792,6 +5800,7 @@
     stripeNow = fixed ? [0, 0] : stripeT;
     stripeCache.forEach(setStripeT);
     hatchCache.forEach(setHatchT);
+    setMarshT(marshPat);
   }
   var STRIPE_LINE = 0.35;
   function stripes(cols) {
