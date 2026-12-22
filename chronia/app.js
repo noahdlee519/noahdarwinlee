@@ -5886,6 +5886,10 @@
     var dv = layers.subdivisions ? divisionAt(lonLatAt(x, y), p.id) : null;
     setTip(dv ? "region" : p.people ? null : "flag", dv ? divNameL(divAtReg, dv) + T(", ") + polityNameL(p.id) : polityNameL(p.id));
     var sub = p.claims ? T(polityName(p.id) === "Disputed land" ? "between {names}" : "disputed between {names}", { names: claimNames(p.claims) }) + (p.ruler >= 0 ? T(", held by {name}", { name: theNameL(p.ruler) }) : "") : p.ruler >= 0 ? T("held by {name}", { name: theNameL(p.ruler) }) + (p.member >= 0 && p.member !== p.id ? T(", ") + inGroup(p.member) : "") : p.member >= 0 && p.member !== p.id ? inGroup(p.member) : p.band ? T("bands with no fixed borders") : p.people ? T("a people or culture") : "";
+    // Claimed land names its claimant (Noah, 21 December 2026: "the claimed but not controlled layer should show which
+    // country is claiming it on hover"): "claimed by the Congo Free State (Belgium)", the ruler in brackets where the
+    // claimant's own land has one that day, as on the card.
+    if (p.claimant >= 0) sub = (sub ? sub + " | " : "") + T("claimed by {name}", { name: theNameL(p.claimant) + (p.claimRuler >= 0 && p.claimRuler !== p.claimant ? " (" + polityNameL(p.claimRuler) + ")" : "") });
     var held = controlAt(lonLatAt(x, y));
     if (held) sub = (sub ? sub + " | " : "") + held;
     if (sub) { var s = document.createElement("small"); s.textContent = sub; tip.appendChild(s); }

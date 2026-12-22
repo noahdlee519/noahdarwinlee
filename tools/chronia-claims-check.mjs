@@ -97,6 +97,23 @@ const offFill = (px, fill) => px.length ? px.filter((p) => dist(p, fill) > 30).l
   const h1890 = await hitFull(page, BUNKEYA);
   say(h1890 && h1890.name === "Yeke Kingdom" && h1890.claim === "Congo Free State", "Bunkeya on 1 July 1890 is the Yeke Kingdom, claimed by the Congo Free State", h1890);
   say(await hitName(page, BUNKEYA) === "Yeke Kingdom", "hitAt without its third argument still gives the name alone");
+  // The tooltip names the claimant (Noah, 21 December 2026: "the claimed but not controlled layer should show which country
+  // is claiming it on hover"). A point of the kingdom clear of any city's mark is found beside Bunkeya.
+  const tipAt = async () => {
+    for (const [dx, dy] of [[0, 0], [40, 0], [-40, 0], [0, 40], [0, -40], [60, 60]]) {
+      const at = await page.evaluate(([ll, dx, dy]) => { const p = window.__chronia.project(ll[0], ll[1]), h = window.__chronia.hitAt(p[0] + dx, p[1] + dy, true); return h && h.name === "Yeke Kingdom" && h.claim ? [p[0] + dx, p[1] + dy] : null; }, [BUNKEYA, dx, dy]);
+      if (!at) continue;
+      await page.mouse.move(at[0] + 3, at[1] + 2);
+      await page.mouse.move(at[0], at[1]);
+      await page.waitForTimeout(500);
+      const t = await page.evaluate(() => { const el = document.getElementById("tip"); return el.hidden ? "" : el.textContent; });
+      if (/Yeke Kingdom/.test(t)) return t;
+    }
+    return "";
+  };
+  const tipText = await tipAt();
+  say(/^Yeke Kingdom/.test(tipText) && /claimed by the Congo Free State \(Belgium\)$/.test(tipText), "the tooltip over the Yeke Kingdom names its claimant: claimed by the Congo Free State (Belgium)", tipText);
+  await page.mouse.move(5, 5);
   say((await page.evaluate(() => window.__chronia.keyRows())).includes("claim"), "the key shows \"Claimed, not yet controlled\"");
   say(await page.evaluate(() => { const li = document.querySelector('#key-list li[data-key="claim"]'); return li ? li.textContent.trim() : null; }) === "Claimed, not yet controlled", "the key's label");
 
