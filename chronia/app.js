@@ -2464,7 +2464,7 @@
   // dragged marsh carries its tufts and they are laid afresh only when the map is zoomed. Laid in the screen's own grid they stood
   // still while the marsh slid under them (Noah, 21 December 2026: "the marshland texture should not be static").
   function setMarshT(p) {
-    if (p && p.setTransform && window.DOMMatrix) p.setTransform(new DOMMatrix([1 / dpr, 0, 0, 1 / dpr, stripeNow[0], stripeNow[1]]));
+    if (p && p.setTransform && window.DOMMatrix) p.setTransform(new DOMMatrix([stripeK / dpr, 0, 0, stripeK / dpr, stripeNow[0], stripeNow[1]]));
   }
   function marshesNow() {
     return geog ? geog.marshes.filter(function (m) { return inSpan(m.from, m.to); }) : [];
@@ -5802,25 +5802,56 @@
     });
   }
   var stripeCache = new Map(), hatchCache = new Map();
-  var stripeAnchor = null, stripeT = [0, 0], stripeNow = [0, 0];
+  // The patterns (the stripes of disputed land, the lines of a claim, a marsh's reed marks) are laid in the screen's pixels but belong
+  // to the land. They follow one anchor, a place on the map: its point on the screen gives the patterns' shift, so a dragged map
+  // carries them, and the map's scale against the scale they were laid at (stripeK) gives their size, so while the map is zoomed they
+  // grow and shrink with the land. Only when the zoom has rested for PATTERN_REST ms are they laid afresh at their own spacing. Laid
+  // afresh on every frame of a zoom, the lines swept across the land (Noah, 23 December 2026: "when youre zooming, the colonial claim
+  // lines should only update when you stop zooming. righ tnow it is kind of dizzying").
+  var stripeAnchor = null, stripeT = [0, 0], stripeNow = [0, 0], stripeK = 1, stripeS = 0, stripeRest = 0, PATTERN_REST = 260;
   function setStripeT(p) {
-    if (p && p.setTransform && window.DOMMatrix) p.setTransform(new DOMMatrix().translateSelf(stripeNow[0], stripeNow[1]).rotateSelf(45).scaleSelf(0.5));
+    if (p && p.setTransform && window.DOMMatrix) p.setTransform(new DOMMatrix().translateSelf(stripeNow[0], stripeNow[1]).rotateSelf(45).scaleSelf(0.5 * stripeK));
+  }
+  function relayPatterns() {
+    stripeRest = 0;
+    if (!stripeAnchor || stripeK === 1) return;
+    // The zoom has moved since the last frame was drawn (frames can come slower than the zoom's steps): it is not at rest yet.
+    if (localScale() !== stripeS) { stripeRest = setTimeout(relayPatterns, PATTERN_REST); scheduleRender(); return; }
+    var ll = lonLatAt(cx, cy), q = ll ? projectLL(ll[0], ll[1]) : null;
+    // The patterns keep their place at the middle of the screen and take their own scale again from there.
+    if (q) stripeAnchor = { lon: ll[0], lat: ll[1], ox: 0, oy: 0, s: localScale() };
+    else stripeAnchor.s = localScale();
+    stripeK = 1;
+    if (q) stripeT = [q[0], q[1]];
+    scheduleRender();
   }
   function anchorStripes(fixed) {
     if (!fixed) {
-      var p = stripeAnchor ? projectLL(stripeAnchor.lon, stripeAnchor.lat) : null;
+      var S = localScale(), p = stripeAnchor ? projectLL(stripeAnchor.lon, stripeAnchor.lat) : null;
+      var k = stripeAnchor && stripeAnchor.s ? S / stripeAnchor.s : 1;
+      if (Math.abs(k - 1) < 1e-9) k = 1;
       // On the globe a far point does not move as the middle of the screen does when the globe turns, so the anchor is kept within a
       // screen of the middle (it was within 0.6 of the globe's radius, which is many screens away once zoomed in).
       if (!p || Math.hypot(p[0] - cx, p[1] - cy) > (flat ? Math.max(W, H) : Math.min(B.r * 0.6, Math.max(W, H)))) {
         var ll = lonLatAt(cx, cy), q = ll ? projectLL(ll[0], ll[1]) : null;
-        if (q) { stripeAnchor = { lon: ll[0], lat: ll[1], ox: stripeT[0] - q[0], oy: stripeT[1] - q[1] }; p = q; }
+        // A new anchor in the middle of a zoom keeps the scale the patterns were laid at, and their shift in that scale's pixels.
+        if (q) { stripeAnchor = { lon: ll[0], lat: ll[1], ox: (stripeT[0] - q[0]) / k, oy: (stripeT[1] - q[1]) / k, s: stripeAnchor && stripeAnchor.s ? stripeAnchor.s : S }; p = q; }
       }
-      if (p && stripeAnchor) stripeT = [p[0] + stripeAnchor.ox, p[1] + stripeAnchor.oy];
+      if (p && stripeAnchor) stripeT = [p[0] + stripeAnchor.ox * k, p[1] + stripeAnchor.oy * k];
+      if (k !== stripeK || (k !== 1 && !stripeRest)) {
+        // The scale moved in this frame, or is still off its own: wait for it to rest.
+        if (stripeRest) clearTimeout(stripeRest);
+        stripeRest = k !== 1 ? setTimeout(relayPatterns, PATTERN_REST) : 0;
+      }
+      stripeK = k; stripeS = S;
     }
+    var kNow = stripeK;
+    if (fixed) stripeK = 1;
     stripeNow = fixed ? [0, 0] : stripeT;
     stripeCache.forEach(setStripeT);
     hatchCache.forEach(setHatchT);
     setMarshT(marshPat);
+    stripeK = kNow;
   }
   var STRIPE_LINE = 0.35;
   function stripes(cols) {
@@ -5848,7 +5879,7 @@
   // (claimInk), the borders' ink at HATCH_DARK, as the stripes' dividing lines are drawn in it.
   var HATCH_GAP = 18, HATCH_LINE = 2, HATCH_DARK = 0.55;
   function setHatchT(p) {
-    if (p && p.setTransform && window.DOMMatrix) p.setTransform(new DOMMatrix().translateSelf(stripeNow[0], stripeNow[1]).rotateSelf(-45).scaleSelf(0.5));
+    if (p && p.setTransform && window.DOMMatrix) p.setTransform(new DOMMatrix().translateSelf(stripeNow[0], stripeNow[1]).rotateSelf(-45).scaleSelf(0.5 * stripeK));
   }
   function hatch(ink) {
     var col = ink >= 0 ? pal.bands[ink] : pal.border, key = ink + "|" + col, p = hatchCache.get(key);
@@ -12379,6 +12410,7 @@
     turn: function (deg) { rollBy(deg); writeHash(); },
     roll: function () { return view.roll; },
     lonLatAt: function (x, y) { return lonLatAt(x, y); },
+    patternScale: function () { return stripeK; },
     // The scale bar: km a pixel at the centre (0 where it isn't shown), and whether it is showing; wake() as a move would.
     scale: function (wake) { if (wake) scaleWake(); return { kmPerPx: scaleKmPerPx(), on: scaleBox.classList.contains("is-on"), km: $("scale-km-n").textContent, mi: $("scale-mi-n").textContent }; },
     project: function (lon, lat) { return projectLL(lon, lat); },
