@@ -1,7 +1,7 @@
 // CHRONIA: land a colony claimed and did not yet control (the partition of Africa; Noah, 17 December 2026: "a colony
 // claimed but did not yet control should show the claim as well (for example hatched)"). The land stays its African
 // state's, in its colour and name, with thin lines of the claimant colony's colour over the fill; the card says "Claimed
-// by {colony} since {date}"; the key has "Claimed, not yet controlled"; and __chronia.hitAt(x, y, true) gives the claim.
+// by {colony} since {date}"; the key has "Colonial claim" (Noah, 23 December 2026; "Claimed, not yet controlled" before); and __chronia.hitAt(x, y, true) gives the claim.
 // First run on 18 December 2026 against a local preview (23 checks), which found that the card's function had the name of
 // an existing one (claimsOf, of the sign-in code) and threw on every click; it is landClaimsOf now.
 //   node tools/chronia-claims-check.mjs [claims URL] [today's URL]
@@ -114,8 +114,8 @@ const offFill = (px, fill) => px.length ? px.filter((p) => dist(p, fill) > 30).l
   const tipText = await tipAt();
   say(/^Yeke Kingdom/.test(tipText) && /claimed by the Congo Free State \(Belgium\)$/.test(tipText), "the tooltip over the Yeke Kingdom names its claimant: claimed by the Congo Free State (Belgium)", tipText);
   await page.mouse.move(5, 5);
-  say((await page.evaluate(() => window.__chronia.keyRows())).includes("claim"), "the key shows \"Claimed, not yet controlled\"");
-  say(await page.evaluate(() => { const li = document.querySelector('#key-list li[data-key="claim"]'); return li ? li.textContent.trim() : null; }) === "Claimed, not yet controlled", "the key's label");
+  say((await page.evaluate(() => window.__chronia.keyRows())).includes("claim"), "the key shows \"Colonial claim\"");
+  say(await page.evaluate(() => { const li = document.querySelector('#key-list li[data-key="claim"]'); return li ? li.textContent.trim() : null; }) === "Colonial claim", "the key's label");
 
   // The hatching: the Free State's colour is read from its fill on its own land, and its strong form is the line's.
   let cfs = null;
@@ -168,7 +168,7 @@ const offFill = (px, fill) => px.length ? px.filter((p) => dist(p, fill) > 30).l
   await goTo(page, "1890-07-01", BUNKEYA, 14, "Yeke Kingdom");
   const f = await cardFacts(page, "Yeke Kingdom", /1885/);
   say(/Revendiqué par .+ depuis le 1 juillet 1885/.test(f), "in French: \"Revendiqué par … depuis le 1 juillet 1885\"", f);
-  say(await page.evaluate(() => { const li = document.querySelector('#key-list li[data-key="claim"]'); return li ? li.textContent.trim() : null; }) === "Revendiqué, pas encore contrôlé", "in French, the key's label");
+  say(await page.evaluate(() => { const li = document.querySelector('#key-list li[data-key="claim"]'); return li ? li.textContent.trim() : null; }) === "Revendication coloniale", "in French, the key's label");
   say(errors.length === 0, "no error on the French page", errors);
   await close();
 }
