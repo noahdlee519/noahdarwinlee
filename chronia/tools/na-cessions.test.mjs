@@ -4,7 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
-import { controlYear, readCessions, layNation, royceNations, ROYCE_NATIONS, REGION_CLAIMS } from "./na-cessions.mjs";
+import { controlYear, readCessions, layNation, royceNations, ROYCE_NATIONS, REGION_CLAIMS, HELD_LATER } from "./na-cessions.mjs";
 import * as NA from "./na-nations.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -135,4 +135,20 @@ test("a nation's own cession ends its hold; on land only others ceded it stays u
   // A third nation on the same land: to the Kaw's cession (1825), and where the reserve was then made, to its first date (1829), not
   // its last; the corner to 1869.
   assert.equal(held("Pawnee", 1825), all); assert.equal(held("Pawnee", 1826), reserve + "," + corner); assert.equal(held("Pawnee", 1829), reserve + "," + corner); assert.equal(held("Pawnee", 1830), corner); assert.equal(held("Pawnee", 1870), "");
+});
+
+// Noah, 23 December 2026: "please work on applying the next regions" (the survey's second: Texas's last years). Royce ends the
+// Comanche's title on the Llano Estacado in 1865 and 1867; they held it until the Red River War.
+test("the Llano Estacado is the Comanche's and the Kiowa's to the end of 1874, whatever Royce's areas under it say", () => {
+  const cess = readCessions(resolve(here, "na-cessions.json"), 1885, boxOf, HELD_LATER);
+  assert.equal(cess.length, 718);
+  const llano = cess.find((c) => c.n === "llano");
+  assert.equal(llano.from, 1875); // in force on 1 July 1875: Quanah Parker came in on 2 June
+  assert.deepEqual([...llano.names].sort(), ["Comanche", "Kiowa"]);
+  // On a piece of the Staked Plains inside Royce's area 478 (ceded in 1865, so the United States' from 1866 without the ring):
+  const land = sq(-102.5, 33, -101, 34.5);
+  const years = (name, list) => (layNation({ name, parts: [{ key: "Texas", polys: land }], rest: [], first: 1846, last: 1885, cess: list.filter((c) => c.n === "478" || c.n === "llano").map((c) => ({ ...c, polys: sq(-103.04, 32, -100, 36.5), box: [-103.04, 32, -100, 36.5] })), mexico: () => "", ops }) || []).map((g) => [g.first, g.last, g.claimant]);
+  // (The test's union keeps boxes that lie over one another, so the years come in two pieces here; the builder joins them.)
+  assert.deepEqual(years("Comanche", cess), [[1846, 1865, "United States"], [1866, 1874, "United States"]]);
+  assert.deepEqual(years("Comanche", cess.filter((c) => c.n !== "llano")), [[1846, 1865, "United States"]]);
 });

@@ -9,7 +9,7 @@ import { dateChanges, DAYS_FROM } from "./dated-days.mjs";
 import { applyWW2 } from "./ww2-borders.mjs";
 import { buildColonies, NATIVE_KEEP, BRITISH_AMERICA, COLONIES_TO } from "./na-colonies.mjs";
 import * as NA_TABLE from "./na-nations.mjs";
-import { readCessions, layNation, CLAIMS_FROM, CLAIMS_TO } from "./na-cessions.mjs";
+import { readCessions, layNation, CLAIMS_FROM, CLAIMS_TO, HELD_LATER } from "./na-cessions.mjs";
 import { buildNapoleonic, NAPOLEONIC_FROM, NAPOLEONIC_TO } from "./napoleonic.mjs";
 import { europeFromCShapes, statesOfDay, CSE_HOLDER } from "./cshapes-europe.mjs";
 import { healNodes } from "./heal-nodes.mjs";
@@ -27,6 +27,7 @@ import { saRows, saOwners, SAF_FROM, SAF_TO, SAF_OFF_KM2, SAF_KEEP_KM2, SAF_KEEP
 import { hornRows, hornOwners, HORN_FROM, HORN_TO, HORN_OFF_KM2, HORN_KEEP_KM2, HORN_KEEP_THICK_KM } from "./horn.mjs";
 import { nileRows, nileOwners, NILE_FROM, NILE_TO, NILE_START, NILE_OFF_KM2, NILE_KEEP_KM2, NILE_KEEP_THICK_KM } from "./nile.mjs";
 import { tableSpans, lateRuns, checkRows, PARTITION_TO } from "./africa-partition.mjs";
+import { scRows, scOwners, SC_FROM, SC_TO, SC_START, SC_OFF_KM2, SC_KEEP_KM2, SC_KEEP_THICK_KM } from "./southern-cone.mjs";
 import { buildCaribbean, CAR_FROM, CAR_TO, CAR_OFF_KM2, CAR_KEEP_KM2, CAR_KEEP_THICK_KM } from "./caribbean.mjs";
 import { buildAustralia, COLONIES as AUS_COLONIES, AUSTRALIA_FROM, AUSTRALIA_TO, AUSTRALIA_BOX, AUSTRALIA_OLD } from "./australia.mjs";
 import { buildItaly, ITALY_FROM, ITALY_TO, LATIN_LEAGUE, LEAGUE_FROM, LEAGUE_TO } from "./italy-early.mjs";
@@ -3897,6 +3898,33 @@ function addPartition(list, csNames, endDay) {
   return list;
 }
 
+// The Southern Cone's frontier, 1776 to 1885, from its own table (tools/southern-cone.mjs; Noah, 23 December 2026: "please work on
+// applying the next regions"): the Pampas, Patagonia, the Araucanía, and the Argentine Chaco as their peoples' land, claimed by the
+// states, until the day each piece was taken. Its spans are made by the machinery Africa's tables share (tableSpans: a claim is part
+// of what makes a span), but the table is not the partition's: it ends with 1885, and nothing of it is laid over CShapes. It runs
+// after the Americas' peoples are carried (nativeCarry), so the carried peoples give way to it on its land.
+const southernCone = (list) => {
+  const zonesPath = resolve(here, "southern-cone-zones.json");
+  if (!existsSync(zonesPath)) { console.log("southerncone: no tools/southern-cone-zones.json, so the Southern Cone keeps its source shapes"); return list; }
+  const t0 = Date.now();
+  const topo = JSON.parse(readFileSync(zonesPath, "utf8"));
+  const notes = [];
+  const C = tableSpans({ topo, client, rewind, polysOf, log: (m) => notes.push(m) }, { rows: scRows(), owners: scOwners(), label: "southerncone", start: SC_START });
+  notes.forEach((m) => console.log("southerncone: " + m));
+  const { list: cut, mb, dropped, cuts, shorn } = maskOut(list, C.mask, SC_FROM, SC_TO, { offKm2: SC_OFF_KM2, keepKm2: SC_KEEP_KM2, keepThickKm: SC_KEEP_THICK_KM });
+  list = cut;
+  const spans = C.spans.map(({ host, from, to, ...s }) => withBox({ ...s, src: "southerncone", host }));
+  let hosted = 0;
+  for (const t of spans) {
+    if (!t.host || t.noLabel) continue;
+    const size = cellSum(t.cells);
+    if (list.some((s) => s.name === t.name && s.first <= t.last && t.first <= s.last && cellSum(s.cells || cellsOf(s.polys)) > size)) { t.noLabel = true; hosted++; }
+  }
+  spans.forEach((t) => { delete t.host; if (!t.dayFrom) delete t.dayFrom; if (!t.dayTo) delete t.dayTo; });
+  const { cutSpans, quiet } = tableJoin(list, spans, SC_FROM, SC_TO, mb);
+  console.log("southerncone: " + spans.length + " spans (" + spans.filter((x) => x.claimant).length + " of them claimed) on " + C.zones + " zones in " + C.rows + " rows, " + cuts + " cuts, " + dropped + " spans dropped whole, " + shorn + " spans cleared of pieces on its land, " + quiet + " source spans left with no name beside the table's, " + hosted + " pieces of larger states unlabelled, " + Math.round((Date.now() - t0) / 1000) + " s");
+  return list.concat(cutSpans);
+};
 // Australia's colonies from 1788 to 1885 (`tools/australia.mjs`): the sources' colonies are dropped in those years, and every
 // other span, the Aboriginal nations among them, loses the land the colonies held in each year; what the cut leaves of a span
 // off the land (a source's coarser shore against Natural Earth's) is dropped.
@@ -4715,7 +4743,7 @@ const MEX_HELD = /^(Spanish Texas|Alta California|Santa Fe de Nuevo México)$/, 
 const isUSClaim = (s) => s.src === "acq" && s.name === "United States" && !s.claims && !s.people;
 const NA_CESSIONS = (() => {
   const path = resolve(here, "na-cessions.json");
-  return existsSync(path) ? readCessions(path, US_TO, boxOf) : null;
+  return existsSync(path) ? readCessions(path, US_TO, boxOf, HELD_LATER) : null;
 })();
 // The spans the nations do not give way to: the United States' claim, the spans that hold Mexico City from 1822 to MEX_HELD_TO (Mexico
 // under each of its names), and the disputes of the acquisitions step (the Oregon Country, Texas's claim, and the land the United
@@ -4779,7 +4807,7 @@ const africaCarry = (list) => peopleCarry(list, { region: AFRICA_BOX, inRegion: 
 // A fast build with CHRONIA_MODERN whose box does not reach the Americas (its west edge east of 30° W) leaves out their steps too (naHere), which took a fast build of
 // Africa some minutes and drew nothing in it.
 const naHere = (f) => (FAST_MODERN && NA_BOX[0] > -30 ? (list) => list : f);
-dated = fillSmallGaps(resolveOverlaps(naHere(caribbean)(naStep(australia)(naStep(nile)(naStep(horn)(naStep(southern)(naStep(eastCentral)(naStep(guinea)(naStep(westAfrica)(naStep(centralAsia)(naStep(caucasus)(naStep(napoleonic)(naStep(medieval)(naStep(africaCarry)(naStep(nativeCarry)(naHere(naClaims)(naHere(naNations)(naHere(britishAmerica)(naHere(canada)(naHere(northAmerica)(naStep(southAsia)(naHere(colonies)(naStep(redraw1886)(naStep(italy)(naStep(stages)(dated)))))))))))))))))))))))), "from " + DATED_FROM + " to " + DATED_TO));
+dated = fillSmallGaps(resolveOverlaps(naHere(caribbean)(naStep(southernCone)(naStep(australia)(naStep(nile)(naStep(horn)(naStep(southern)(naStep(eastCentral)(naStep(guinea)(naStep(westAfrica)(naStep(centralAsia)(naStep(caucasus)(naStep(napoleonic)(naStep(medieval)(naStep(africaCarry)(naStep(nativeCarry)(naHere(naClaims)(naHere(naNations)(naHere(britishAmerica)(naHere(canada)(naHere(northAmerica)(naStep(southAsia)(naHere(colonies)(naStep(redraw1886)(naStep(italy)(naStep(stages)(dated))))))))))))))))))))))))), "from " + DATED_FROM + " to " + DATED_TO));
 // Crumbs of Cliopatria's and historical-basemaps' shapes in empty land (Noah, 14 December 2026, of 15 July 1815: in the Empty Quarter west
 // of Oman, "one small dark patch" named "Emirate of Diriyah", "same random diriyah patch here"). Cliopatria draws the Emirate of Diriyah
 // (later Nejd) from 1803 to 1845 with outposts as detached specks of 24 to 170 km2 where no state is drawn at all (at 55.0 E 20.0 N, 55.6 E 21.8 N; the specks at 55.8 E 23.4 N

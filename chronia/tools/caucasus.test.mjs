@@ -46,3 +46,23 @@ test("the North Caucasus is never blank and Kabarda is Russian from Küçük Kay
   assert.equal(ownerOn("RUS/Republic of Adygea", "1863-07-01"), "ZICHS");
   assert.equal(ownerOn("RUS/Republic of Adygea", "1865-07-01"), "RUS");
 });
+
+// Noah, 21 December 2026: "find areas that were claimed but not controlled". The land is its people's or the Imamate's, and the
+// empire that a treaty gave it to is its claimant until the day it was taken.
+test("claims: Circassia the Ottomans' from Jassy and Russia's from Adrianople; the mountaineers and the Imamate claimed by Russia", () => {
+  const at = (unit, iso) => { const row = caucasusRows().find((r) => r.units.includes(unit)), d = day(iso), p = row.per.find((q) => q.a <= d && d <= q.b); return [p.k, p.c || null]; };
+  assert.deepEqual(at("RUS/Republic of Adygea", "1791-07-01"), ["ZICHS", null]);
+  assert.deepEqual(at("RUS/Republic of Adygea", "1792-01-09"), ["ZICHS", "OTT"]);
+  assert.deepEqual(at("RUS/Republic of Adygea", "1829-09-13"), ["ZICHS", "OTT"]);
+  assert.deepEqual(at("RUS/Republic of Adygea", "1829-09-14"), ["ZICHS", "RUS"]);
+  assert.deepEqual(at("RUS/Republic of Adygea", "1864-05-20"), ["ZICHS", "RUS"]);
+  assert.deepEqual(at("RUS/Republic of Adygea", "1864-05-21"), ["RUS", null]);
+  assert.deepEqual(at("RUS/Chechen Republic", "1813-10-23"), ["CHECHENS", null]);
+  assert.deepEqual(at("RUS/Chechen Republic", "1813-10-24"), ["CHECHENS", "RUS"]);
+  assert.deepEqual(at("RUS/Chechen Republic", "1850-07-01"), ["IMAMATE", "RUS"]);
+  assert.deepEqual(at("RUS/Chechen Republic", "1859-04-13"), ["RUS", null]);
+  assert.deepEqual(at("RUS/Republic of Dagestan{DAG_AVAR}", "1845-07-01"), ["IMAMATE", "RUS"]);
+  assert.deepEqual(at("RUS/Republic of Dagestan{DAG_AVAR}", "1860-07-01"), ["AVAR", null]);
+  // No other row carries a claim: a vassal by treaty is a dependency, as before.
+  assert.equal(caucasusRows().filter((r) => r.per.some((p) => p.c)).length, 3);
+});

@@ -219,6 +219,36 @@ if (process.env.CHRONIA_CLAIMS_US !== "0") {
   await close();
 }
 
+// Part 5: the regions of 23 December 2026 (Noah: "please work on applying the next regions"): the Kazakh steppe after the khans,
+// Circassia, Chechnya, and the Imamate, the Llano Estacado, and the Southern Cone's frontier. Skipped with CHRONIA_CLAIMS_NEXT=0.
+if (process.env.CHRONIA_CLAIMS_NEXT !== "0") {
+  const { page, errors, close } = await open(claimsBase);
+  for (const [date, ll, want, claim, what] of [
+    ["1830-07-01", [61.3, 48.6], "Kazakhs", "Russian Empire", "the Irgiz in 1830 is the Kazakhs', claimed by Russia"],
+    ["1850-07-01", [61.3, 48.6], "Russian Empire", null, "the Irgiz in 1850 is Russia's (the forts of 1845)"],
+    ["1826-07-01", [69.4, 53.3], "Russian Empire", null, "Kokchetav in 1826 is Russia's (the district of April 1824)"],
+    ["1800-07-01", [39.5, 44.5], "Circassians", "Ottoman Empire", "Circassia in 1800, claimed by the Ottoman Empire (Jassy, 1792)"],
+    ["1840-07-01", [39.5, 44.5], "Circassians", "Russian Empire", "Circassia in 1840, claimed by Russia (Adrianople, 1829)"],
+    ["1850-07-01", [45.7, 43.2], "Caucasian Imamate", "Russian Empire", "the Imamate in Chechnya in 1850, claimed by Russia"],
+    ["1870-07-01", [-102, 33.5], "Comanche", "United States", "the Llano Estacado in 1870 is the Comanche's, claimed by the United States"],
+    ["1875-07-01", [-102, 33.5], "United States", null, "the Llano Estacado in 1875 is the United States' (Quanah Parker came in on 2 June)"],
+    ["1800-07-01", [-72.6, -38.7], "Wallmapu (Mapuche)", null, "the Araucanía in 1800 is the Mapuche's, with no claim"],
+    ["1857-07-01", [-72.6, -38.7], "Wallmapu (Mapuche)", "Chile", "the Araucanía in 1857, claimed by Chile"],
+    ["1882-07-01", [-72.6, -38.7], "Chile", null, "Temuco in 1882 is Chile's (24 February 1881)"],
+    ["1857-07-01", [-63.4, -37.2], "Wallmapu (Mapuche)", "Argentine Confederation", "the Salinas Grandes in 1857, claimed by the Argentine Confederation"],
+    ["1880-07-01", [-63.4, -37.2], "Argentina", null, "the Salinas Grandes in 1880 are Argentina's (the Río Negro, 1879)"],
+    ["1885-07-01", [-70, -49], "Aónikenk (Tehuelche)", "Argentina", "Santa Cruz in 1885 is still the Aónikenk's, claimed by Argentina"],
+    ["1857-07-01", [-59.5, -25], "Qom", "Paraguay", "Formosa in 1857 is the Qom's, claimed by Paraguay"],
+    ["1880-07-01", [-59.5, -25], "Qom", "Argentina", "Formosa's interior in 1880, claimed by Argentina (the treaty of 1876)"],
+  ]) {
+    await goTo(page, date, ll, 12, want);
+    const h = await hitFull(page, ll);
+    say(h && h.name === want && (h.claim || null) === claim, what, h);
+  }
+  say(errors.length === 0, "no error on the page with the claims of 23 December", errors);
+  await close();
+}
+
 await browser.close();
 console.log(bad ? `${bad} of ${n} checks failed` : `all ${n} checks passed`);
 process.exit(bad ? 1 : 0);

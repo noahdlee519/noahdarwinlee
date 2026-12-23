@@ -1,3 +1,4 @@
+import { parseEntry } from "./africa-partition.mjs";
 export const CA_FROM = 1500, CA_TO = 1885, CA_OFF_KM2 = 10000, CA_KEEP_KM2 = 5000, CA_KEEP_THICK_KM = 15;
 const START = "1500-01-01", END = "1885-12-31";
 const BY_DAY_FROM = "1648-01-01";
@@ -67,7 +68,19 @@ const D = {
   SHUGHNAN_AFG: "1883-10-01",
   TEJEN: "1884-01-01",
   MERV: "1884-03-16",
-  PANJDEH: "1885-03-30"
+  PANJDEH: "1885-03-30",
+  // The steppe after the khans (22 December 2026; see the note above the rows): the day Russia first sat on the land, an outer
+  // district's seat or a fort. A year alone is counted from the next 1 January, as the forts above are.
+  AYAGUZ_OKRUG: "1832-01-01",       // the Ayaguz outer district, 1831
+  AKMOLINSK_OKRUG: "1832-08-22",    // the Akmolinsk outer district
+  BAYANAUL_OKRUG: "1834-01-01",     // the Bayan-Aul outer district, 1833
+  AMANKARAGAI_OKRUG: "1835-01-01",  // the Aman-Karagai outer district, 1834
+  KOKPEKTY_OKRUG: "1845-01-01",     // the Kokpekty outer district, 1844
+  ULUTAU: "1847-01-01",             // the Ulutau post, 1846, as Kenesary left the steppe
+  STEPPE_FORTS: "1846-01-01",       // the Orenburg and Ural forts on the Turgay and the Irgiz, 1845
+  MANGYSHLAK: "1847-01-01",         // Fort Novo-Petrovskoye on Mangyshlak, 1846
+  RAIM: "1848-01-01",               // Fort Raim at the Syr Darya's mouth, 1847
+  STEPPE_1869: "1870-01-01"         // the forts of Ak-Tyube and Uil, 1869, under the Provisional Statute of 21 October 1868
 };
 
 const O = {};
@@ -117,34 +130,52 @@ add([...KZ("West Kazakhstan", ["Dzhanybekskiy", "Kaztalovskiy", "Urdinskiy", "Dz
   tl("1500 NOGAI", "1630 KALMYK", D.KALMYK_END + " RUS", D.BUKEY + " BUKEY", D.BUKEY_END + " RUS"));
 add(KZ("West Kazakhstan", ["Zelenovskiy", "Terektinskiy"]), tl("1500 NOGAI", "1613 RUS"));
 add([...KZ("West Kazakhstan", ["Akzhaikskiy"]), ...KZ("Atyrau", ["Atyrau", "Makhambetskiy", "Inderskiy"])], tl("1500 NOGAI", "1630 KALMYK", "1647 RUS"));
-add([...KZ("West Kazakhstan", ["Syrymskiy", "Karatobinskiy", "Chingirlauskiy", "Burlinskiy"]), ...KZ("Atyrau", ["Kzylkoginskiy", "Zhylyoyskiy", "Makatskiy"]), "KAZ/Mangystau",
-  ...KZ("Aktobe", ["Bayganinskiy", "Temirskiy", "Kargalinskiy", "Khobdinskiy", "Martukskiy", "Alginskiy", "Aqtobe", "Uilskiy"])],
-  tl("1500 NOGAI", "1630 KALMYK", "1700 KAZAKH", D.JUZ + " JUNIOR", D.JUNIOR_END + " RUS"));
-add([...KZ("Aktobe", ["Irgizskiy", "Shalkarskiy", "Mugalzharskiy", "Aytekebiyskiy", "Khromtauskiy"]), ...KZ("Kostanay", ["Amangel'dinskiy", "Dzhangil'dinskiy", "Arkalyk"]),
-  ...KZ("Kyzylorda", ["Aral'skiy", "Kazalinskiy"])],
-  tl("1500 KAZAKH", D.JUZ + " JUNIOR", D.JUNIOR_END + " RUS"));
+// The steppe after the khans (22 December 2026; Noah, 21 and 23 December 2026: "find areas that were claimed but not controlled",
+// "please work on applying the next regions"). Russia abolished the khan's office in the Middle jüz in 1822 and in the Junior jüz in
+// 1824, and until 22 December 2026 the map gave it the whole steppe from those years. It claimed the steppe then, and came to sit on it
+// district by district: the land is the Kazakhs', claimed by Russia (STEPPE), from the khanate's end to the day an outer district's
+// seat or a fort was first set on it. The land beside the old lines (the Ilek and the Ural, the Ishim and the Irtysh), and the
+// districts of Kokchetav and Karkaralinsk, opened in April 1824, are Russia's from the khanate's end as before.
+const STEPPE = (from, to) => [from + " KAZAKHS claim:RUS", to + " RUS"];
+const NOGAI_JUNIOR = ["1500 NOGAI", "1630 KALMYK", "1700 KAZAKH", D.JUZ + " JUNIOR"];
+add([...KZ("West Kazakhstan", ["Chingirlauskiy", "Burlinskiy"]), ...KZ("Aktobe", ["Kargalinskiy", "Khobdinskiy", "Martukskiy"])], tl(...NOGAI_JUNIOR, D.JUNIOR_END + " RUS"));
+add([...KZ("West Kazakhstan", ["Syrymskiy", "Karatobinskiy"]), ...KZ("Atyrau", ["Kzylkoginskiy", "Zhylyoyskiy", "Makatskiy"]),
+  ...KZ("Aktobe", ["Bayganinskiy", "Temirskiy", "Alginskiy", "Aqtobe", "Uilskiy"])],
+  tl(...NOGAI_JUNIOR, ...STEPPE(D.JUNIOR_END, D.STEPPE_1869)));
+add("KAZ/Mangystau", tl(...NOGAI_JUNIOR, ...STEPPE(D.JUNIOR_END, D.MANGYSHLAK)));
+add([...KZ("Aktobe", ["Irgizskiy", "Shalkarskiy", "Mugalzharskiy", "Aytekebiyskiy", "Khromtauskiy"]), ...KZ("Kostanay", ["Amangel'dinskiy", "Dzhangil'dinskiy", "Arkalyk"])],
+  tl("1500 KAZAKH", D.JUZ + " JUNIOR", ...STEPPE(D.JUNIOR_END, D.STEPPE_FORTS)));
+add(KZ("Kyzylorda", ["Aral'skiy", "Kazalinskiy"]), tl("1500 KAZAKH", D.JUZ + " JUNIOR", ...STEPPE(D.JUNIOR_END, D.RAIM)));
 add([...KZ("Kyzylorda", ["Qyzylorda", "Terenozekskiy", "Karmakchinskiy", "Zhalagashskiy"]), "KAZ/Baikonur"],
   tl("1500 KAZAKH", D.JUZ + " JUNIOR", D.AK_MECHET_KOKAND + " KOKAND", D.AK_MECHET + " RUS"));
 add(KZ("Kyzylorda", ["Shieliyskiy", "Zhanakorganskiy"]), tl("1500 KAZAKH", D.JUZ + " MIDDLE", D.AK_MECHET_KOKAND + " KOKAND", D.SYR_KOKAND_END + " RUS"));
 
-add([...KZ("Kostanay", ["Altynsarinskiy", "Auliekol'skiy", "Denisovskiy", "Fyodorovskiy", "Kamystinskiy", "Karabalykskiy", "Karasuskiy", "Mendykarinskiy", "Naurzumskiy", "Qostanay", "Sarykol'skiy", "Taranovskiy", "Uzunkol'skiy", "Zhitikarinskiy"]),
-  "KAZ/Akmola", "KAZ/Nur-Sultan", "KAZ/Karaganda", ...KZ("Pavlodar", ["Bayanaul'skiy", "Ekibastuz", "Mayskiy", "Aktogayskiy"]),
-  ...KZ("East Kazakhstan", ["Abayskiy", "Ayagozskiy", "Beskaragayskiy", "Zharminskiy"])],
-  tl("1500 KAZAKH", D.JUZ + " MIDDLE", D.MIDDLE_END + " RUS"));
+const KAZAKH_MIDDLE = ["1500 KAZAKH", D.JUZ + " MIDDLE"];
+// The Kokchetav and Karkaralinsk districts (29 and 8 April 1824).
+add([...KZ("Akmola", ["Zerendinskiy", "Shuchinskiy", "Enbekshil'derskiy", "Sandyktauskiy", "Bulandynskiy"]), ...KZ("Karaganda", ["Karkaralinskiy", "Bukhar-Zhyrauskiy"])],
+  tl(...KAZAKH_MIDDLE, D.MIDDLE_END + " RUS"));
+add(KZ("Kostanay", ["Altynsarinskiy", "Auliekol'skiy", "Denisovskiy", "Fyodorovskiy", "Kamystinskiy", "Karabalykskiy", "Karasuskiy", "Mendykarinskiy", "Naurzumskiy", "Qostanay", "Sarykol'skiy", "Taranovskiy", "Uzunkol'skiy", "Zhitikarinskiy"]),
+  tl(...KAZAKH_MIDDLE, ...STEPPE(D.MIDDLE_END, D.AMANKARAGAI_OKRUG)));
+add([...KZ("Akmola", ["Akkol'skiy", "Arshalynskiy", "Astrakhansiy", "Atbasarskiy", "Egindykol'skiy", "Ereymengauskiy", "Esil'skiy", "Korgalzhynskiy", "Shortandinskiy", "Tselinogradskiy", "Zhaksynskiy", "Zharkainskiy"]),
+  "KAZ/Nur-Sultan", ...KZ("Karaganda", ["Abayskiy", "Nurinskiy", "Osakarovskiy"])],
+  tl(...KAZAKH_MIDDLE, ...STEPPE(D.MIDDLE_END, D.AKMOLINSK_OKRUG)));
+add(KZ("Karaganda", ["Ulytauskiy", "Zhanaarkinskiy", "Shetskiy", "Aktogayskiy"]), tl(...KAZAKH_MIDDLE, ...STEPPE(D.MIDDLE_END, D.ULUTAU)));
+add(KZ("Pavlodar", ["Bayanaul'skiy", "Ekibastuz", "Mayskiy", "Aktogayskiy"]), tl(...KAZAKH_MIDDLE, ...STEPPE(D.MIDDLE_END, D.BAYANAUL_OKRUG)));
+add(KZ("East Kazakhstan", ["Abayskiy", "Ayagozskiy", "Beskaragayskiy", "Zharminskiy"]), tl(...KAZAKH_MIDDLE, ...STEPPE(D.MIDDLE_END, D.AYAGUZ_OKRUG)));
 add(KZ("North Kazakhstan", ["Akzharskiy", "Ayyrtauskiy", "Shal Akyna", "Sovetskiy", "Taiynshinskiy", "Timiryazevskiy", "Tselinniy", "Ualikhanovskiy"]),
   tl("1500 SIBIR", D.SIBIR_END + " KAZAKH", D.JUZ + " MIDDLE", D.MIDDLE_END + " RUS"));
 add(KZ("North Kazakhstan", ["Kyzylzharskiy", "Mamlyutskiy", "Bulaevskiy", "Esil'skiy", "Zhambylskiy"]), tl("1500 SIBIR", D.SIBIR_END + " KAZAKH", D.JUZ + " MIDDLE", "1754-01-01 RUS"));
 add(KZ("Pavlodar", ["Pavlodarskiy", "Irtyshskiy", "Lebyazhinskiy", "Aksuskiy", "Kachirskiy", "Uspenskiy", "Sherbaktinskiy", "Zhelezinskiy"]), tl("1500 KAZAKH", D.JUZ + " MIDDLE", "1720 RUS"));
 add(KZ("East Kazakhstan", ["Semipalatinskiy", "Ulanskiy", "Glubokovskiy", "Shemonaikhinskiy", "Borodulikhinskiy"]), tl("1500 KAZAKH", "1650 DZUNGAR", "1720 RUS"));
 add(KZ("East Kazakhstan", ["Leninogorsk", "Zyryanovsk"]), tl("1500 KAZAKH", "1650 DZUNGAR", D.ALTAI + " RUS"));
-add(KZ("East Kazakhstan", ["Kokpektinskiy", "Urdzharskiy"]), tl("1500 KAZAKH", "1650 DZUNGAR", D.QING_DZUNGARIA + " MIDDLE", D.MIDDLE_END + " RUS"));
+add(KZ("East Kazakhstan", ["Kokpektinskiy", "Urdzharskiy"]), tl("1500 KAZAKH", "1650 DZUNGAR", D.QING_DZUNGARIA + " MIDDLE", ...STEPPE(D.MIDDLE_END, D.KOKPEKTY_OKRUG)));
 add(KZ("East Kazakhstan", ["Tarbagatayskiy", "Zaysanskiy", "Kurchumskiy", "Katon-Karagayskiy"]), tl("1500 KAZAKH", "1650 DZUNGAR", D.QING_DZUNGARIA + " MIDDLE", D.MIDDLE_END + " KAZAKHS", D.TARBAGATAI + " RUS"));
 
 add(KZ("Almaty", ["Taldyqorghan", "Karatal'skiy", "Koksuskiy", "Aksuskiy", "Sarkandskiy", "Alakolskiy", "Kerbulakskiy", "Balkhashskiy"]),
   tl("1500 MOGHUL", "1520 KAZAKH", "1650 DZUNGAR", D.QING_DZUNGARIA + " SENIOR", D.SENIOR_END + " RUS"));
 add(KZ("Almaty", ["Panfilovskiy", "Uygurskiy"]), tl("1500 MOGHUL", "1520 KAZAKH", "1650 DZUNGAR", D.QING_DZUNGARIA + " SENIOR", D.SENIOR_END + " KAZAKHS", D.TARBAGATAI + " RUS"));
 add(KZ("Almaty", ["Almaty", "Karasayskiy", "Talgarskiy", "Enbekshikazakhskiy", "Iliyskiy", "Zhambylskiy", "Raiymbekskiy"]),
-  tl("1500 MOGHUL", "1520 KAZAKH", "1650 DZUNGAR", D.QING_DZUNGARIA + " SENIOR", D.SENIOR_END + " KAZAKHS", D.VERNYI + " RUS"));
+  tl("1500 MOGHUL", "1520 KAZAKH", "1650 DZUNGAR", D.QING_DZUNGARIA + " SENIOR", ...STEPPE(D.SENIOR_END, D.VERNYI)));
 add(KZ("Jambyl", ["Shuskiy", "Kordayskiy"]), tl("1500 KAZAKH", "1650 DZUNGAR", D.QING_DZUNGARIA + " SENIOR", D.CHU_KOKAND + " KOKAND", D.PISHPEK + " RUS"));
 add(KZ("Jambyl", ["Merkenskiy", "Zhambylskiy", "Talasskiy", "Bayzakskiy", "Zhualynskiy", "Lugovskoy"]),
   tl("1500 KAZAKH", D.JUZ + " SENIOR", D.DZUNGAR_CITIES + " DZUNGAR", D.DZUNGAR_CITIES_END + " SENIOR", D.CHU_KOKAND + " KOKAND", D.AULIE_ATA + " RUS"));
@@ -205,11 +236,18 @@ const attrAt = (key, d) => { const out = {}; for (const [from, a] of O[key]) { i
 
 export function centralAsiaRows() {
   return LAND.map(([zones, t]) => {
-    const per = t.split(";").map((e) => e.trim()).filter(Boolean).map((e) => { const [d, k] = e.split(/\s+/); return { a: toDay(dateOf(d)), k }; });
+    const per = t.split(";").map((e) => e.trim()).filter(Boolean).map((e) => { const { d, k, c } = parseEntry(e); return { a: toDay(dateOf(d)), k, ...(c ? { c } : {}) }; });
     per.forEach((p, i) => {
       if (!O[p.k]) throw new Error("centralasia: no owner " + p.k + " for " + zones[0]);
       if (toDay(O[p.k][0][0]) > p.a) throw new Error("centralasia: " + p.k + " has no name on " + isoOf(p.a) + " for " + zones[0]);
       if (i && p.a <= per[i - 1].a) throw new Error("centralasia: the dates for " + zones[0] + " are out of order at " + isoOf(p.a));
+      // A claim (\"claim:KEY\", as in Africa's tables: tools/africa-partition.mjs): the land is still its owner's, and KEY, another
+      // owner of the table, claims it from that day to the row's next entry.
+      if (p.c) {
+        if (!O[p.c]) throw new Error("centralasia: no owner " + p.c + " to claim " + zones[0]);
+        if (p.c === p.k) throw new Error("centralasia: " + p.k + " claims its own land at " + zones[0]);
+        if (toDay(O[p.c][0][0]) > p.a) throw new Error("centralasia: the claimant " + p.c + " has no name on " + isoOf(p.a) + " for " + zones[0]);
+      }
       p.b = i + 1 < per.length ? per[i + 1].a - 1 : toDay(END);
     });
     if (per[0].a !== toDay(START)) throw new Error("centralasia: " + zones[0] + " does not start on " + START);
@@ -248,16 +286,18 @@ export function buildCentralAsia(env) {
     for (const blk of blocks) {
       const p = blk.per.find((q) => q.a <= a && a <= q.b);
       if (!p) continue;
-      if (!byOwner.has(p.k)) byOwner.set(p.k, []);
-      byOwner.get(p.k).push(...blk.items);
+      const key = p.k + "|" + (p.c || "");
+      if (!byOwner.has(key)) byOwner.set(key, []);
+      byOwner.get(key).push(...blk.items);
     }
-    for (const [k, items] of byOwner) {
-      const at = attrAt(k, a), sig = JSON.stringify(at) + "|" + items.slice().sort((x, y) => x - y).join(",");
-      const r = open.get(k);
+    for (const [key, items] of byOwner) {
+      const [k, c] = key.split("|"), claimant = c ? attrAt(c, a).name : "";
+      const at = attrAt(k, a), sig = JSON.stringify(at) + "|" + claimant + "|" + items.slice().sort((x, y) => x - y).join(",");
+      const r = open.get(key);
       if (r && r.sig === sig && r.b === a - 1) { r.b = b; continue; }
-      const row = { k, at, items, a, b, sig };
+      const row = { k, at, claimant, items, a, b, sig };
       raw.push(row);
-      open.set(k, row);
+      open.set(key, row);
     }
   }
   const shapes = new Map();
@@ -276,7 +316,7 @@ export function buildCentralAsia(env) {
     const at = r.at;
     spans.push({ name: at.name, wiki: at.wiki || at.name, ruler: at.ruler || "", status: at.status || 0, part: "", people: at.people || 0, b: 1, host: !!at.host,
       first, last, dayFrom: r.a > toDay(START) && r.a >= BY_DAY ? [first, r.a - DAY_1886] : null, dayTo: r.b < end && r.b >= BY_DAY ? [last, r.b - DAY_1886] : null,
-      from: isoOf(r.a), to: isoOf(r.b), polys });
+      from: isoOf(r.a), to: isoOf(r.b), polys, ...(r.claimant ? { claimant: r.claimant } : {}) });
   }
   return { spans, mask: shapeOf(ids.map((z, i) => i)), zones: ids.length, rows: rows.length };
 }

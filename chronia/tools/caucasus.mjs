@@ -16,6 +16,7 @@
 // The units only approximate the borders of the time, so every state here is dotted (b 1) but the empires, whose lines along the
 // Aras from 1828 and in the south-west from 1829 follow today's borders (b 2).
 
+import { parseEntry } from "./africa-partition.mjs";
 export const CAUCASUS_FROM = 1445, CAUCASUS_TO = 1885;
 const START = "1445-01-01", END = "1885-12-31";
 
@@ -57,6 +58,7 @@ const NADER_END = "1747-06-20";           // Nader killed: the khanates and Geor
 const KARTLI_KAKHETI = "1762-01-08";      // Kartli and Kakheti one kingdom under Heraclius II
 const KAINARJI = "1774-07-21";            // the Treaty of Küçük Kaynarca: Kabarda to Russia; the Kuban to an independent Crimea
 const CRIMEA = "1783-04-19";              // the Crimea and the Kuban annexed by Russia
+const JASSY = "1792-01-09";               // the Treaty of Jassy: Russia recognises the land south of the Kuban as the Ottomans'
 const GEORGIEVSK = "1783-07-24";          // Kartli-Kakheti a Russian protectorate
 const QAJAR_1795 = "1795-09-01";          // Agha Mohammad Khan's campaign: Erivan and Nakhchivan his vassals
 const ANNEX_1801 = "1801-09-12";          // Kartli-Kakheti annexed by Russia
@@ -193,21 +195,27 @@ add(["AZE/Balakan", "AZE/Zaqatala"], "1445 SHAKI; " + SHAKI_END + " IRAN; " + OT
 // ——— Dagestan ———
 add(["RUS/Republic of Dagestan"], "1445 SHAMKHAL; " + TARKI_END + " RUS");
 add(["RUS/Republic of Dagestan{DAG_N}"], GH + "; 1588 RUS");
-add(["RUS/Republic of Dagestan{DAG_AVAR}"], "1445 AVAR; " + IMAMATE_AVAR + " IMAMATE; " + GUNIB + " AVAR; " + AVAR_END + " RUS");
+add(["RUS/Republic of Dagestan{DAG_AVAR}"], "1445 AVAR; " + IMAMATE_AVAR + " IMAMATE claim:RUS; " + GUNIB + " AVAR; " + AVAR_END + " RUS");
 add(["RUS/Republic of Dagestan{DAG_LAK}"], "1445 SHAMKHAL; 1642 KAZIKUMUKH; " + GUNIB + " RUS");
 add(["RUS/Republic of Dagestan{DAG_KAIT}"], "1445 KAITAG; " + KAITAG_END + " RUS");
 add(["RUS/Republic of Dagestan{DAG_DERB}"], "1445 SHIRVAN; " + SHIRVAN_END + " IRAN; " + OTT_1590 + " OTT; " + NASUH + " IRAN; 1722-08-23 RUS; " + GANJA_1735 + " IRAN; " + NADER_END + " DERBENT; 1765 QUBA; " + DERBENT_1806 + " RUS");
 add(["RUS/Republic of Dagestan{DAG_LEZG}"], "1445 LEZGINS; " + GULISTAN + " RUS");
 
 // ——— The North Caucasus ———
-add(["RUS/Chechen Republic"], "1445 CHECHENS; " + IMAMATE_CHECHNYA + " IMAMATE; " + VEDENO + " RUS");
+// Claims (23 December 2026; Noah, 21 and 23 December 2026: "find areas that were claimed but not controlled", "please work on
+// applying the next regions"), written "claim:KEY" as in Africa's tables. Circassia south of the Kuban is the Circassians' to
+// 21 May 1864: the Ottomans' by Russia's own recognition at Jassy (9 January 1792), and Russia's from Adrianople (14 September
+// 1829), which ceded land neither empire held. The mountaineers of the north-east are claimed by Russia from the Treaty of
+// Gulistan (24 October 1813), by which Persia gave up Dagestan and Russia took its rulers under protection, and the Imamate that
+// rose among them in 1834 is claimed for all its years, to Vedeno and Gunib (1859).
+add(["RUS/Chechen Republic"], "1445 CHECHENS; " + GULISTAN + " CHECHENS claim:RUS; " + IMAMATE_CHECHNYA + " IMAMATE claim:RUS; " + VEDENO + " RUS");
 add(["RUS/Chechen Republic{CHE_N}"], GH + "; 1711 RUS");
 add(["RUS/Republic of Ingushetia"], "1445 INGUSH; " + INGUSH + " RUS");
 add(["RUS/Republic of North Ossetia-Alania"], "1445 OSSETIANS; " + KAINARJI + " RUS");
 add(["RUS/Republic of North Ossetia-Alania{MOZDOK}"], "1445 GOLD; 1466 GREAT; 1502-06-01 KABARDIA; 1763 RUS");
 add(["RUS/Kabardino-Balkaria"], "1445 GOLD; 1466 GREAT; 1502-06-01 KABARDIA; " + KAINARJI + " RUS");
 add(["RUS/Karachay-Cherkess Republic"], "1445 KARACHAY; " + KHASAUT + " RUS");
-add(["RUS/Republic of Adygea", "RUS/Krasnodar Krai{KUBAN_S}"], "1445 ZICHS; " + CIRCASSIA_END + " RUS");
+add(["RUS/Republic of Adygea", "RUS/Krasnodar Krai{KUBAN_S}"], "1445 ZICHS; " + JASSY + " ZICHS claim:OTT; " + ADRIANOPLE + " ZICHS claim:RUS; " + CIRCASSIA_END + " RUS");
 add(["RUS/Krasnodar Krai"], "1445 ZICHS; 1557 SMALL; " + KAINARJI + " CRIM; " + CRIMEA + " RUS");
 add(["RUS/Stavropol Krai"], GH + "; 1634 SMALL; " + KAINARJI + " CRIM; " + CRIMEA + " RUS");
 
@@ -227,11 +235,18 @@ const attrAt = (key, d) => { const out = {}; for (const [from, a] of O[key]) { i
 // The rows, checked: every owner known, its first entry on or before the land's, dates in order.
 export function caucasusRows() {
   return LAND.map(([units, tl]) => {
-    const per = tl.split(";").map((e) => e.trim()).filter(Boolean).map((e) => { const [d, k] = e.split(/\s+/); return { a: toDay(dateOf(d)), k }; });
+    const per = tl.split(";").map((e) => e.trim()).filter(Boolean).map((e) => { const { d, k, c } = parseEntry(e); return { a: toDay(dateOf(d)), k, ...(c ? { c } : {}) }; });
     per.forEach((p, i) => {
       if (!O[p.k]) throw new Error("caucasus: no owner " + p.k + " for " + units[0]);
       if (toDay(O[p.k][0][0]) > p.a) throw new Error("caucasus: " + p.k + " has no name on " + isoOf(p.a) + " for " + units[0]);
       if (i && p.a <= per[i - 1].a) throw new Error("caucasus: the dates for " + units[0] + " are out of order at " + isoOf(p.a));
+      // A claim (\"claim:KEY\", as in Africa's tables: tools/africa-partition.mjs): the land is still its owner's, and KEY, another
+      // owner of the table, claims it from that day to the row's next entry.
+      if (p.c) {
+        if (!O[p.c]) throw new Error("caucasus: no owner " + p.c + " to claim " + units[0]);
+        if (p.c === p.k) throw new Error("caucasus: " + p.k + " claims its own land at " + units[0]);
+        if (toDay(O[p.c][0][0]) > p.a) throw new Error("caucasus: the claimant " + p.c + " has no name on " + isoOf(p.a) + " for " + units[0]);
+      }
       p.b = i + 1 < per.length ? per[i + 1].a - 1 : toDay(END);
     });
     if (per[0].a !== toDay(START)) throw new Error("caucasus: " + units[0] + " does not start on " + START);
@@ -289,16 +304,18 @@ export function buildCaucasus(env) {
     for (const blk of blocks) {
       const p = blk.per.find((q) => q.a <= a && a <= q.b);
       if (!p) continue;
-      if (!byOwner.has(p.k)) byOwner.set(p.k, []);
-      byOwner.get(p.k).push(...blk.items);
+      const key = p.k + "|" + (p.c || "");
+      if (!byOwner.has(key)) byOwner.set(key, []);
+      byOwner.get(key).push(...blk.items);
     }
-    for (const [k, items] of byOwner) {
-      const at = attrAt(k, a), sig = JSON.stringify(at) + "|" + items.map((x) => x.join(":")).sort().join(",");
-      const r = open.get(k);
+    for (const [key, items] of byOwner) {
+      const [k, c] = key.split("|"), claimant = c ? attrAt(c, a).name : "";
+      const at = attrAt(k, a), sig = JSON.stringify(at) + "|" + claimant + "|" + items.map((x) => x.join(":")).sort().join(",");
+      const r = open.get(key);
       if (r && r.sig === sig && r.b === a - 1) { r.b = b; continue; }
-      const row = { k, at, items, a, b, sig };
+      const row = { k, at, claimant, items, a, b, sig };
       raw.push(row);
-      open.set(k, row);
+      open.set(key, row);
     }
   }
   const shapes = new Map();
@@ -325,7 +342,7 @@ export function buildCaucasus(env) {
     const at = r.at;
     spans.push({ name: at.name, wiki: at.wiki || at.name, ruler: at.ruler || "", status: at.status || 0, part: "", people: at.people || 0, b: at.b ?? 1, host: !!at.host,
       first, last, dayFrom: r.a > toDay(START) && r.a >= BY_DAY ? [first, r.a - DAY_1886] : null, dayTo: r.b < end && r.b >= BY_DAY ? [last, r.b - DAY_1886] : null,
-      from: isoOf(r.a), to: isoOf(r.b), polys });
+      from: isoOf(r.a), to: isoOf(r.b), polys, ...(r.claimant ? { claimant: r.claimant } : {}) });
   }
   const all = blocks.flatMap((b) => b.items);
   return { spans, mask: shapeOf(all), units: all.length };

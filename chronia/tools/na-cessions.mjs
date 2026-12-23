@@ -89,10 +89,22 @@ export const royceNations = (tribes) => {
 // The first year a cession counts from: in force on 1 July, as the builder counts every year before 1886.
 export const controlYear = (iso) => { const y = +iso.slice(0, 4); return iso.slice(5) <= "07-01" ? y : y + 1; };
 
+// Land held after the paper that ceded it (23 December 2026; Noah, 23 December 2026: "please work on applying the next regions"):
+// areas added to Royce's, each a ring drawn by hand with the day the nation's hold ended on the ground. A nation named here keeps
+// its land in the ring to that day, whatever Royce's areas under it say (its own areas count to their latest date).
+//   - The Llano Estacado and the Texas Panhandle. Royce's areas 478 and 511 end the Comanche's and the Kiowa's title there with the
+//     treaties of the Little Arkansas (18 October 1865) and Medicine Lodge (21 October 1867), and Texas made no treaties of its own;
+//     the Kwahadi Comanche held the plains until the Red River War, and came in to Fort Sill on 2 June 1875 (the Encyclopedia of
+//     Oklahoma History and Culture, "Red River War"; the Texas Historical Commission, "Red River War of 1874–1875"). The ring runs
+//     from the New Mexico line to the 100th meridian, and from 32° N to the Panhandle's northern line.
+export const HELD_LATER = [
+  { n: "llano", d: "1875-06-02", tribes: "Comanche; Kiowa", st: "TX", polys: [[[[-103.04, 32.0], [-100.0, 32.0], [-100.0, 36.5], [-103.04, 36.5], [-103.04, 32.0]]]] },
+];
+
 // The areas with their years, the latest first. `to` is the last year the builder's dated files hold (1885): an area ceded later is the
-// nation's to that year's end, and the United States' from 1886, when the map is CShapes'.
-export function readCessions(path, to, boxOf) {
-  const raw = JSON.parse(readFileSync(path, "utf8")).cessions;
+// nation's to that year's end, and the United States' from 1886, when the map is CShapes'. `extra` adds areas to Royce's (HELD_LATER).
+export function readCessions(path, to, boxOf, extra = []) {
+  const raw = JSON.parse(readFileSync(path, "utf8")).cessions.concat(extra);
   return raw.map((c) => ({ n: c.n, from: Math.min(controlYear(c.d), to + 1), from0: Math.min(controlYear(c.d0 || c.d), to + 1), d: c.d, tribes: c.tribes, names: royceNations(c.tribes), polys: c.polys, box: boxOf(c.polys) })).sort((a, b) => b.from - a.from);
 }
 
