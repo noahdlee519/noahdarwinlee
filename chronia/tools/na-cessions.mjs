@@ -113,7 +113,8 @@ export function readCessions(path, to, boxOf, extra = []) {
 // Gives null when no claim touches the span, or the span's pieces, [{ first, last, polys, claimant }] (claimant null for land with no
 // claim on it): for each stretch of years in which nothing changes, the land with no claim as one piece and the land under each
 // claimant as one piece. `ops` are the builder's: intersect(a, b), union(list), boxOf, boxHit. `keep(polys)` drops what is too small
-// to draw of a piece.
+// to draw of a piece. `claims` is the table of claims by region: REGION_CLAIMS here, or Canada's (tools/ca-treaties.mjs), whose
+// entries are all "treaty".
 export function layNation({ name, parts, rest, first, last, cess, mexico, ops, keep = (p) => p, claims = REGION_CLAIMS }) {
   // The atoms: a shape, its years, and its claimant.
   const atoms = [];
@@ -135,8 +136,22 @@ export function layNation({ name, parts, rest, first, last, cess, mexico, ops, k
         for (let yy = a + 1; yy <= b + 1; yy++) if (yy > b || mexico(yy) !== mexico(s0)) { add(part.polys, s0, yy - 1, mexico(s0) || null); s0 = yy; }
         continue;
       }
-      // Ceded land: each area's part of this land, the nation's until the area's year.
       const box = ops.boxOf(part.polys);
+      if (how === "treaty") {
+        // Land with a claimant on all of it (tools/ca-treaties.mjs): the nation's until an area's year, where one lies over it (the
+        // earliest, where several do), and to the era's end everywhere else. Areas already in force when the era begins are cut out.
+        let left = part.polys;
+        for (const c of cess.filter((k) => k.from <= b && ops.boxHit(k.box, box)).sort((x, z) => x.from - z.from)) {
+          if (!left.length) break;
+          const got = ops.intersect(left, c.polys);
+          if (!got.length) continue;
+          if (c.from > a) add(got, a, c.from - 1, who);
+          left = ops.subtract(left, [c.polys]);
+        }
+        add(left, a, b, who);
+        continue;
+      }
+      // Ceded land: each area's part of this land, the nation's until the area's year.
       const own = [], others = [];
       for (const c of cess) if (ops.boxHit(c.box, box)) (c.names && c.names.size && !c.names.has(name) ? others : own).push(c);
       // The nation's own areas (and no known nation's): its land until each area's last date. Those already ceded when the era
@@ -163,8 +178,13 @@ export function layNation({ name, parts, rest, first, last, cess, mexico, ops, k
     if (y <= last) add(part.polys, y, last, null);
   }
   if (!touched) return null;
-  // The stretches of years, and in each the atoms in force, joined by claimant. A stretch's shapes are worked out once for each set
-  // of atoms.
+  return joinAtoms(atoms, first, last, ops, keep);
+}
+
+// Atoms ({ polys, a, b, claimant }: a shape, its years, and its claimant or null) as the pieces of one span from `first` to `last`:
+// the stretches of years, and in each the atoms in force, joined by claimant. A stretch's shapes are worked out once for each set
+// of atoms. (Australia's frontier uses it too: tools/australia.mjs.)
+export function joinAtoms(atoms, first, last, ops, keep = (p) => p) {
   const starts = [...new Set([first, ...atoms.flatMap((t) => [t.a, t.b + 1])])].filter((y) => y >= first && y <= last).sort((x, y) => x - y);
   const memo = new Map(), out = [];
   const open = new Map();

@@ -9,7 +9,8 @@ import { dateChanges, DAYS_FROM } from "./dated-days.mjs";
 import { applyWW2 } from "./ww2-borders.mjs";
 import { buildColonies, NATIVE_KEEP, BRITISH_AMERICA, COLONIES_TO } from "./na-colonies.mjs";
 import * as NA_TABLE from "./na-nations.mjs";
-import { readCessions, layNation, CLAIMS_FROM, CLAIMS_TO, HELD_LATER } from "./na-cessions.mjs";
+import { readCessions, layNation, joinAtoms, CLAIMS_FROM, CLAIMS_TO, HELD_LATER } from "./na-cessions.mjs";
+import { readTreaties, robinsonPolys, CA_CLAIMS, CA_CLAIMANTS, CAN_FROM, CAN_TO } from "./ca-treaties.mjs";
 import { buildNapoleonic, NAPOLEONIC_FROM, NAPOLEONIC_TO } from "./napoleonic.mjs";
 import { europeFromCShapes, statesOfDay, CSE_HOLDER } from "./cshapes-europe.mjs";
 import { healNodes } from "./heal-nodes.mjs";
@@ -29,7 +30,7 @@ import { nileRows, nileOwners, NILE_FROM, NILE_TO, NILE_START, NILE_OFF_KM2, NIL
 import { tableSpans, lateRuns, checkRows, PARTITION_TO } from "./africa-partition.mjs";
 import { scRows, scOwners, SC_FROM, SC_TO, SC_START, SC_OFF_KM2, SC_KEEP_KM2, SC_KEEP_THICK_KM } from "./southern-cone.mjs";
 import { buildCaribbean, CAR_FROM, CAR_TO, CAR_OFF_KM2, CAR_KEEP_KM2, CAR_KEEP_THICK_KM } from "./caribbean.mjs";
-import { buildAustralia, COLONIES as AUS_COLONIES, AUSTRALIA_FROM, AUSTRALIA_TO, AUSTRALIA_BOX, AUSTRALIA_OLD } from "./australia.mjs";
+import { buildAustralia, readFrontier, frontierAtoms, COLONIES as AUS_COLONIES, AUSTRALIA_FROM, AUSTRALIA_TO, AUSTRALIA_BOX, AUSTRALIA_OLD } from "./australia.mjs";
 import { buildItaly, ITALY_FROM, ITALY_TO, LATIN_LEAGUE, LEAGUE_FROM, LEAGUE_TO } from "./italy-early.mjs";
 import { buildSouthAsia, SA_FROM, SA_TO, SA_OFF_KM2, MARATHA, MARATHA_FROM, MARATHA_TO } from "./south-asia.mjs";
 import { fillLand } from "./land-fill.mjs";
@@ -3926,8 +3927,11 @@ const southernCone = (list) => {
   return list.concat(cutSpans);
 };
 // Australia's colonies from 1788 to 1885 (`tools/australia.mjs`): the sources' colonies are dropped in those years, and every
-// other span, the Aboriginal nations among them, loses the land the colonies held in each year; what the cut leaves of a span
-// off the land (a source's coarser shore against Natural Earth's) is dropped.
+// other span loses the land the colonies held in each year; what the cut leaves of a span off the land (a source's coarser shore
+// against Natural Earth's) is dropped. Since 23 December 2026 the Aboriginal nations are not cut so: beyond the frontier of
+// settlement (tools/australia-zones.json) each keeps its land with the colony as its claimant, carried on from the sources' last map
+// of them to 1885, and the colonies give that land up until the frontier's year (Noah, 23 December 2026: "and australia next").
+const AUS_PIECE_KM2 = 40, AUS_PIECE_WIDTH_KM = 4;
 const AUS_NAMES = new Set([...AUS_COLONIES.map((c) => c[0]), ...AUSTRALIA_OLD]);
 const australia = (list) => {
   const t0 = Date.now();
@@ -3946,6 +3950,51 @@ const australia = (list) => {
     dropped++;
     if (s.first < AUSTRALIA_FROM) out.push(withBox({ ...s, last: AUSTRALIA_FROM - 1 }));
     if (s.last > AUSTRALIA_TO) out.push(withBox({ ...s, first: AUSTRALIA_TO + 1 }));
+  }
+  // The frontier: the nations' spans wholly inside Australia's box are taken out of the list here and laid again below.
+  const zonesPath = resolve(here, "australia-zones.json"), nations = [], laid = [], colonyEdits = [];
+  let carriedFrom = 0, claimedPieces = 0;
+  if (existsSync(zonesPath)) {
+    const zones = readFrontier({ topo: JSON.parse(readFileSync(zonesPath, "utf8")), client, rewind, polysOf }).map((z) => ({ ...z, box: boxOf(z.polys) }));
+    const cells = [];
+    for (const k of Object.keys(A.atoms)) {
+      if (!A.atoms[k].length) continue;
+      const kb = boxOf(A.atoms[k]);
+      for (const z of zones) {
+        if (z.state !== A.states[k] || !boxHit(kb, z.box)) continue;
+        const polys = rewind(tryClip(clip.intersection, A.atoms[k], z.polys) || []).filter((q) => polyKm2(q) >= 1);
+        if (polys.length) cells.push({ key: k, year: z.year, polys, box: boxOf(polys) });
+      }
+    }
+    const isNation = (s) => s.people && !s.small && !s.claims && s.last >= AUSTRALIA_FROM && s.first <= AUSTRALIA_TO && s.polys.length && inAus(s.box);
+    for (let i = out.length - 1; i >= 0; i--) if (isNation(out[i])) nations.push(out.splice(i, 1)[0]);
+    // Each nation is laid from 1788 to 1885 in the shape the sources give it on the eve of the First Fleet (its spans that hold
+    // 1787; for a nation the sources first draw later, its first spans). The sources' later maps drop the nations where they draw
+    // a colony (the east from the map of 1815), and their last map of any of them runs to 1846.
+    const cutOf = (a, b) => { const r = tryClip(clip.intersection, a, b); return r ? rewind(r) : []; };
+    const keep = (polys) => polys.filter((q) => { const a = polyKm2(q); return a >= AUS_PIECE_KM2 && (2 * a) / ringKm(q[0]) >= AUS_PIECE_WIDTH_KM; });
+    const src = SOURCES.borders.frontier ? "frontier" : null;
+    const byName = new Map();
+    for (const s of nations) { if (!byName.has(s.name)) byName.set(s.name, []); byName.get(s.name).push(s); }
+    for (const [, mine] of byName) {
+      for (const s of mine) if (s.first < AUSTRALIA_FROM) laid.push(withBox({ ...s, last: Math.min(s.last, AUSTRALIA_FROM - 1) }));
+      let base = mine.filter((s) => s.first < AUSTRALIA_FROM && s.last >= AUSTRALIA_FROM - 1);
+      if (!base.length) { const f0 = Math.min(...mine.filter((s) => s.first >= AUSTRALIA_FROM).map((s) => s.first)); base = mine.filter((s) => s.first === f0); carriedFrom++; }
+      for (const s of base) {
+        const a = Math.max(s.first, AUSTRALIA_FROM), b = AUSTRALIA_TO;
+        const atoms = frontierAtoms({ polys: s.polys, box: s.box, first: a, last: b, cells, eras: A.eras, ops: { intersect: cutOf, boxHit } });
+        if (!atoms.length) continue;
+        for (const q of joinAtoms(atoms, a, b, { union: (sets) => unionSafe(sets[0], sets.slice(1)) }, keep)) {
+          const span = withBox({ ...s, first: q.first, last: q.last, polys: q.polys, ...(q.claimant ? { claimant: q.claimant } : {}), ...(src ? { src } : {}) });
+          delete span.km2; delete span.pole; delete span.geoHash;
+          laid.push(span);
+          if (!q.claimant) continue;
+          claimedPieces++;
+          for (const c of spans) if (c.name === q.claimant && c.first <= q.last && q.first <= c.last && boxHit(c.box, span.box)) colonyEdits.push({ base: c, first: Math.max(c.first, q.first), last: Math.min(c.last, q.last), polys: q.polys, add: false });
+        }
+      }
+    }
+    console.log("australia: the frontier in " + zones.length + " zones and " + cells.length + " cells; " + nations.length + " spans of " + byName.size + " nations (" + carriedFrom + " of them first drawn after 1787) laid beyond it in " + laid.length + " pieces (" + claimedPieces + " of them claimed); " + colonyEdits.length + " cuts of the colonies, " + Math.round((Date.now() - t0) / 1000) + " s");
   }
   const edits = [], masks = A.mask.map(([a, b, polys]) => ({ a, b, polys, box: boxOf(polys) }));
   for (const s of out) {
@@ -3971,7 +4020,13 @@ const australia = (list) => {
     return o;
   }).filter(Boolean);
   console.log("australia: " + spans.length + " spans of " + new Set(spans.map((s) => s.name)).size + " colonies, " + dropped + " source spans of the colonies dropped, " + edits.length + " cuts, " + shorn + " spans cleared of pieces off the land, " + Math.round((Date.now() - t0) / 1000) + " s");
-  return result.concat(spans);
+  // The colonies give up what the nations keep; a day's mark stays only on the piece that begins or ends on its year.
+  const colonies = colonyEdits.length ? reshape(spans, colonyEdits, false).map((c) => {
+    if (c.dayFrom && c.dayFrom[0] !== c.first) delete c.dayFrom;
+    if (c.dayTo && c.dayTo[0] !== c.last) delete c.dayTo;
+    return c;
+  }) : spans;
+  return result.concat(laid, colonies);
 };
 
 const US_FROM = 1784, US_TO = 1885;
@@ -4152,6 +4207,9 @@ const northAmerica = (list) => {
   return result;
 };
 const CANADA_FROM = 1763, CANADA_TO = 1885, RL_FROM = 1670, RL_TO = 1870;
+// The canada step's own shapes, kept for the claims on them (canadaClaims, below).
+let caAcq = null;
+const CA_TREATIES_PATH = resolve(here, "ca-treaties.json");
 const britainAt = (y) => (y <= 1706 ? "Kingdom of England" : y <= 1800 ? "Kingdom of Great Britain" : "United Kingdom");
 const canada = (list) => {
   const can = neAll.filter((f) => f.properties.adm0_a3 === "CAN"), rlPath = resolve(here, "ruperts-land-1867.txt");
@@ -4218,6 +4276,14 @@ const canada = (list) => {
   add("British Columbia", "Colony of British Columbia (1858–1866)", BCm, 1858, 1866, 1);
   add("British Columbia", "Colony of British Columbia (1866–1871)", BC, 1867, 1871, 1);
   const dom = U(core, NS, NB);
+  if (existsSync(CA_TREATIES_PATH)) {
+    // The regions of the claims (tools/ca-treaties.mjs): the fur-trade territories whole, and the Robinson treaties' land in Upper Canada.
+    const BCsouth = subtract(BCm, [BCnorth]).filter((q) => polyKm2(q) >= OWN_KM2), lakes = robinsonPolys(CA_TREATIES_PATH).map((polys) => I(coreON, rewind(polys))).filter((x) => x.length);
+    const regions = [["Rupert's Land", RL], ["North-West", NWT], ["Arctic islands", islands], ["New Caledonia", BCnorth], ["British Columbia", BCsouth], ["Vancouver Island", VI], ["Upper Lakes", lakes.length ? U(...lakes) : []]]
+      .filter(([, polys]) => polys.length).map(([key, polys]) => ({ key, polys, box: boxOf(polys) }));
+    const claimLand = U(...regions.map((r) => r.polys));
+    caAcq = { regions, land: claimLand, box: boxOf(claimLand) };
+  }
   add("Canada", "Canada", dom, 1867, 1870, 5);
   add("Canada", "Canada", U(dom, RL, NWT), 1871, 1871, 5);
   add("Canada", "Canada", U(dom, RL, NWT, BC), 1872, 1872, 5);
@@ -4688,7 +4754,17 @@ const naNations = (list) => {
   // South of today's border the nations still give way to Mexico, as they did when its spans were among the states: one shape of all
   // the land south of the line the table cuts Mexico's own peoples at (MEXICO_BORDER), from 1822.
   const mexSouth = claimsOn.size ? [wrap({ name: "Mexico", first: MEX_HELD_YEAR + 1, last: DATED_TO, polys: rewind([[[[-180, 0], [-10, 0], [-10, NA_TABLE.MEXICO_BORDER[NA_TABLE.MEXICO_BORDER.length - 1][1]], ...NA_TABLE.MEXICO_BORDER.slice().reverse(), [-180, NA_TABLE.MEXICO_BORDER[0][1]], [-180, 0]]]]) })] : [];
-  const states = list.filter((s) => !s.people && s.last >= NA_TABLE.NATIONS_FROM && s.polys.length && boxHit(s.box, NA_REGION_BOX) && !claimsOn.has(s)).map(wrap).concat(heldMex, mexSouth);
+  // Nor are Canada's claims (canadaClaims, below): Rupert's Land, the North-Western Territory, New Caledonia, British Columbia, and
+  // Canada inside the regions of the claims. Outside them (the Canadas' south, the Maritimes) the nations give way as before, to
+  // what each of those states holds there.
+  const caOn = isCanadaOn() ? list.filter(isCanadaClaim) : [];
+  const caHeld = caOn.map((s) => {
+    if (!boxHit(s.box || (s.box = boxOf(s.polys)), caAcq.box)) return wrap(s);
+    const polys = subtract(s.polys, [caAcq.land]).filter((q) => polyKm2(q) >= SLIVER_KM2);
+    return polys.length ? wrap({ name: s.name, first: s.first, last: s.last, polys }) : null;
+  }).filter(Boolean);
+  for (const s of caOn) claimsOn.add(s);
+  const states = list.filter((s) => !s.people && s.last >= NA_TABLE.NATIONS_FROM && s.polys.length && boxHit(s.box, NA_REGION_BOX) && !claimsOn.has(s)).map(wrap).concat(heldMex, mexSouth, caHeld);
   const before = [], out = [];
   let pieces = 0, remnants = 0;
   const REMNANT_KM2 = 2500;
@@ -4797,6 +4873,49 @@ const naClaims = (list) => {
   console.log("claims: " + nations + " spans of the nations inside the claims on today's United States from " + CLAIMS_FROM + ", in " + claimed + " claimed pieces (" + Math.round(km2Years / 1e6) + " million km²-years) and " + plain + " with no claim, " + Math.round((Date.now() - t0) / 1000) + " s");
   return result;
 };
+// The nations' land inside the claims on today's Canada, 1670 to 1885 (Noah, 23 December 2026: "yes, feel free to upload canada's
+// data"; tools/ca-treaties.mjs has the claims, the treaties' dates, and the hand-drawn areas). It runs after naClaims, on what that
+// left with no claimant: each nation's land in the regions of the claims is kept with its claimant until a treaty's or a district's
+// year, and the claimants' own shapes give up what the nations keep. A nation's land outside the regions is left as it was.
+const isCanadaOn = () => !!caAcq && existsSync(CA_TREATIES_PATH);
+const isCanadaClaim = (s) => s.src === "nrcan" && !s.people && !s.claims && CA_CLAIMANTS.has(s.name);
+const canadaClaims = (list) => {
+  if (!isCanadaOn()) return list;
+  const t0 = Date.now();
+  const yields = list.filter(isCanadaClaim);
+  if (!yields.length) return list;
+  const cut = (a, b) => { const r = tryClip(clip.intersection, a, b); return r ? rewind(r) : []; };
+  const ops = { boxOf, boxHit, intersect: cut, subtract, union: (sets) => unionSafe(sets[0], sets.slice(1)) };
+  const areas = readTreaties(CA_TREATIES_PATH, CAN_TO, { boxOf, subtract: (a, b) => subtract(rewind(a), b.map((x) => rewind(x))) }).map((t) => ({ ...t, polys: rewind(t.polys) }));
+  const big = (q) => { const a = polyKm2(q); return a >= CESSION_KM2 && (2 * a) / ringKm(q[0]) >= CESSION_WIDTH_KM; };
+  const keep = (polys) => polys.filter(big);
+  const isNation = (s) => s.laid === "nation" && !s.claims && !s.claimant && s.last >= CAN_FROM && s.first <= CAN_TO && boxHit(s.box || boxOf(s.polys), caAcq.box);
+  const out = [], edits = [];
+  let nations = 0, claimed = 0, plain = 0, km2Years = 0;
+  for (const s of list) {
+    if (!isNation(s)) { out.push(s); continue; }
+    const inCA = cut(s.polys, caAcq.land);
+    if (!inCA.length) { out.push(s); continue; }
+    const whole = km2Of(s.polys), rest = km2Of(inCA) >= 0.999 * whole ? [] : subtract(s.polys, [caAcq.land]).filter((q) => polyKm2(q) >= SLIVER_KM2 && (2 * polyKm2(q)) / ringKm(q[0]) >= SLIVER_WIDTH_KM);
+    const inBox = boxOf(inCA), parts = [];
+    for (const r of caAcq.regions) { if (!boxHit(r.box, inBox)) continue; const polys = cut(inCA, r.polys).filter((q) => polyKm2(q) >= OWN_KM2); if (polys.length) parts.push({ key: r.key, polys }); }
+    const a = Math.max(s.first, CAN_FROM), b = Math.min(s.last, CAN_TO);
+    const pieces = parts.length ? layNation({ name: s.name, parts, rest, first: a, last: b, cess: areas, mexico: () => "", ops, keep, claims: CA_CLAIMS }) : null;
+    if (!pieces) { out.push(s); continue; }
+    nations++;
+    if (s.first < a) out.push({ ...s, last: a - 1, uid: uidNext++ });
+    for (const q of pieces) {
+      const span = withBox({ ...s, first: q.first, last: q.last, polys: q.polys, ...(q.claimant ? { claimant: q.claimant } : {}), ...(q.claimant && SOURCES.borders.treaties ? { src: "treaties" } : {}) });
+      delete span.km2; delete span.pole; delete span.geoHash;
+      out.push(span);
+      if (q.claimant) { claimed++; km2Years += km2Of(q.polys) * (q.last - q.first + 1); } else plain++;
+      for (const y of yields) if (y.first <= q.last && q.first <= y.last && boxHit(y.box || (y.box = boxOf(y.polys)), span.box)) edits.push({ base: y, first: Math.max(y.first, q.first), last: Math.min(y.last, q.last), polys: q.polys, add: false });
+    }
+  }
+  const result = reshape(out, edits, false).map((s) => (s.box ? s : withBox(s)));
+  console.log("canada claims: " + nations + " spans of the nations inside the claims on today's Canada from " + CAN_FROM + ", in " + claimed + " claimed pieces (" + Math.round(km2Years / 1e6) + " million km²-years) and " + plain + " with no claim; " + areas.length + " areas of treaties and districts, " + edits.length + " cuts of the claims, " + Math.round((Date.now() - t0) / 1000) + " s");
+  return result;
+};
 // Lines drawn by hand are the editors' (sources.json's "nations", if it has it).
 const NA_HAND_SRC = SOURCES.borders.nations ? "nations" : "carry";
 // The peoples of the sources are not carried into North America north of Mexico, which the nations' table draws (naNations).
@@ -4807,7 +4926,7 @@ const africaCarry = (list) => peopleCarry(list, { region: AFRICA_BOX, inRegion: 
 // A fast build with CHRONIA_MODERN whose box does not reach the Americas (its west edge east of 30° W) leaves out their steps too (naHere), which took a fast build of
 // Africa some minutes and drew nothing in it.
 const naHere = (f) => (FAST_MODERN && NA_BOX[0] > -30 ? (list) => list : f);
-dated = fillSmallGaps(resolveOverlaps(naHere(caribbean)(naStep(southernCone)(naStep(australia)(naStep(nile)(naStep(horn)(naStep(southern)(naStep(eastCentral)(naStep(guinea)(naStep(westAfrica)(naStep(centralAsia)(naStep(caucasus)(naStep(napoleonic)(naStep(medieval)(naStep(africaCarry)(naStep(nativeCarry)(naHere(naClaims)(naHere(naNations)(naHere(britishAmerica)(naHere(canada)(naHere(northAmerica)(naStep(southAsia)(naHere(colonies)(naStep(redraw1886)(naStep(italy)(naStep(stages)(dated))))))))))))))))))))))))), "from " + DATED_FROM + " to " + DATED_TO));
+dated = fillSmallGaps(resolveOverlaps(naHere(caribbean)(naStep(southernCone)(naStep(australia)(naStep(nile)(naStep(horn)(naStep(southern)(naStep(eastCentral)(naStep(guinea)(naStep(westAfrica)(naStep(centralAsia)(naStep(caucasus)(naStep(napoleonic)(naStep(medieval)(naStep(africaCarry)(naStep(nativeCarry)(naHere(canadaClaims)(naHere(naClaims)(naHere(naNations)(naHere(britishAmerica)(naHere(canada)(naHere(northAmerica)(naStep(southAsia)(naHere(colonies)(naStep(redraw1886)(naStep(italy)(naStep(stages)(dated)))))))))))))))))))))))))), "from " + DATED_FROM + " to " + DATED_TO));
 // Crumbs of Cliopatria's and historical-basemaps' shapes in empty land (Noah, 14 December 2026, of 15 July 1815: in the Empty Quarter west
 // of Oman, "one small dark patch" named "Emirate of Diriyah", "same random diriyah patch here"). Cliopatria draws the Emirate of Diriyah
 // (later Nejd) from 1803 to 1845 with outposts as detached specks of 24 to 170 km2 where no state is drawn at all (at 55.0 E 20.0 N, 55.6 E 21.8 N; the specks at 55.8 E 23.4 N

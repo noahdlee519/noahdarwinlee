@@ -249,6 +249,40 @@ if (process.env.CHRONIA_CLAIMS_NEXT !== "0") {
   await close();
 }
 
+// Part 6: Canada and Australia (Noah, 23 December 2026: "yes, feel free to upload canada's data. and australia next"): the nations
+// under Rupert's Land, the North-West, and British Columbia until a treaty or a district, and the Aboriginal nations beyond the
+// frontier of settlement. Skipped with CHRONIA_CLAIMS_CA_AU=0.
+if (process.env.CHRONIA_CLAIMS_CA_AU !== "0") {
+  const { page, errors, close } = await open(claimsBase);
+  for (const [date, ll, want, claim, what] of [
+    ["1700-07-01", [-104.6, 50.4], "Assiniboine", "Rupert's Land", "the Qu'Appelle in 1700 is the Assiniboine's, claimed by Rupert's Land"],
+    ["1830-07-01", [-97.1, 49.9], "Ojibwe", "Rupert's Land", "the Red River in 1830 is the Ojibwe's, claimed by Rupert's Land"],
+    ["1860-07-01", [-97.1, 49.9], "Rupert's Land", null, "the Red River in 1860 is Rupert's Land's (Assiniboia, 25 June 1841)"],
+    ["1873-07-01", [-104.6, 50.4], "Assiniboine", "Canada", "the Qu'Appelle in 1873, claimed by Canada"],
+    ["1876-07-01", [-104.6, 50.4], "Canada", null, "the Qu'Appelle in 1876 is Canada's (Treaty 4, 15 September 1874)"],
+    ["1840-07-01", [-81, 46.5], "Ojibwe", "Upper Canada", "the north shore of Lake Huron in 1840, claimed by Upper Canada"],
+    ["1852-07-01", [-81, 46.5], "Province of Canada", null, "the north shore of Lake Huron in 1852 is the Province of Canada's (the Robinson-Huron Treaty)"],
+    ["1860-07-01", [-114.4, 62.4], "Dene", "North-Western Territory", "Great Slave Lake in 1860, claimed by the North-Western Territory"],
+    ["1885-07-01", [-114.4, 62.4], "Dene", "Canada", "Great Slave Lake in 1885 is still the Dene's, claimed by Canada (Treaty 8 is of 1899)"],
+    ["1860-07-01", [-120.3, 50.7], "Secwepemc", "British Columbia", "the Thompson in 1860, claimed by British Columbia"],
+    ["1885-07-01", [-84, 53], "Cree", "Canada", "the Attawapiskat in 1885 is still the Cree's, claimed by Canada (Treaty 9 is of 1905)"],
+    ["1800-07-01", [149.58, -33.42], "Wiradjuri", "New South Wales", "Bathurst's plains in 1800 are the Wiradjuri's, claimed by New South Wales"],
+    ["1830-07-01", [149.58, -33.42], "New South Wales", null, "Bathurst in 1830 is New South Wales's (the limits of location)"],
+    ["1830-07-01", [145.9, -30.1], "Wongaibon", "New South Wales", "the Darling in 1830 is still beyond the frontier, claimed by New South Wales"],
+    ["1800-07-01", [115.95, -31.95], "Wajuk", null, "the Swan River in 1800 is the Wajuk's, with no claim"],
+    ["1830-07-01", [117.1, -20.9], "Ngarluma", "Swan River Colony", "the North-West in 1830, claimed by the Swan River Colony"],
+    ["1870-07-01", [117.1, -20.9], "Western Australia", null, "Roebourne in 1870 is Western Australia's"],
+    ["1870-07-01", [133.87, -23.7], "Arrernte", "South Australia", "the MacDonnell Ranges in 1870, claimed by South Australia"],
+    ["1885-07-01", [125, -24.5], "Ngaanyatjarra", "Western Australia", "the Gibson Desert in 1885 is still beyond the frontier, claimed by Western Australia"],
+  ]) {
+    await goTo(page, date, ll, 12, want);
+    const h = await hitFull(page, ll);
+    say(h && h.name === want && (h.claim || null) === claim, what, h);
+  }
+  say(errors.length === 0, "no error on the page with the claims of Canada and Australia", errors);
+  await close();
+}
+
 await browser.close();
 console.log(bad ? `${bad} of ${n} checks failed` : `all ${n} checks passed`);
 process.exit(bad ? 1 : 0);

@@ -188,6 +188,10 @@ export const EVENTS = {
   1702: "the Great Peace of Montreal (4 August 1701): the Haudenosaunee back within their own land",
   1707: "the Acts of Union: the Kingdom of England's colonies and Rupert's Land become Great Britain's",
   1721: "Hans Egede at Godthåb: Danish Greenland",
+  // The table's own move (NATIONS: the Ojibwe take Mille Lacs from the Dakota and have the map of 1600's wider shape from about 1745).
+  // Since 23 December 2026 the part of that shape inside Rupert's Land is drawn, as the Ojibwe's land under the Company's claim
+  // (canadaClaims), where Rupert's Land covered it before; that takes the year to 3.0% of the frame.
+  1745: "the Ojibwe at Mille Lacs and west of Lake Superior (about 1745), now drawn under Rupert's Land's claim too",
   1763: "the Treaty of Paris (10 February 1763): New France to Britain, Louisiana west of the Mississippi to Spain, Florida to Britain",
   1775: "the Quebec Act in force (1 May 1775): the lands north of the Ohio to the Province of Quebec",
   1777: "the United States (declared 4 July 1776)",

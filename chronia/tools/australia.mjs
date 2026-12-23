@@ -112,5 +112,51 @@ export function buildAustralia(h) {
     if (live.length) mask.push([a, b, live.length > 1 ? unionSafe(live[0], live.slice(1)) : live[0]]);
   }
   const land = join(Object.keys(ATOMS));
-  return { spans, mask, land, atoms };
+  // Each atom's colony from year to year, [[first, last, name]], and the unit of Natural Earth it is cut from.
+  const eras = {}, states = {};
+  for (const k of Object.keys(ATOMS)) {
+    states[k] = ATOMS[k][0];
+    eras[k] = COLONIES.filter((c) => c[4].includes(k)).map(([name, , from, to]) => [yearOn(from, true), yearOn(to, false), name]).filter(([a, b]) => a <= b).sort((x, y) => x[0] - y[0]);
+  }
+  return { spans, mask, land, atoms, eras, states };
+}
+
+// The frontier of settlement (23 December 2026; Noah, 23 December 2026: "yes, feel free to upload canada's data. and australia
+// next"). Until then every colony held all the land of its commission or letters patent from their first day, and the Aboriginal
+// nations of the sources vanished on that day: in 1788 east of 135° E, in 1825 to 129° E, in 1829 in the west. Now a colony's own
+// land in a year is what it had settled by then, and beyond that frontier the nations of the sources keep their land, with the
+// colony whose bounds they lie in as their claimant (the hatching, the card's "Claimed by", and the tooltip, as in North America
+// and Africa). Land beyond the frontier where the sources draw no nation stays the colony's.
+//
+// The frontier is tools/australia-zones.json, made by tools/australia-zones.py from UCHRONIA's local government areas: each zone is
+// the land of one state that its colony first sat on in one year (NEVER for land still beyond the frontier at the end of 1885; from
+// 1886 the map is CShapes', which draws the colonies whole). The rules and their anchors are in that script.
+export const NEVER = 9999;
+// The zones, [{ state, year, polys }]. h: { topo, client, rewind, polysOf }.
+export function readFrontier(h) {
+  return h.client.feature(h.topo, h.topo.objects.zones).features.map((f) => ({ state: f.properties.s, year: f.properties.y, polys: h.rewind(h.polysOf(f.geometry)) })).filter((z) => z.polys.length);
+}
+// The atoms of one nation's land: `cells` are the frontier's cells, [{ key (the atom's), year, polys, box }], `eras` the atoms'
+// colonies by year (buildAustralia), and `first` and `last` the years to lay (inside 1788 to 1885). Each cell's part of the land is
+// the nation's until the year before the cell's, with the atom's colony of each year as its claimant, and with none before the
+// first colony claimed it. ops: { intersect, boxHit }. Gives [{ polys, a, b, claimant }] for joinAtoms (tools/na-cessions.mjs).
+export function frontierAtoms({ polys, box, first, last, cells, eras, ops }) {
+  const atoms = [];
+  for (const c of cells) {
+    if (!ops.boxHit(c.box, box)) continue;
+    const until = Math.min(last, c.year === NEVER ? last : c.year - 1);
+    if (until < first) continue;
+    const got = ops.intersect(polys, c.polys);
+    if (!got.length) continue;
+    let y = first;
+    for (const [ea, eb, name] of eras[c.key] || []) {
+      const a = Math.max(first, ea), b = Math.min(until, eb);
+      if (a > b) continue;
+      if (y < a) atoms.push({ polys: got, a: y, b: a - 1, claimant: null });
+      atoms.push({ polys: got, a, b, claimant: name });
+      y = b + 1;
+    }
+    if (y <= until) atoms.push({ polys: got, a: y, b: until, claimant: null });
+  }
+  return atoms;
 }
