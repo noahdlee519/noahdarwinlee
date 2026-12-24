@@ -548,23 +548,28 @@ body.sh {
   border-top: 1px solid var(--hair);
 }
 
-/* ---- Team: each one's part in the margin, the name beside it, and the address under the name. ---- */
+/* ---- Team: the names, one to a line, and under them the one address to write to. ---- */
 
-.tm-names .sh-label {
-  grid-row: 1;
-  align-self: baseline;
+.tm-names {
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .tm-name {
-  grid-column: 2;
-  align-self: baseline;
+  padding: 20px 0;
   font-size: 30px;
   line-height: 1.2;
 }
 
-.tm-mail {
-  grid-column: 2;
-  justify-self: start;
+.tm-name + .tm-name {
+  border-top: 1px solid var(--hair);
+}
+
+.tm-contact {
+  margin: 0;
+  padding-top: 22px;
+  border-top: 1px solid var(--hair);
   font-size: 17px;
   color: var(--muted);
 }
@@ -642,9 +647,8 @@ body.sh {
     display: block;
     padding: 18px 0;
   }
-  .tm-name,
-  .tm-mail {
-    display: block;
+  .tm-name {
+    padding: 16px 0;
   }
 }
 

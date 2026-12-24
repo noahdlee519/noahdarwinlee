@@ -39,8 +39,8 @@ for (const p of PAGES) {
     const body = document.body, only = body.getAttribute("data-english-only");
     const around = (el) => !only || el.closest(".sh-band, main h1, footer.sh-end, .sh-colophon");
     const labelled = (el) => !only || el.closest(".sh-band, footer.sh-end, nav.sh-margin");
-    // Kept as they are in every language: the team's names and addresses, the price, and the button premium.js labels.
-    const kept = (el) => !el.closest(".tm-name, .tm-mail, a[href^='mailto:'], .pm-amount, #pm-go");
+    // Kept as they are in every language: the team's names, the price, and the button premium.js labels.
+    const kept = (el) => !el.closest(".tm-name, a[href^='mailto:'], .pm-amount, #pm-go");
     const out = window.CH_PAGE_UNITS(body).filter((el) => around(el) && kept(el)).map((el) => norm(el.innerHTML));
     [...body.querySelectorAll("[aria-label], img[alt]")].filter(labelled).forEach((el) => {
       ["aria-label", "alt"].forEach((k) => { const v = el.getAttribute(k); if (v) out.push(norm(v)); });
