@@ -1924,10 +1924,14 @@
   }
   function paintCoastBand(paintFills, peopleBleed, peoplePath, unnamedPath, bleed, res) {
     var g = resetLayer(bandCanvas, res);
-    paintFills(g, pal.bands);
+    // The peoples' coasts take no band: their wide line is rubbed out of the states' lines, and then the states' fills go
+    // over it, so a state keeps its band to the end of its own coast (see paintFills).
+    paintFills(g, pal.bands, function (k) {
+      k.globalCompositeOperation = "destination-out"; k.strokeStyle = "#000"; k.lineWidth = bleed; k.stroke(peopleBleed);
+      k.globalCompositeOperation = "source-over";
+    });
     g.globalCompositeOperation = "destination-out";
     g.fillStyle = "#000"; g.strokeStyle = "#000";
-    if (bleed > 0.6) { g.lineWidth = bleed; g.stroke(peopleBleed); }
     g.fill(peoplePath); g.fill(unnamedPath);
     g.globalCompositeOperation = "destination-in";
     g.setTransform(1, 0, 0, 1, 0, 0);
@@ -2101,21 +2105,28 @@
     var peopleBleed = new Path2D(); traceArcs(peopleBleed, L.peopleBleed);
     var unnamedPath = new Path2D(); traceAll(unnamedPath, L.unnamed);
     var bleed = Math.min(80, 2 * BLEED_KM * kp);
-    var paintFills = function (g, colors) {
+    // The states' colours: first a wide line along each coast, which runs a colour on past its drawn coast to the land's,
+    // then the fills over those lines, so that a line's round end never lies on a neighbour's land. The peoples' line along
+    // their coasts (peoplesBleed) goes between the two for the same reason. Until 24 December 2026 it was drawn after the
+    // states' fills: where a people's coast ended at a colony's border, its end lay inside the colony as a beige patch with
+    // a circular edge, 20 km across, and rubbed the colony's coast band out along it (Noah, of Sydney on 15 July 1815:
+    // "there are circular edges inside owned regions that are beige instead of the color of the coutnry"). It showed once
+    // the peoples kept their land beside the colonies (the claims of December 2026).
+    var paintFills = function (g, colors, peoplesBleed) {
       g.lineJoin = "round"; g.lineCap = "round";
       if (bleed > 0.6) {
         g.lineWidth = bleed;
         for (c = 0; c < nColors(); c++) if (bleedPaths[c]) { g.strokeStyle = colors[c]; g.stroke(bleedPaths[c]); }
+        if (peoplesBleed) peoplesBleed(g);
       }
       for (c = 0; c < nColors(); c++) if (groupPaths[c]) { g.fillStyle = colors[c]; g.fill(groupPaths[c]); }
     };
-    paintFills(ctx, pal.colors);
+    paintFills(ctx, pal.colors, function (g) { g.strokeStyle = pal["people-fill"]; g.lineWidth = bleed; g.stroke(peopleBleed); });
     if (perf) pmark("land");
     L.disputes.forEach(function (d) {
       var dp = new Path2D(); traceAll(dp, d.feats);
       ctx.fillStyle = stripes(d.cols); ctx.fill(dp);
     });
-    if (bleed > 0.6) { ctx.strokeStyle = pal["people-fill"]; ctx.lineWidth = bleed; ctx.stroke(peopleBleed); }
     ctx.fillStyle = pal["people-fill"]; ctx.fill(peoplePath);
     ctx.fillStyle = pal.paper; ctx.fill(unnamedPath);
     // Land a colony claimed and did not yet control: over its owner's fill (a state's colour or a people's), thin lines of
