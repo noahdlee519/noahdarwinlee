@@ -653,3 +653,9 @@ for (const f of existsSync(HIST_DIR) ? readdirSync(HIST_DIR).filter((x) => x.end
 }
 writeFileSync(resolve(out, "divisions.json"), JSON.stringify({ regions }));
 console.log("divisions.json: " + regions.length + " regions");
+// The names for the page's search (tools/division-names.mjs).
+{
+  const { divisionNames } = await import("./division-names.mjs");
+  const got = divisionNames(out);
+  console.log("division-names.json: " + got.spans + " spans, " + got.kb + " KB");
+}
