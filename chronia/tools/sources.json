@@ -26,6 +26,7 @@
     "nations": { "text": "Editors’ discretion: drawn by hand from the histories of each nation", "ids": ["editors"] },
     "ceded": { "text": "The nation’s extent, kept inside Royce’s areas of land not yet ceded to the United States", "ids": ["hb", "royce", "editors"] },
     "treaties": { "text": "The nation’s extent, kept outside the land that Canada’s treaties to 1877 had ceded", "ids": ["hb", "treaties-canada", "editors"] },
+    "southamerica": { "text": "The people’s extent of 1748, kept beyond the land South America’s colonies and republics held, as the editors dated it", "ids": ["hb", "units", "editors"] },
     "frontier": { "text": "historical-basemaps: the nation’s extent, kept beyond Australia’s frontier of settlement as the editors dated it", "ids": ["hb", "units", "editors"] },
     "extend": { "text": "The shape of the years before, from Cliopatria or historical-basemaps, carried on by the editors", "ids": ["cliopatria", "hb", "editors"] },
     "stage": { "text": "Cliopatria, redrawn year by year by the editors", "ids": ["cliopatria", "editors"] },

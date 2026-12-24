@@ -283,6 +283,40 @@ if (process.env.CHRONIA_CLAIMS_CA_AU !== "0") {
   await close();
 }
 
+// Part 7: South America (Noah, 23 December 2026: "colonlian latin america needs an overhaul along a similar vein. there are also
+// weird little patches of small land that brazil owns"): the peoples under the line of Tordesillas to 1748 and beyond the frontier
+// from 1749, Brazil's forts on its western line, and the day British Columbia's claim begins ("why is the britich columbia stripe
+// blue like the US?"). Skipped with CHRONIA_CLAIMS_SAM=0.
+if (process.env.CHRONIA_CLAIMS_SAM !== "0") {
+  const { page, errors, close } = await open(claimsBase);
+  for (const [date, ll, want, claim, what] of [
+    ["1737-09-15", [-53.5, -12.0], "Kaiabi", "Spanish Empire", "the upper Xingu in 1737 is the Kaiabi's, claimed by Spain west of the line of Tordesillas"],
+    ["1737-09-15", [-45.0, -12.2], "Amazon hunter-gatherers", "Colonial Brazil", "the west of Bahia in 1737, claimed by Colonial Brazil east of the line"],
+    ["1737-09-15", [-50.14, -15.93], "Colonial Brazil", null, "Vila Boa de Goiás in 1737 is Colonial Brazil's, as a district"],
+    ["1760-07-01", [-53.5, -12.0], "Kaiabi", "Colonial Brazil", "the upper Xingu in 1760 is still the Kaiabi's, claimed by Colonial Brazil"],
+    ["1885-07-01", [-53.5, -12.0], "Kaiabi", "Empire of Brazil", "the upper Xingu in 1885, claimed by the Empire of Brazil"],
+    ["1748-07-01", [-59.95, -15.0], "Tekohá (Guarani)", "Spanish Empire", "the Guaporé in 1748, claimed by Spain west of the line"],
+    ["1750-07-01", [-59.95, -15.0], "Tekohá (Guarani)", "Colonial Brazil", "the Guaporé in 1750, claimed by Colonial Brazil before Vila Bela"],
+    ["1760-07-01", [-59.95, -15.0], "Colonial Brazil", null, "Vila Bela in 1760 is Colonial Brazil's, not the Viceroyalty of Peru's"],
+    ["1760-07-01", [-65.0, -14.8], "Mojeño", "Viceroyalty of Peru", "Mojos in 1760, claimed by the Viceroyalty of Peru"],
+    ["1760-07-01", [-67.09, -0.13], "Amazon hunter-gatherers", "Viceroyalty of New Granada", "the upper Rio Negro in 1760, before the fort of São Gabriel"],
+    ["1802-07-01", [-67.09, -0.13], "Colonial Brazil", null, "São Gabriel da Cachoeira in 1802 is Colonial Brazil's, not New Granada's"],
+    ["1830-07-01", [-57.65, -19.0], "Empire of Brazil", null, "Corumbá in 1830 is the Empire of Brazil's, not Bolivia's"],
+    ["1830-07-01", [-54.8, -22.2], "Tekohá (Guarani)", "Paraguay", "the land north of the Apa in 1830, claimed by Paraguay"],
+    ["1885-07-01", [-51.4, -22.1], "Tekohá (Guarani)", "Empire of Brazil", "the west of São Paulo in 1885 is still beyond the frontier"],
+    ["1760-07-01", [-69, -45], "Aónikenk (Tehuelche)", "Viceroyalty of Peru", "Patagonia in 1760, claimed by the Viceroyalty of Peru"],
+    ["1885-07-01", [-73.0, 0.5], "Karijona", "Colombia", "the Caquetá in 1885, claimed by Colombia"],
+    ["1858-01-15", [-120.3, 50.7], "Secwepemc", "New Caledonia", "the Thompson on 15 January 1858 is claimed by New Caledonia: British Columbia begins on 19 November"],
+    ["1858-12-01", [-120.3, 50.7], "Secwepemc", "British Columbia", "the Thompson on 1 December 1858, claimed by British Columbia"],
+  ]) {
+    await goTo(page, date, ll, 12, want);
+    const h = await hitFull(page, ll);
+    say(h && h.name === want && (h.claim || null) === claim, what, h);
+  }
+  say(errors.length === 0, "no error on the page with the claims of South America", errors);
+  await close();
+}
+
 await browser.close();
 console.log(bad ? `${bad} of ${n} checks failed` : `all ${n} checks passed`);
 process.exit(bad ? 1 : 0);

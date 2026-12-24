@@ -98,6 +98,15 @@ export function dateChanges(spans, table, clip, log = () => {}) {
       day.set(s, d); why.set(s, { date: isoOfDay(d), what: "a day of its own", names: s.names, used: 0 });
       if (s.quiet) own.add(s);
     }
+    // A claimed span moves with its claimant (Noah, 23 December 2026: "why is the britich columbia stripe blue like the US?": the
+    // nations' rows named British Columbia from 1 January 1858, though the colony's own shape is dated from 19 November). An
+    // entry that names the claimant names the span too (the builder puts the claimant among its names); where the claimant's
+    // own shape on this side of the year brings a day of its own (Australia's colonies), the span takes that day.
+    for (const s of all) {
+      if (day.has(s) || !s.claimant) continue;
+      const o = all.find((q) => q !== s && !q.claimant && isStart.has(q) === isStart.has(s) && q.names[0] === s.claimant && day.has(q));
+      if (o) { day.set(s, day.get(o)); why.set(s, { date: isoOfDay(day.get(o)), what: "its claimant's day", names: [s.claimant], used: 0 }); }
+    }
     if (!day.size) continue;
     // The rest take the day of a named span they overlap, or of their own state's other shape in the
     // change (its old shape when the new one is dated, and the other way round, or its shape under a new

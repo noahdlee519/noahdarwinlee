@@ -29,6 +29,7 @@ import { hornRows, hornOwners, HORN_FROM, HORN_TO, HORN_OFF_KM2, HORN_KEEP_KM2, 
 import { nileRows, nileOwners, NILE_FROM, NILE_TO, NILE_START, NILE_OFF_KM2, NILE_KEEP_KM2, NILE_KEEP_THICK_KM } from "./nile.mjs";
 import { tableSpans, lateRuns, checkRows, PARTITION_TO } from "./africa-partition.mjs";
 import { scRows, scOwners, SC_FROM, SC_TO, SC_START, SC_OFF_KM2, SC_KEEP_KM2, SC_KEEP_THICK_KM } from "./southern-cone.mjs";
+import { readSouthAmerica, earlyAtoms, lateAtoms, mergeRuns, inSouthAmerica, SAM_FROM, SAM_SEAM, SAM_TO, SAM_BOX, TORDESILLAS, OUTPOST_OWNER, OUTPOST_KM2, OUTPOST_NEAR, SAM_PIECE_KM2, SAM_PIECE_WIDTH_KM, SAM_OVERLAP_KM2, BRAZIL_STATES, SAM_SWITCH, SAM_TRANSFER_KM2, transferYears, nearestShape, ringCentre } from "./south-america.mjs";
 import { buildCaribbean, CAR_FROM, CAR_TO, CAR_OFF_KM2, CAR_KEEP_KM2, CAR_KEEP_THICK_KM } from "./caribbean.mjs";
 import { buildAustralia, readFrontier, frontierAtoms, COLONIES as AUS_COLONIES, AUSTRALIA_FROM, AUSTRALIA_TO, AUSTRALIA_BOX, AUSTRALIA_OLD } from "./australia.mjs";
 import { buildItaly, ITALY_FROM, ITALY_TO, LATIN_LEAGUE, LEAGUE_FROM, LEAGUE_TO } from "./italy-early.mjs";
@@ -3899,6 +3900,154 @@ function addPartition(list, csNames, endDay) {
   return list;
 }
 
+// South America's claims and frontier, 1494 to 1885 (tools/south-america.mjs; Noah, 23 December 2026: "colonlian latin america
+// needs an overhaul along a similar vein. there are also weird little patches of small land that brazil owns"). It runs after the
+// Americas' peoples are carried (nativeCarry) and before the Southern Cone's table, which takes its own zones from 1776. Three
+// things: Colonial Brazil's small detached shapes become the districts they stood for (the outposts); to 1748 each people's land
+// carries its claimant by the line of Tordesillas; and from 1749 each people of 1748 keeps its land, with the state the sources
+// draw over it as its claimant, until a zone's year, and the states give that land up. Two corrections of the sources ride with
+// it: land they draw in Spain's shape of 1748 and Brazil's after the Treaty of Madrid, where no colony stood, is the nearest
+// people's from 1749 (the switch), and a zone of Brazil's side is Brazil's from its year whichever state they draw over it (the
+// transfers: Vila Bela, Corumbá, Tabatinga, the upper Rio Negro, the Branco).
+const southAmerica = (list) => {
+  const zonesPath = resolve(here, "south-america-zones.json");
+  if (!existsSync(zonesPath)) { console.log("southamerica: no tools/south-america-zones.json, so South America keeps its source shapes"); return list; }
+  const t0 = Date.now();
+  const { zones, outposts, lone } = readSouthAmerica({ topo: JSON.parse(readFileSync(zonesPath, "utf8")), client, rewind, polysOf });
+  const areas = zones.map((z) => ({ from: z.year, polys: z.polys, box: boxOf(z.polys) }));
+  const centreOf = (b) => [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2];
+  const boxed = (s) => s.box || (s.box = boxOf(s.polys));
+  const cut = (a, b) => { const r = tryClip(clip.intersection, a, b); return r ? rewind(r) : []; };
+  // 1. The outposts: a small shape of the owner's near an outpost's place is replaced by the outpost's district, and every other
+  // span gives that land up for the years the sources give the shape.
+  let swapped = 0;
+  const outEdits = [], first = [], gone = [];
+  for (const s of list) {
+    if (s.people || s.claims || s.name !== OUTPOST_OWNER || !s.polys.length) { first.push(s); continue; }
+    const rest = [], put = [], lost = [];
+    for (const q of s.polys) {
+      const ring = q[0], cx = ring.reduce((t, p) => t + p[0], 0) / ring.length, cy = ring.reduce((t, p) => t + p[1], 0) / ring.length;
+      const o = polyKm2(q) < OUTPOST_KM2 ? outposts.find((x) => Math.abs(x.x - cx) < OUTPOST_NEAR && Math.abs(x.y - cy) < OUTPOST_NEAR) : null;
+      if (o) { put.push(o); lost.push(q); } else rest.push(q);
+    }
+    if (!put.length) { first.push(s); continue; }
+    swapped += put.length;
+    const span = withBox({ ...s, polys: unionSafe(rest, put.map((o) => o.polys)) });
+    delete span.km2; delete span.pole; delete span.geoHash;
+    first.push(span);
+    for (const o of put) outEdits.push({ owner: span, first: s.first, last: s.last, polys: o.polys, box: boxOf(o.polys) });
+    for (const q of lost) gone.push({ owner: span, first: s.first, last: s.last, poly: q });
+  }
+  const cutEdits = [];
+  for (const e of outEdits) for (const o of first) if (o !== e.owner && o.polys.length && o.first <= e.last && e.first <= o.last && boxHit(boxed(o), e.box) && !(o.name === OUTPOST_OWNER && !o.people)) cutEdits.push({ base: o, first: Math.max(o.first, e.first), last: Math.min(o.last, e.last), polys: e.polys, add: false });
+  // The land a diamond leaves beside its district goes back to the neighbour nearest the diamond's centre, in each span of that
+  // neighbour's that the diamond's years touch: the sources cut the diamond out of the shapes around it.
+  const districts = outposts.map((o) => o.polys);
+  let filled = 0;
+  for (const g of gone) {
+    const left = subtract([g.poly], districts).filter((q) => polyKm2(q) >= 1);
+    if (!left.length) continue;
+    const gb = boxOf([g.poly]), wide = [gb[0] - 1, gb[1] - 1, gb[2] + 1, gb[3] + 1];
+    const near = first.filter((o) => o !== g.owner && o.polys.length && !o.claims && o.first <= g.last && g.first <= o.last && boxHit(boxed(o), wide) && !(o.name === OUTPOST_OWNER && !o.people));
+    const i = nearestShape(ringCentre(g.poly), near.map((o) => o.polys));
+    if (i < 0) continue;
+    for (const o of near) if (o.name === near[i].name && !o.people === !near[i].people) { cutEdits.push({ base: o, first: Math.max(o.first, g.first), last: Math.min(o.last, g.last), polys: left, add: true }); filled++; }
+  }
+  const staged = cutEdits.length ? reshape(first, cutEdits, false).map((s) => (s.box ? s : withBox(s))) : first;
+  // 2. The peoples of the continent are taken out and laid again; the states over them from the seam are the claimants.
+  const isPeople = (s) => s.people && !s.claims && s.polys.length && s.last >= SAM_FROM && s.first <= SAM_TO && inSouthAmerica(centreOf(boxed(s)));
+  const out = [], mine = [];
+  for (const s of staged) (isPeople(s) ? mine : out).push(s);
+  const yields = out.filter((s) => !s.people && !s.claims && !s.claimant && s.polys.length && s.last >= SAM_SEAM && s.first <= SAM_TO && boxHit(boxed(s), SAM_BOX));
+  const W = [[[[-180, -89], [TORDESILLAS, -89], [TORDESILLAS, 89], [-180, 89], [-180, -89]]]], E = [[[[TORDESILLAS, -89], [180, -89], [180, 89], [TORDESILLAS, 89], [TORDESILLAS, -89]]]];
+  const ops = { boxOf, boxHit, intersect: cut, subtract };
+  const join = { union: (sets) => unionSafe(sets[0], sets.slice(1)) };
+  const keep = (polys) => polys.filter((q) => { const a = polyKm2(q); return a >= SAM_PIECE_KM2 && (2 * a) / ringKm(q[0]) >= SAM_PIECE_WIDTH_KM; });
+  const shapeKey = (polys) => createHash("md5").update(polys.flat(2).map((p) => p[0].toFixed(4) + "," + p[1].toFixed(4)).sort().join(";")).digest("hex");
+  const src = SOURCES.borders.southamerica ? "southamerica" : null;
+  const laid = [], edits = [];
+  let early = 0, late = 0, claimed = 0, bases = 0;
+  const plain = (s) => !s.people && !s.claims && !s.claimant && s.polys.length && boxHit(boxed(s), SAM_BOX);
+  const whole = (spans) => (spans.length > 1 ? unionSafe(spans[0].polys, spans.slice(1).map((s) => s.polys)) : spans[0].polys);
+  // The switch: land in SAM_SWITCH.from's shape on the seam's eve and in SAM_SWITCH.to's in its year is added to the nearest
+  // people of the eve, for its years from the seam.
+  const eve = SAM_SEAM - 1, onEve = mine.filter((s) => s.first < SAM_SEAM && s.last >= eve), extra = new Map();
+  const was = out.filter((s) => plain(s) && SAM_SWITCH.from.includes(s.name) && s.first <= eve && eve <= s.last);
+  const then = out.filter((s) => plain(s) && s.name === SAM_SWITCH.to && s.first <= SAM_SWITCH.year && SAM_SWITCH.year <= s.last);
+  let switched = 0, switchedKm2 = 0;
+  if (was.length && then.length && onEve.length) {
+    for (const q of cut(whole(was), whole(then))) {
+      const a = polyKm2(q);
+      if (a < SAM_SWITCH.km2) continue;
+      const to = onEve[nearestShape(ringCentre(q), onEve.map((s) => s.polys))];
+      if (!extra.has(to)) extra.set(to, []);
+      extra.get(to).push(q); switched++; switchedKm2 += a;
+    }
+  }
+  // The transfers: a zone of Brazil's side under another state's shape is cut from that state from the zone's year and added to
+  // Brazil's own span of each year (the largest, where it has more than one).
+  const brazil = out.filter((s) => plain(s) && BRAZIL_STATES.includes(s.name) && s.last >= SAM_SEAM && s.first <= SAM_TO).map((s) => ({ s, km2: km2Of(s.polys) })).sort((a, b) => b.km2 - a.km2);
+  let moved = 0, movedKm2 = 0;
+  for (const z of zones) {
+    if (!z.brazil) continue;
+    const zb = boxOf(z.polys);
+    for (const y of yields) {
+      if (!boxHit(boxed(y), zb)) continue;
+      const runs = transferYears(y.name, Math.max(z.year, SAM_SEAM, y.first), Math.min(SAM_TO, y.last));
+      if (!runs.length) continue;
+      const got = keep(cut(z.polys, y.polys)), k = km2Of(got);
+      if (k < SAM_TRANSFER_KM2) continue;
+      for (const [a, b] of runs) {
+        edits.push({ base: y, first: a, last: b, polys: got, add: false });
+        let t = a;
+        while (t <= b) {
+          const host = brazil.find((h) => h.s.first <= t && t <= h.s.last);
+          if (!host) { t++; continue; }
+          const end = Math.min(b, host.s.last);
+          edits.push({ base: host.s, first: t, last: end, polys: got, add: true });
+          t = end + 1;
+        }
+        moved++; movedKm2 += k * (b - a + 1);
+      }
+    }
+  }
+  const put = (s, q, carried) => {
+    const span = withBox({ ...s, first: q.first, last: q.last, polys: q.polys, ...(q.claimant ? { claimant: q.claimant } : {}), ...(carried && src ? { src } : {}) });
+    if (!q.claimant) delete span.claimant;
+    delete span.km2; delete span.pole; delete span.geoHash;
+    laid.push(span);
+    if (q.claimant) claimed++;
+    return span;
+  };
+  for (const s of mine) {
+    if (s.first < SAM_FROM) laid.push(withBox({ ...s, last: Math.min(s.last, SAM_FROM - 1) }));
+    const a1 = Math.max(s.first, SAM_FROM), b1 = Math.min(s.last, SAM_SEAM - 1);
+    if (a1 <= b1) {
+      const b = boxed(s), sides = { west: b[0] < TORDESILLAS ? (b[2] <= TORDESILLAS ? s.polys : cut(s.polys, W)) : [], east: b[2] > TORDESILLAS ? (b[0] >= TORDESILLAS ? s.polys : cut(s.polys, E)) : [] };
+      for (const q of joinAtoms(earlyAtoms(sides, a1, b1), a1, b1, join, keep)) { put(s, q, false); early++; }
+    }
+    // A people on the map in the seam's eve is carried from the seam to 1885 in that shape.
+    if (!(s.first < SAM_SEAM && s.last >= SAM_SEAM - 1)) continue;
+    bases++;
+    const land = extra.has(s) ? unionSafe(s.polys, [extra.get(s)]) : s.polys, landBox = extra.has(s) ? boxOf(land) : boxed(s);
+    const hits = [];
+    for (const y of yields) {
+      if (!boxHit(boxed(y), landBox)) continue;
+      const got = cut(land, y.polys);
+      if (km2Of(got) >= SAM_OVERLAP_KM2) hits.push({ name: y.name, first: y.first, last: y.last, got, span: y });
+    }
+    const pieces = mergeRuns(joinAtoms(lateAtoms({ polys: land, hits, areas, lone, ops }), SAM_SEAM, SAM_TO, join, keep), shapeKey);
+    for (const q of pieces) {
+      const span = put(s, q, true); late++;
+      if (!q.claimant) continue;
+      for (const h of hits) if (h.name === q.claimant && h.first <= q.last && q.first <= h.last) edits.push({ base: h.span, first: Math.max(h.first, q.first), last: Math.min(h.last, q.last), polys: q.polys, add: false });
+    }
+  }
+  const result = (edits.length ? reshape(out, edits, false) : out).map((s) => (s.box ? s : withBox(s))).concat(laid);
+  console.log("southamerica: " + swapped + " outpost shapes of " + OUTPOST_OWNER + " redrawn as their districts (" + cutEdits.length + " cuts and fills, " + filled + " of them the land a diamond left); " + switched + " pieces of " + SAM_SWITCH.from.join("'s and ") + "'s shapes of " + eve + " in " + SAM_SWITCH.to + "'s of " + SAM_SWITCH.year + " given to the nearest people (" + Math.round(switchedKm2) + " km²); " + moved + " pieces of Brazil's zones under other states passed to Brazil (" + Math.round(movedKm2 / 1e6) + " million km²-years); " + mine.length + " spans of the peoples laid again: " + early + " pieces to " + (SAM_SEAM - 1) + " by the line of Tordesillas, and " + bases + " spans carried from " + SAM_SEAM + " in " + late + " pieces under " + yields.length + " spans of states and " + areas.length + " zones (" + claimed + " claimed pieces in all, " + edits.length + " cuts of the states), " + Math.round((Date.now() - t0) / 1000) + " s");
+  return result;
+};
+
 // The Southern Cone's frontier, 1776 to 1885, from its own table (tools/southern-cone.mjs; Noah, 23 December 2026: "please work on
 // applying the next regions"): the Pampas, Patagonia, the Araucanía, and the Argentine Chaco as their peoples' land, claimed by the
 // states, until the day each piece was taken. Its spans are made by the machinery Africa's tables share (tableSpans: a claim is part
@@ -4926,7 +5075,7 @@ const africaCarry = (list) => peopleCarry(list, { region: AFRICA_BOX, inRegion: 
 // A fast build with CHRONIA_MODERN whose box does not reach the Americas (its west edge east of 30° W) leaves out their steps too (naHere), which took a fast build of
 // Africa some minutes and drew nothing in it.
 const naHere = (f) => (FAST_MODERN && NA_BOX[0] > -30 ? (list) => list : f);
-dated = fillSmallGaps(resolveOverlaps(naHere(caribbean)(naStep(southernCone)(naStep(australia)(naStep(nile)(naStep(horn)(naStep(southern)(naStep(eastCentral)(naStep(guinea)(naStep(westAfrica)(naStep(centralAsia)(naStep(caucasus)(naStep(napoleonic)(naStep(medieval)(naStep(africaCarry)(naStep(nativeCarry)(naHere(canadaClaims)(naHere(naClaims)(naHere(naNations)(naHere(britishAmerica)(naHere(canada)(naHere(northAmerica)(naStep(southAsia)(naHere(colonies)(naStep(redraw1886)(naStep(italy)(naStep(stages)(dated)))))))))))))))))))))))))), "from " + DATED_FROM + " to " + DATED_TO));
+dated = fillSmallGaps(resolveOverlaps(naHere(caribbean)(naStep(southernCone)(naStep(southAmerica)(naStep(australia)(naStep(nile)(naStep(horn)(naStep(southern)(naStep(eastCentral)(naStep(guinea)(naStep(westAfrica)(naStep(centralAsia)(naStep(caucasus)(naStep(napoleonic)(naStep(medieval)(naStep(africaCarry)(naStep(nativeCarry)(naHere(canadaClaims)(naHere(naClaims)(naHere(naNations)(naHere(britishAmerica)(naHere(canada)(naHere(northAmerica)(naStep(southAsia)(naHere(colonies)(naStep(redraw1886)(naStep(italy)(naStep(stages)(dated))))))))))))))))))))))))))), "from " + DATED_FROM + " to " + DATED_TO));
 // Crumbs of Cliopatria's and historical-basemaps' shapes in empty land (Noah, 14 December 2026, of 15 July 1815: in the Empty Quarter west
 // of Oman, "one small dark patch" named "Emirate of Diriyah", "same random diriyah patch here"). Cliopatria draws the Emirate of Diriyah
 // (later Nejd) from 1803 to 1845 with outposts as detached specks of 24 to 170 km2 where no state is drawn at all (at 55.0 E 20.0 N, 55.6 E 21.8 N; the specks at 55.8 E 23.4 N
@@ -6246,7 +6395,7 @@ for (let n = 0; n < CHUNK_STARTS.length; n++) {
   if (cEnd >= DAYS_FROM && existsSync(daysPath)) {
     const geo = spans.map((s, i) => {
       const g = client.feature(hi, hi.objects.p.geometries[i]).geometry;
-      return { i, first: s.first, last: s.last, names: [s.name0 || s.name].concat(s.also || []), polys: !g ? [] : g.type === "Polygon" ? [g.coordinates] : g.coordinates,
+      return { i, first: s.first, last: s.last, names: [s.name0 || s.name].concat(s.also || [], s.claimant ? [s.claimant] : []), claimant: s.claimant || null, polys: !g ? [] : g.type === "Polygon" ? [g.coordinates] : g.coordinates,
         fixFrom: s.dayFrom && s.dayFrom[0] === s.first ? s.dayFrom[1] : undefined, fixTo: s.dayTo && s.dayTo[0] === s.last ? s.dayTo[1] : undefined, quiet: s.src === "napoleonic" || s.src === "caucasus" || s.src === "centralasia" || s.src === "westafrica" || s.src === "guinea" || s.src === "eastcentral" || s.src === "southern" || s.src === "horn" || s.src === "nile" || s.src === "caribbean" };
     });
     const res = dateChanges(geo, JSON.parse(readFileSync(daysPath)).changes, clip, (m) => console.log(m));
