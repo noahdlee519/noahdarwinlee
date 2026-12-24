@@ -10880,16 +10880,34 @@
   var searchBtn = $("search-btn"), searchPanel = $("search"), searchInput = $("search-input"), searchList = $("search-list"), searchNone = $("search-none");
   // flyEnd: where the fly-to under way ends (null when none is), for the sheet's cut (see "ch-sheet").
   var searchHits = [], searchAt = -1, flyRaf = 0, flyEnd = null, SEARCH_MAX = 8;
-  var SEARCH_ORDER = { State: 0, City: 1, Ocean: 2, Sea: 2, Town: 3, Lake: 4, Marsh: 4, People: 5, Band: 5 };
+  var SEARCH_ORDER = { State: 0, Disputed: 0, City: 1, Region: 2, Ocean: 2, Sea: 2, Town: 3, Lake: 4, Marsh: 4, People: 5, Band: 5 };
+  // The first-level divisions' names (data/division-names.json, tools/division-names.mjs), fetched when the search opens.
+  var divNames = null, divNamesLoad = null;
+  function loadDivNames() {
+    if (!divNamesLoad) divNamesLoad = fetchJSON("data/division-names.json").then(function (d) {
+      divNames = d.regions;
+      if (!searchPanel.hidden) runSearch();
+    }).catch(function (e) { divNamesLoad = null; console.warn("division names", e); });
+    return divNamesLoad;
+  }
   function fold(t) { return String(t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[’']/g, "").trim(); }
   function centreOfCoords(coords) { var c = d3.geoCentroid({ type: "MultiPolygon", coordinates: coords }); return [c[0], c[1]]; }
   function searchIndex() {
     var out = [], seen = new Set();
     if (current) current.order.forEach(function (p) {
-      if (seen.has(p.id) || p.claims) return;
+      if (seen.has(p.id)) return;
       seen.add(p.id);
       var name = polityNameL(p.id);
       if (!name || !p.label) return;
+      // Disputed land (since 24 December 2026; until then it was left out): under its own name, and found by its claimants'
+      // names too, so "Palestine" finds the West Bank and the Gaza Strip. The overlaps of two sources ("Disputed land") are not.
+      if (p.claims) {
+        if (polityName(p.id) === "Disputed land") return;
+        var keys = [];
+        p.claims.forEach(function (c) { keys.push(polityNameL(c)); if (polityName(c) !== polityNameL(c)) keys.push(polityName(c)); });
+        out.push({ kind: "Disputed", name: name, alt2: name !== polityName(p.id) ? polityName(p.id) : "", keys: keys, sub: T("disputed between {names}", { names: claimNames(p.claims) }), w: p.label[5], km2: p.label[5], id: p.id, ll: [p.label[0], p.label[1]] });
+        return;
+      }
       var sub = p.ruler >= 0 ? T("held by {name}", { name: theNameL(p.ruler) }) : p.member >= 0 && p.member !== p.id ? inGroup(p.member) : "";
       var nameR = polityNameR(p.id);
       out.push({ kind: p.band ? "Band" : p.people ? "People" : "State", name: name, alt2: name !== polityName(p.id) ? polityName(p.id) : "", alt3: nameR !== name && nameR !== polityName(p.id) ? nameR : "", sub: sub, w: p.label[5], km2: p.label[5], id: p.id, ll: [p.label[0], p.label[1]] });
@@ -10910,9 +10928,25 @@
       });
     }
     marshesNow().forEach(function (m) { out.push({ kind: "Marsh", name: m.name, ll: [(m.b[0] + m.b[2]) / 2, (m.b[1] + m.b[3]) / 2], w: m.km2, km2: m.km2 }); });
+    // The first-level divisions in force at the date (from 1700, as the map draws them), with the state they lie in now.
+    var dd = divDay();
+    if (divNames && dd !== null && current) divNames.forEach(function (r) {
+      var key = r[0];
+      r[1].forEach(function (d) {
+        if (dd < d[1] || (d[2] !== null && dd > d[2])) return;
+        var nm = divNameL(key, d[0]), ll = [d[3], d[4]];
+        out.push({ kind: "Region", name: nm, alt2: nm !== d[0] ? d[0] : "", region: key, div: d[0], sub: "", w: d[5] / 100, km2: d[5], ll: ll });
+      });
+    });
     return out;
   }
   function searchScore(q, it) {
+    var sc = nameScore(q, it);
+    // A disputed land is also found by its claimants' names, after the names that match it themselves.
+    if (it.keys) it.keys.forEach(function (k) { var f = fold(k); if (f === q || f.indexOf(q) === 0) sc = sc < 0 ? 2.2 : Math.min(sc, 2.2); });
+    return sc;
+  }
+  function nameScore(q, it) {
     var n = fold(it.name), a = it.alt ? fold(it.alt) : "", a2 = it.alt2 ? fold(it.alt2) : "", a3 = it.alt3 ? fold(it.alt3) : "";
     if (n === q || a2 === q || a3 === q) return 0;
     if (n.indexOf(q) === 0 || (a2 && a2.indexOf(q) === 0) || (a3 && a3.indexOf(q) === 0)) return 1;
@@ -10929,7 +10963,20 @@
       searchIndex().forEach(function (it) { var sc = searchScore(q, it); if (sc >= 0) { it.sc = sc; searchHits.push(it); } });
       searchHits.sort(function (a, b) { return a.sc - b.sc || SEARCH_ORDER[a.kind] - SEARCH_ORDER[b.kind] || b.w - a.w; });
       var dedupe = new Set();
-      searchHits = searchHits.filter(function (it) { var k = it.kind + "|" + it.name; if (dedupe.has(k)) return false; dedupe.add(k); return true; }).slice(0, SEARCH_MAX);
+      // A region drawn as a state or disputed land of its own name (Jammu and Kashmir) is listed once, as that.
+      var drawn = new Set(searchHits.filter(function (it) { return it.id !== undefined; }).map(function (it) { return fold(it.name); }));
+      searchHits = searchHits.filter(function (it) {
+        var k = it.kind + "|" + it.name;
+        if (dedupe.has(k) || (it.region && drawn.has(fold(it.name)))) return false;
+        dedupe.add(k); return true;
+      }).slice(0, SEARCH_MAX);
+      // A region's state is the one its label point lies in at the date ("Region | United States"), worked out only for those listed.
+      searchHits.forEach(function (it) {
+        if (it.kind !== "Region" || it.sub) return;
+        var p = polityAtLL(it.ll);
+        it.of = p ? p.id : -1;
+        it.sub = p ? polityNameL(p.id) : "";
+      });
     }
     searchAt = searchHits.length ? 0 : -1;
     drawSearchList();
@@ -10980,6 +11027,12 @@
     if (it.city) { flyTo(it.ll[0], it.ll[1], Math.max(S, it.tier <= 1 ? 14000 : 20000)); openCity({ ref: { city: it.city }, kind: it.tier <= 1 ? "city" : "town" }); return; }
     if (it.id !== undefined) { flyTo(it.ll[0], it.ll[1], scaleFor(it.km2, 200, 6000)); select(it.id); return; }
     if (it.sea) { flyTo(it.ll[0], it.ll[1], it.sea === 1 ? 260 : it.sea === 2 ? 700 : 1700); return; }
+    // A region: the map flies there and opens the card of the state it lies in, naming the region as a click on it would.
+    if (it.region) {
+      flyTo(it.ll[0], it.ll[1], Math.max(S, scaleFor(it.km2, 700, 12000)));
+      if (it.of >= 0) { select(it.of); divClick = it.ll.slice(); divCardKey = ""; syncCardDivision(); }
+      return;
+    }
     flyTo(it.ll[0], it.ll[1], scaleFor(it.km2, 500, 8000));
   }
   function setSearchOpen(open, focusBtn) {
@@ -10990,6 +11043,7 @@
       if (!layersPanel.hidden) setLayersOpen(false, false);
       if (about.classList.contains("is-open")) setAbout(false);
       if (cities && !cities.minorLoad) loadMinorCities();
+      loadDivNames();
       searchInput.value = "";
       runSearch();
       searchInput.focus();
