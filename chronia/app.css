@@ -2319,6 +2319,7 @@ select.ch-save-input {
   border: 0;
   background: none;
   cursor: zoom-in;
+  font: inherit;
 }
 
 .ch-wiki-zoom[hidden] {
@@ -2342,6 +2343,22 @@ select.ch-save-input {
 
 .ch-wiki-zoom:hover .ch-wiki-img {
   border-color: var(--ink);
+}
+
+/* When the picture was made, under it: its date when it is from the time the map shows, or that it is not. */
+.ch-wiki-when {
+  display: block;
+  max-width: 114px;
+  margin-top: 7px;
+  font-size: calc(12.5px * var(--ch-text, 1));
+  font-style: italic;
+  line-height: 1.25;
+  text-align: right;
+  color: var(--ch-muted);
+}
+
+.ch-wiki-when[hidden] {
+  display: none;
 }
 
 /* A picture from a note, as large as the window allows, on a plate of the page's paper over the dimmed map. */

@@ -1,0 +1,130 @@
+// CHRONIA: the card's picture is from the time the map shows (Noah, 23 December 2026: "the image of the
+// city/country/state on the blurb should be from that era. Right now it's just the main wikipedia image"; 24 December:
+// "yes, build this way"). The card asks Wikipedia for the files of the place's article (and of "History of" and
+// "Timeline of" it), reads the date Wikimedia Commons gives for each one's making, and shows the one nearest the map's
+// year with its date under it ("Dated 1888"); where none is from the time it keeps the article's own picture and says so
+// ("A picture from today"). This check stubs Wikipedia with a few of its own answers of 24 December 2026 (the Congo Free
+// State's article, shortened) and counts the requests.
+//   node tools/chronia-era-picture-check.mjs [URL]     (default http://localhost:8123/chronia/)
+// The choosing itself (dates, tolerance, ranking) is chronia/tools/era-picture.test.mjs, which needs no browser.
+import { createRequire } from "node:module";
+const { chromium } = createRequire(import.meta.url)("playwright");
+const base = process.argv[2] || process.env.CHRONIA_URL || "http://localhost:8123/chronia/";
+let bad = 0, n = 0;
+const say = (ok, what, got) => { n++; if (!ok) bad++; console.log((ok ? "ok   " : "FAIL ") + what + (ok || got === undefined ? "" : ": got " + JSON.stringify(got))); };
+
+const up = (name, w) => "https://upload.wikimedia.org/wikipedia/commons/" + (w ? "thumb/" : "") + "a/ab/" + encodeURIComponent(name.replace(/ /g, "_")) + (w ? "/" + w + "px-" + encodeURIComponent(name.replace(/ /g, "_")) + (/\.svg$/.test(name) ? ".png" : "") : "");
+// name, type, width, height, the date as Commons gives it, artist
+const CONGO = [
+  ["Flag of the Congo Free State.svg", "svg+xml", 900, 600, "2010-03-07", "Moyogo"],
+  ["196 Boma. - La revu.jpg", "jpeg", 1429, 1085, "1899 <div style=\"display: none;\">date QS:P571,+1899-00-00T00:00:00Z/9</div>", "Unknown"],
+  ["Cartoon depicting Leopold 2 and other emperial powers at Berlin conference 1884.jpg", "jpeg", 3675, 4095, "1884", "François Maréchal"],
+  ["Kongovrijstaat.jpg", "jpeg", 499, 511, "1890s", "Unknown"],
+  ["Nsala of Wala in the Nsongo District.jpg", "jpeg", 2666, 1513, "1904-05-15", "<a href=\"//commons.wikimedia.org/wiki/Alice_Seeley_Harris\">Alice Seeley Harris</a>"],
+  ["Punch congo rubber cartoon.jpg", "jpeg", 864, 1152, "Published on 28 November 1906", "Edward Linley Sambourne"],
+  ["StoryoftheCongoFreeState 382.jpg", "jpeg", 1238, 775, "1897", "Henry Wellington Wack"],
+  ["État Indépendant du Congo 1888.jpg", "jpeg", 3792, 3240, "1888-03-01", "Institut national de géographie"],
+  ["Belgique - Bruxelles - Statue équestre de Léopold II - 01.jpg", "jpeg", 2402, 3603, "Taken in 2014", "Someone"],
+  ["Henry Morton Stanley 1.jpg", "jpeg", 911, 1433, "1872", "London Stereoscopic Company"],
+  ["Vers l'avenir.ogg", "ogg", 0, 0, "2024-06-06", ""],
+];
+const OTHER = [
+  ["Royal Standard of the King of France.svg", "svg+xml", 900, 600, "2009-05-02", "Sodacan"],
+  ["Louis XIV of France.jpg", "jpeg", 1390, 1975, "1701", "Hyacinthe Rigaud"],
+  ["PA00078776-Cathédrale Notre-Dame de Reims 5.jpg", "jpeg", 4568, 3426, "2013-04-20 12:33:07", "Someone"],
+];
+const setOf = (title) => /Congo/.test(title) ? CONGO : OTHER;
+const summary = (title) => { const lead = setOf(title)[0]; return { type: "standard", title, extract: title + " in the stub.", content_urls: { desktop: { page: "https://en.wikipedia.org/wiki/" + encodeURIComponent(title) } },
+  thumbnail: { source: up(lead[0], 320), width: 320, height: 213 }, originalimage: { source: up(lead[0]), width: lead[2], height: lead[3] } }; };
+// Every picture is a plate of 330 by 282 in the stub (the shape of the map of 1888), so the card can be looked at:
+// ERA_SHOT=<file.png> saves a picture of the card with its period picture.
+const PLATE = '<svg xmlns="http://www.w3.org/2000/svg" width="330" height="282"><rect width="330" height="282" fill="#d9c7a0"/><path d="M20 200 Q90 60 170 150 T310 90" fill="none" stroke="#6b5334" stroke-width="3"/><rect x="8" y="8" width="314" height="266" fill="none" stroke="#6b5334"/></svg>';
+
+const browser = await chromium.launch();
+const ctx = await browser.newContext({ viewport: { width: 1200, height: 800 } });
+await ctx.addInitScript(() => { try { localStorage.setItem("chronia-tour", "1"); localStorage.setItem("chronia-key", "1"); } catch (e) {} });
+const asked = [];
+await ctx.route(/wikidata\.org|accounts\.google|googlesyndication|doubleclick|adtrafficquality/, (r) => r.fulfill({ status: 404, body: "" }));
+await ctx.route(/functions\/v1\/|supabase\.co/, (r) => r.fulfill({ status: 204, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" } }));
+await ctx.route(/upload\.wikimedia\.org/, (r) => r.fulfill({ status: 200, contentType: "image/svg+xml", body: PLATE }));
+await ctx.route(/wikipedia\.org/, (r) => {
+  const u = new URL(r.request().url()), json = (o) => r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(o) });
+  const sum = /\/api\/rest_v1\/page\/summary\/(.+)$/.exec(u.pathname);
+  if (sum) { asked.push("summary"); return json(summary(decodeURIComponent(sum[1]).replace(/_/g, " "))); }
+  const q = u.searchParams, titles = (q.get("titles") || "").split("|");
+  if (q.get("prop") === "images") { asked.push("images"); const t = titles[0]; return json({ query: { pages: { 1: { title: t, images: setOf(t).map((f) => ({ ns: 6, title: "File:" + f[0] })) }, "-1": { title: "History of " + t, missing: "" } } } }); }
+  if (q.get("prop") === "imageinfo" && /extmetadata/.test(q.get("iiprop") || "")) {
+    asked.push("imageinfo:" + titles.length);
+    const pages = {}; let i = 0;
+    titles.forEach((t) => { const f = CONGO.concat(OTHER).find((x) => "File:" + x[0] === t); if (!f) return;
+      pages[-(++i)] = { title: t, imagerepository: "shared", imageinfo: [{ size: 1, width: f[2], height: f[3], mime: f[1] === "ogg" ? "application/ogg" : "image/" + f[1], url: up(f[0]), thumburl: up(f[0], q.get("iiurlwidth") || 330),
+        extmetadata: { DateTimeOriginal: { value: f[4] }, Artist: { value: f[5] }, LicenseShortName: { value: "Public domain" }, ObjectName: { value: f[0].replace(/\.[a-z]+$/, "") }, Categories: { value: "" } } }] }; });
+    return json({ query: { pages } });
+  }
+  asked.push("other:" + (q.get("prop") || u.pathname));
+  return r.fulfill({ status: 404, body: "" });
+});
+const page = await ctx.newPage(), errors = [];
+page.on("pageerror", (e) => errors.push(e.message));
+await page.goto(base, { waitUntil: "load" });
+await page.waitForFunction(() => window.__chronia && window.__chronia.ready(), null, { timeout: 120000 });
+await page.getByText("Skip the tour").click({ timeout: 3000 }).catch(() => {});
+
+// The card of `name` on `date`: its picture's address, the line under it, and what was asked of Wikipedia for it.
+async function card(date, name, settle) {
+  asked.length = 0;
+  await page.evaluate((d) => window.__chronia.setYear(d), date);
+  let found = false;
+  for (let i = 0; i < 80 && !found; i++) {
+    await page.waitForTimeout(250);
+    // A place ([lon, lat]) stands for the state that holds it on that date, whatever its name then.
+    found = await page.evaluate((nm) => {
+      const c = window.__chronia;
+      if (!c.ready()) return false;
+      if (Array.isArray(nm)) { c.setView(nm[0], nm[1], 6); const q = c.project(nm[0], nm[1]); nm = q ? c.hitAt(q[0], q[1]) : null; }
+      return !!nm && c.selectName(nm);
+    }, name);
+  }
+  let got = null;
+  for (let i = 0; i < 40; i++) {
+    await page.waitForTimeout(250);
+    got = await page.evaluate(() => { const z = document.getElementById("wiki-zoom"), im = document.getElementById("wiki-img"), w = document.getElementById("wiki-when");
+      return { shown: !!z && !z.hidden, src: im ? decodeURIComponent(im.getAttribute("src") || "") : "", when: w && !w.hidden ? w.textContent : null, name: (window.__chronia.card() || {}).name }; });
+    if (got.shown && (!settle || settle(got))) break;
+  }
+  await page.waitForTimeout(400);
+  return Object.assign(got, { found, asked: asked.slice() });
+}
+
+let c = await card("1890-07-01", "Congo Free State", (g) => g.when);
+say(c.shown && /État_Indépendant_du_Congo_1888\.jpg$/.test(c.src), "the Congo Free State in 1890 shows the map of the state printed in 1888, not today's drawing of its flag", c);
+say(c.when === "Dated 1888", "and says under it when it was made", c.when);
+say(c.asked.filter((a) => /^images|^imageinfo/.test(a)).length <= 4 && c.asked.includes("images"), "asking Wikipedia at most four times for it", c.asked);
+say(/330px-/.test(c.src), "at one of Wikimedia's standard thumbnail widths", c.src);
+
+if (process.env.ERA_SHOT) await page.locator("#card").screenshot({ path: process.env.ERA_SHOT });
+await page.click("#wiki-zoom", { timeout: 3000 }).catch(() => {});
+await page.waitForTimeout(600);
+if (process.env.ERA_SHOT) await page.screenshot({ path: process.env.ERA_SHOT.replace(/\.png$/, "-large.png") });
+await page.waitForTimeout(400);
+const box = await page.evaluate(() => ({ open: !document.getElementById("lightbox").hidden, cap: document.getElementById("lightbox-cap").textContent, href: document.getElementById("lightbox-src").href }));
+say(box.open && /1888/.test(box.cap) && /Institut national de géographie/.test(box.cap) && /Public domain/.test(box.cap), "opened large, the picture carries its date, its maker, and its licence", box);
+say(/File:%C3%89tat_Ind%C3%A9pendant_du_Congo_1888\.jpg$/.test(box.href), "and links to its own page", box.href);
+await page.keyboard.press("Escape");
+
+c = await card("1905-07-01", "Congo Free State", (g) => g.when && !/1888/.test(g.when));
+say(/Nsala_of_Wala/.test(c.src) && c.when === "Dated 1904", "in 1905 the same card shows a photograph of 1904", c);
+say(!c.asked.some((a) => /^images|^imageinfo/.test(a)), "without asking Wikipedia about the files again", c.asked);
+
+c = await card("1300-07-01", [2.35, 48.85], (g) => g.when && !/1904/.test(g.when));
+say(c.shown && /Royal_Standard/.test(c.src) && c.when === "A picture from today", "where no picture is from the time (Paris's state in 1300, in the stub), the article's own picture stays and is said to be of today", c);
+
+c = await card("2020-07-01", [2.35, 48.85], (g) => !/Royal|Nsala/.test(g.src) || g.when === null);
+await page.waitForTimeout(1500);
+const now = await page.evaluate(() => { const w = document.getElementById("wiki-when"); return { hidden: !w || w.hidden, shown: !document.getElementById("wiki-zoom").hidden }; });
+say(now.shown && now.hidden && !asked.some((a) => /^images|^imageinfo/.test(a)), "a card of the last 25 years keeps the article's picture, with no line under it and nothing more asked", { now, asked });
+
+say(errors.length === 0, "no page errors", errors.slice(0, 3));
+await browser.close();
+console.log(bad ? bad + " of " + n + " checks failed" : "all " + n + " checks passed");
+process.exit(bad ? 1 : 0);

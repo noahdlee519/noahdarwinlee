@@ -7938,7 +7938,7 @@
       };
       pre.src = big;
     }
-    $("lightbox-cap").textContent = p.title;
+    $("lightbox-cap").textContent = p.credit ? p.title + " | " + p.credit : p.title;
     if (file) { src.href = "https://en.wikipedia.org/wiki/File:" + encodeURIComponent(file.replace(/ /g, "_")); src.hidden = false; }
     else src.hidden = true;
     lightbox.hidden = false;
@@ -7967,6 +7967,195 @@
     }
     e.stopPropagation();
   });
+  // ---- A period picture: from here to the matching line below, the functions that choose the card's picture from the
+  // time the map shows (Noah, 23 December 2026: "the image of the city/country/state on the blurb should be from that
+  // era. Right now it's just the main wikipedia image"). They are plain functions of their arguments, cut out and run
+  // by chronia/tools/era-picture.test.mjs.
+  //
+  // eraWhen reads the date a file on Wikimedia Commons gives for its making (DateTimeOriginal in its "extmetadata": a
+  // camera's date for a photograph of today, the work's own date for an old engraving, map, or painting) as a span of
+  // years { a, b, about }, or null where it gives none. Years before 1 are negative, as the atlas counts them. Commons'
+  // date templates leave a machine date behind the words ("circa 1810 date QS:P,+1810-00-00T00:00:00Z/9,P1480,Q5727902":
+  // the year, then its precision, 7 a century, 8 a decade, 9 a year; P1319 and P1326 the earliest and latest of a
+  // "between", P1480 "circa"), which is read first; otherwise the words are read. A span wider than 120 years is no date.
+  var ERA_SPAN = 120, ERA_ROMAN = { I: 1, V: 5, X: 10 };
+  function eraCentury(n, bc) { return bc ? [-(n * 100), -((n - 1) * 100 + 1)] : [(n - 1) * 100 + 1, n * 100]; }
+  function eraWhen(raw) {
+    var s = String(raw == null ? "" : raw).replace(/<[^>]*>/g, " ").replace(/&nbsp;|&#160;/g, " ").replace(/\s+/g, " ").trim();
+    if (!s) return null;
+    var about = /(^|[^a-z])(circa|ca\.?|c\.|about|around|approx[a-z]*\.?|probably)\s/i.test(s) || /(^|[^a-z])(um|vers)\s+\d/i.test(s);
+    var a = null, b = null, m, out = function () { return a === null || b === null || b < a || b - a > ERA_SPAN ? null : { a: a, b: b, about: about }; };
+    var qs = /QS:P\d*,([+-]\d{1,6})-\d\d-\d\dT[\d:]*Z?(?:\/(\d+))?(.*)$/.exec(s);
+    if (qs) {
+      var y = +qs[1], p = qs[2] ? +qs[2] : 9, early = /P1319,([+-]\d{1,6})-/.exec(qs[3]), late = /P1326,([+-]\d{1,6})-/.exec(qs[3]);
+      if (/P1480/.test(qs[3])) about = true;
+      if (early || late) { a = early ? +early[1] : +late[1] - 15; b = late ? +late[1] : +early[1] + 15; if (!early || !late) about = true; }
+      else if (p >= 9) a = b = y;
+      else if (p === 8) { a = Math.floor(y / 10) * 10; b = a + 9; }
+      else if (p === 7) { var c = eraCentury(Math.ceil(y / 100), false); a = c[0]; b = c[1]; }
+      return out();
+    }
+    if ((m = /^(\d{4})-\d\d(?:-\d\d)?(?!\d)/.exec(s))) { if (+m[1] < 1000) return null; a = b = +m[1]; return out(); }
+    if ((m = /(?:^|\D)(1\d{3}|20\d\d)\s*(?:–|—|-|to|and|until|bis|à)\s*(?:circa\s|ca?\.\s?)?(1\d{3}|20\d\d)(?!\d)/i.exec(s)) && +m[2] >= +m[1]) { a = +m[1]; b = +m[2]; return out(); }
+    if ((m = /(?:^|\D)(\d{3}0)s(?![a-z])/i.exec(s))) { a = +m[1]; b = a + 9; return out(); }
+    if ((m = /(?:^|\D)(\d{1,4})\s*(?:BCE?|B\.C\.)(?![a-z])/i.exec(s))) { a = b = -m[1]; return out(); }
+    if ((m = /(?:^|[^a-z])(?:AD|CE)\s*(\d{1,4})(?!\d)/i.exec(s)) || (m = /(?:^|\D)(\d{1,4})\s*(?:AD|CE)(?![a-z])/i.exec(s))) { a = b = +m[1]; return out(); }
+    if ((m = /(?:^|\D)(1\d{3}|20\d\d)(?!\d)/.exec(s))) { a = b = +m[1]; return out(); }
+    var cent = [], re = /(\d{1,2})\s*(?:st|nd|rd|th)?[\s-]*(?:century|cent\.)(\s*(?:BCE?|B\.C\.))?/gi;
+    while ((m = re.exec(s))) cent.push(eraCentury(+m[1], !!m[2]));
+    re = /(?:^|[^A-Za-z])([IVX]{1,6})(?:e|ème|er)?\s*(?:siècle|century|secolo|siglo|Jahrhundert)/g;
+    while ((m = re.exec(s))) {
+      var n = 0, r = m[1];
+      for (var i = 0; i < r.length; i++) { var v = ERA_ROMAN[r[i]], w = ERA_ROMAN[r[i + 1]] || 0; n += v < w ? -v : v; }
+      if (n > 0 && n < 22) cent.push(eraCentury(n, false));
+    }
+    if (cent.length) { a = Math.min.apply(null, cent.map(function (c) { return c[0]; })); b = Math.max.apply(null, cent.map(function (c) { return c[1]; })); return out(); }
+    if ((m = /(?:^|[^a-z])(?:circa|ca\.?|c\.|about|around)\s*(\d{3})(?!\d)/i.exec(s))) { a = b = +m[1]; return out(); }
+    return null;
+  }
+  // How many years from the map's year a picture may have been made and still be "from the time": 12 years for the last
+  // century, about an eighth of the years since for older times (17 for 1885, 39 for 1700, 63 for 1500), 250 at most.
+  function eraTolerance(year, now) { return Math.min(250, Math.max(12, Math.round((now - year) * 0.12))); }
+  // A file that can stand as the card's picture: a photograph or a scan large enough to show (no SVG drawing, which is
+  // of today's making; no sound, film, or book; no TIFF, which a browser cannot show large), and by its name no flag,
+  // arms, seal, sign, or locator map (the card has the flag on a line of its own).
+  var ERA_MIME = /^image\/(jpeg|png|gif|webp)$/, ERA_JUNK = /(^|[^a-z])(flag of|flag|coat of arms|arms of|coa|seal of|emblem|logo|icon|symbol|pictogram|blank|signature|autograph|locator|location map|orthographic|ambox|padlock|question book)([^a-z]|$)/i;
+  function eraUsable(f) { return !!f && ERA_MIME.test(f.mime || "") && f.w >= 300 && f.h >= 200 && !ERA_JUNK.test(f.name || ""); }
+  // The words of a place's names that are its own ("Congo" of the Congo Free State), in lower case: a file that names
+  // the place is likelier to show it than one that merely stands in its article.
+  var ERA_STOP = " kingdom empire republic state states free duchy grand principality united city sultanate khanate emirate caliphate county province colony protectorate territory confederation federation union commonwealth dynasty french british german portuguese spanish dutch italian russian belgian north south east west northern southern eastern western central saint first second third fourth fifth people peoples democratic socialist soviet federal imperial royal holy great greater upper lower land lands island islands coast ";
+  function eraWords(names) {
+    var out = [];
+    (names || []).forEach(function (n) {
+      String(n || "").toLowerCase().split(/[^a-z\u00c0-\u024f\u0400-\u04ff]+/).forEach(function (w) { if (w.length >= 4 && ERA_STOP.indexOf(" " + w + " ") < 0 && out.indexOf(w) < 0) out.push(w); });
+    });
+    return out;
+  }
+  // The file to show for the map's year: of those made within eraTolerance of it, the one nearest in time, a rough date
+  // counting as further off by a quarter of its span. A file that names the place, and the article's own first picture,
+  // are preferred; a portrait, a coin, or a page of writing, a tall or very wide or small picture, less so. Each file is
+  // { name, mime, w, h, date, cats, obj, lead }. Null when the article has no picture from the time.
+  var ERA_FACE = /portrait|porträt|bildnis|retrato|ritratto|(^|[^a-z])busts?([^a-z]|$)/i;
+  var ERA_PAPER = /(^|[^a-z])(coins?|medals?|stamps?|banknotes?|title page|frontispiece|manuscripts?|letters?|documents?|newspapers?|caricatures?|cartoons?|posters?|book covers?|seals?)([^a-z]|$)/i;
+  function eraPick(files, year, opts) {
+    var now = opts && opts.now || new Date().getFullYear(), words = opts && opts.words || [], tol = eraTolerance(year, now), best = null;
+    (files || []).forEach(function (f) {
+      if (!eraUsable(f)) return;
+      var w = eraWhen(f.date);
+      if (!w) return;
+      var d = (year < w.a ? w.a - year : year > w.b ? year - w.b : 0) + (w.b - w.a) / 4;
+      if (d > tol) return;
+      var hay = ((f.name || "") + " " + (f.obj || "") + " " + (f.cats || "")).toLowerCase(), s = d / tol;
+      if (ERA_FACE.test(hay)) s += 0.35;
+      if (ERA_PAPER.test(hay)) s += 0.25;
+      if (f.h > 1.3 * f.w) s += 0.1;
+      if (f.w > 3 * f.h) s += 0.15;
+      if (f.w < 400) s += 0.1;
+      if (words.some(function (x) { return hay.indexOf(x) >= 0; })) s -= 0.2;
+      if (f.lead) s -= 0.15;
+      if (!best || s < best.score || (s === best.score && d < best.d)) best = { file: f, when: w, score: s, d: d };
+    });
+    return best ? { file: best.file, when: best.when } : null;
+  }
+  // The line under the card's picture: its date when it is from the map's time, or else that it is not (of today when
+  // made in the last 25 years, or later, or earlier), so a photograph of today is never passed off as a picture of 1700.
+  function eraLabel(when, year, now) {
+    if (!when) return { key: "An undated picture", date: null };
+    var d = year < when.a ? when.a - year : year > when.b ? year - when.b : 0;
+    if (d <= eraTolerance(year, now)) return { key: "Dated {date}", date: when };
+    if (when.b >= now - 25) return { key: "A picture from today", date: null };
+    return { key: when.a > year ? "A later picture, dated {date}" : "An earlier picture, dated {date}", date: when };
+  }
+  // ---- A period picture: to here.
+  // The files Wikipedia's editors chose for a place are those of its article, of "History of" it, and of "Timeline of"
+  // it: all on Wikimedia Commons, where each has the date of its making. One request lists them (eraList); their dates
+  // come 50 files to a request (eraAsk), for at most ERA_MAX files, those whose names carry a year near the map's first,
+  // so a card asks Wikipedia four times at most, and nothing for a map of the last ERA_NEAR years, whose picture is the
+  // article's own. What is learnt of a file is kept while the page is open, and Wikipedia's answers for a day by the
+  // browser (maxage). Commons' own tree of categories ("Paris in the 1880s") was tried first and put aside: searched to
+  // its depth it gave 63,014 files for that one category, today's photographs of the Eiffel Tower among them.
+  var ERA_MAX = 150, ERA_NEAR = 25, NOW_YEAR = new Date().getFullYear(), eraLists = new Map(), eraInfo = new Map();
+  function wpQuery(params) {
+    return fetch("https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&maxage=86400&smaxage=86400&" + params).then(function (r) {
+      if (!r.ok) throw new Error("wikipedia " + r.status);
+      return r.json();
+    });
+  }
+  function eraPlain(html) {
+    if (!html) return "";
+    var t = /[<&]/.test(html) ? new DOMParser().parseFromString(String(html), "text/html").body.textContent : String(html);
+    t = t.replace(/\s+/g, " ").trim();
+    return t.length > 90 ? t.slice(0, 88).replace(/\s+\S*$/, "") + "…" : t;
+  }
+  function eraList(title) {
+    var job = eraLists.get(title);
+    if (!job) {
+      job = wpQuery("redirects=1&prop=images&imlimit=500&titles=" + encodeURIComponent([title, "History of " + title, "Timeline of " + title].join("|"))).then(function (d) {
+        var pages = d && d.query && d.query.pages, out = [];
+        for (var k in pages) (pages[k].images || []).forEach(function (im) {
+          var n = String(im.title).replace(/^[^:]+:/, "");
+          if (/\.(jpe?g|png|gif|webp)$/i.test(n) && !ERA_JUNK.test(n) && out.indexOf(n) < 0) out.push(n);
+        });
+        return out;
+      });
+      eraLists.set(title, job);
+      job.catch(function () { eraLists.delete(title); });
+    }
+    return job;
+  }
+  function eraAsk(names) {
+    return wpQuery("prop=imageinfo&iiprop=url|size|mime|extmetadata&iiurlwidth=330&iiextmetadatafilter=DateTimeOriginal|ObjectName|Categories|Artist|LicenseShortName&titles=" + encodeURIComponent(names.map(function (n) { return "File:" + n; }).join("|"))).then(function (d) {
+      var pages = d && d.query && d.query.pages;
+      for (var k in pages) {
+        var p = pages[k], ii = p.imageinfo && p.imageinfo[0];
+        if (!ii) continue;
+        var m = ii.extmetadata || {}, val = function (key) { return m[key] && m[key].value != null ? String(m[key].value) : ""; }, name = String(p.title).replace(/^[^:]+:/, "");
+        eraInfo.set(name, { name: name, mime: ii.mime, w: ii.width, h: ii.height, date: val("DateTimeOriginal"), cats: val("Categories"), obj: eraPlain(val("ObjectName")), artist: eraPlain(val("Artist")), licence: eraPlain(val("LicenseShortName")), thumb: ii.thumburl, url: ii.url });
+      }
+      names.forEach(function (n) { if (!eraInfo.has(n)) eraInfo.set(n, null); });
+    });
+  }
+  // The picture for `title` in `year`: { pick, lead }, pick the file from the time (or null) and lead the span of years
+  // of the article's own picture (null when it has no date, undefined when it could not be learnt). `lead` names that
+  // picture's file, and `names` are the place's names, for eraWords.
+  function eraLook(title, year, lead, names) {
+    return eraList(title).then(function (list) {
+      var tol = eraTolerance(year, NOW_YEAR);
+      var rank = function (n) {
+        if (n === lead) return -1;
+        var m, re = /(?:^|\D)(1\d{3}|20\d\d)(?!\d)/g, near = Infinity;
+        while ((m = re.exec(n))) near = Math.min(near, Math.abs(+m[1] - year));
+        return near === Infinity ? 1 : near <= tol ? 0 : 2;
+      };
+      var all = list.slice();
+      if (lead && all.indexOf(lead) < 0) all.unshift(lead);
+      var want = all.map(function (n, i) { return [rank(n), i, n]; }).sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; }).slice(0, ERA_MAX).map(function (x) { return x[2]; });
+      var need = want.filter(function (n) { return !eraInfo.has(n); }), jobs = [], part = [], len = 0;
+      // 50 files to a request, and an address of no more than some 5,000 characters (a file's name can run to 200).
+      need.forEach(function (n) {
+        var l = encodeURIComponent(n).length + 8;
+        if (part.length && (part.length >= 50 || len + l > 5000)) { jobs.push(eraAsk(part)); part = []; len = 0; }
+        part.push(n); len += l;
+      });
+      if (part.length) jobs.push(eraAsk(part));
+      return Promise.all(jobs).then(function () {
+        var files = [];
+        want.forEach(function (n) { var f = eraInfo.get(n); if (f && f.thumb && WM_IMG.test(f.thumb) && WM_IMG.test(f.url || "")) files.push(n === lead ? Object.assign({}, f, { lead: true }) : f); });
+        var own = lead ? eraInfo.get(lead) : null;
+        return { pick: eraPick(files, year, { words: eraWords(names), now: NOW_YEAR }), lead: own ? eraWhen(own.date) : undefined };
+      });
+    });
+  }
+  // A span of years in words ("1888", "about 1810", "1890–1899"; the atlas's "{from} to {to}" is worded for days, "du 3
+  // mai au 5 juin", so a dash stands between two years in every language), and the line under the picture.
+  function eraDateText(w) {
+    if (w.a !== w.b) return fmtYear(w.a) + "–" + fmtYear(w.b);
+    return w.about ? T("about {year}", { year: fmtYear(w.a) }) : fmtYear(w.a);
+  }
+  function eraLine(when, year) {
+    var l = eraLabel(when, year, NOW_YEAR);
+    return T(l.key, { date: l.date ? eraDateText(l.date) : "" });
+  }
   var flagCache = new Map();
   function flagThumb(file) {
     if (flagCache.has(file)) return flagCache.get(file);
@@ -8333,19 +8522,38 @@
   }
   $("src").addEventListener("toggle", function () { srcOpen = $("src").open; if (srcOpen) fillNotes(); });
   function loadWiki(name, title, blurb, at) {
-    var ask = ++wikiAsk, text = $("wiki-text"), img = $("wiki-img"), zoom = $("wiki-zoom"), by = $("wiki-by");
+    var ask = ++wikiAsk, text = $("wiki-text"), img = $("wiki-img"), zoom = $("wiki-zoom"), by = $("wiki-by"), cap = $("wiki-when");
     var wiki = null, wikiLoc = null, wikiState = 0, mode = blurb ? "ai" : "wiki";
+    // The picture is from the time the map shows where Wikipedia has one (eraLook, above): era is undefined while that is
+    // being looked up, null where it is not looked for (a map of the last 25 years) or could not be, and else its answer.
+    // The article's own picture stands in when the answer takes more than two and a half seconds.
+    var eraYr = blurb && blurb.ask && typeof blurb.ask.year === "number" ? blurb.ask.year : askYear();
+    var era = eraYr < NOW_YEAR - ERA_NEAR ? undefined : null, eraAsked = false, eraLate = false;
+    var show = function (p, line) {
+      if (!p) { zoom.hidden = true; picture = null; return; }
+      if (img.getAttribute("src") !== p.thumb) img.src = p.thumb;
+      zoom.hidden = false; picture = p;
+      cap.textContent = line || ""; cap.hidden = !line;
+    };
     var quiet = function (t) { text.className = "ch-wiki-text is-quiet"; text.removeAttribute("lang"); text.textContent = t; };
     var paint = function () {
       if (ask !== wikiAsk) return;
       srcText(mode, wiki, wikiLoc);
       var W = wikiLoc || wiki;
       if (wiki) {
-        if (wiki.thumbnail && wiki.thumbnail.source && WM_IMG.test(wiki.thumbnail.source)) {
-          img.src = wiki.thumbnail.source; zoom.hidden = false;
-          picture = { thumb: wiki.thumbnail.source, original: wiki.originalimage, title: wiki.title || name };
-        } else { zoom.hidden = true; picture = null; }
-      } else { zoom.hidden = true; picture = null; }
+        var own = wiki.thumbnail && wiki.thumbnail.source && WM_IMG.test(wiki.thumbnail.source) ? { thumb: wiki.thumbnail.source, original: wiki.originalimage, title: wiki.title || name } : null;
+        if (era === undefined && !eraAsked && wiki.title) {
+          eraAsked = true;
+          eraLook(wiki.title, eraYr, own ? (pictureFile(own) || "").replace(/_/g, " ") : "", [name, title, wiki.title]).then(function (r) { era = r; }, function () { era = null; }).then(paint);
+          setTimeout(function () { if (era === undefined) { eraLate = true; paint(); } }, 2500);
+        }
+        if (era === undefined) show(eraLate ? own : null, "");
+        else if (era && era.pick) {
+          var f = era.pick.file, when = eraDateText(era.pick.when);
+          show({ thumb: f.thumb, original: { source: f.url, width: f.w, height: f.h }, title: f.obj || f.name.replace(/\.[a-z]+$/i, ""), credit: [when, f.artist, f.licence].filter(Boolean).join(" | ") }, eraLine(era.pick.when, eraYr));
+        }
+        else show(own, era && era.lead !== undefined ? eraLine(era.lead, eraYr) : "");
+      } else show(null, "");
       if (mode === "ai" || mode === "done") return;
       if (wikiState === 0) quiet(T("Looking it up on Wikipedia"));
       else if (wikiState === 2) {
@@ -8396,7 +8604,7 @@
       by.hidden = false;
     };
     clearTimeout(blurbTimer);
-    zoom.hidden = true; by.hidden = true; picture = null;
+    zoom.hidden = true; cap.hidden = true; by.hidden = true; picture = null;
     var key = at ? title + "@" + at[0].toFixed(2) + "," + at[1].toFixed(2) : title, job = wikiCache.get(key);
     if (!job) {
       if (at) job = wikiSummary(title).then(function (d) { return nearPage(d, at) || (title !== name ? wikiSummary(name).then(function (e) { return nearPage(e, at); }) : null); }).then(function (d) { return d || wikiSearchNear(name, at); });
