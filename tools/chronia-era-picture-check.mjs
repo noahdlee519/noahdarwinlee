@@ -33,6 +33,8 @@ const OTHER = [
   ["Louis XIV of France.jpg", "jpeg", 1390, 1975, "1701", "Hyacinthe Rigaud"],
   ["PA00078776-Cathédrale Notre-Dame de Reims 5.jpg", "jpeg", 4568, 3426, "2013-04-20 12:33:07", "Someone"],
 ];
+// The API's addresses end like this (seen on the live site, 24 December 2026); the card must not carry it into its link.
+const UTM = "?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=";
 const setOf = (title) => /Congo/.test(title) ? CONGO : OTHER;
 const summary = (title) => { const lead = setOf(title)[0]; return { type: "standard", title, extract: title + " in the stub.", content_urls: { desktop: { page: "https://en.wikipedia.org/wiki/" + encodeURIComponent(title) } },
   thumbnail: { source: up(lead[0], 320), width: 320, height: 213 }, originalimage: { source: up(lead[0]), width: lead[2], height: lead[3] } }; };
@@ -57,7 +59,7 @@ await ctx.route(/wikipedia\.org/, (r) => {
     asked.push("imageinfo:" + titles.length);
     const pages = {}; let i = 0;
     titles.forEach((t) => { const f = CONGO.concat(OTHER).find((x) => "File:" + x[0] === t); if (!f) return;
-      pages[-(++i)] = { title: t, imagerepository: "shared", imageinfo: [{ size: 1, width: f[2], height: f[3], mime: f[1] === "ogg" ? "application/ogg" : "image/" + f[1], url: up(f[0]), thumburl: up(f[0], q.get("iiurlwidth") || 330),
+      pages[-(++i)] = { title: t, imagerepository: "shared", imageinfo: [{ size: 1, width: f[2], height: f[3], mime: f[1] === "ogg" ? "application/ogg" : "image/" + f[1], url: up(f[0]) + UTM + "original", thumburl: up(f[0], q.get("iiurlwidth") || 330) + UTM + "thumbnail",
         extmetadata: { DateTimeOriginal: { value: f[4] }, Artist: { value: f[5] }, LicenseShortName: { value: "Public domain" }, ObjectName: { value: f[0].replace(/\.[a-z]+$/, "") }, Categories: { value: "" } } }] }; });
     return json({ query: { pages } });
   }
@@ -100,7 +102,7 @@ let c = await card("1890-07-01", "Congo Free State", (g) => g.when);
 say(c.shown && /État_Indépendant_du_Congo_1888\.jpg$/.test(c.src), "the Congo Free State in 1890 shows the map of the state printed in 1888, not today's drawing of its flag", c);
 say(c.when === "Dated 1888", "and says under it when it was made", c.when);
 say(c.asked.filter((a) => /^images|^imageinfo/.test(a)).length <= 4 && c.asked.includes("images"), "asking Wikipedia at most four times for it", c.asked);
-say(/330px-/.test(c.src), "at one of Wikimedia's standard thumbnail widths", c.src);
+say(/330px-[^?]+$/.test(c.src), "at one of Wikimedia's standard thumbnail widths, by the file's own address", c.src);
 
 if (process.env.ERA_SHOT) await page.locator("#card").screenshot({ path: process.env.ERA_SHOT });
 await page.click("#wiki-zoom", { timeout: 3000 }).catch(() => {});
@@ -108,7 +110,7 @@ await page.waitForTimeout(600);
 if (process.env.ERA_SHOT) await page.screenshot({ path: process.env.ERA_SHOT.replace(/\.png$/, "-large.png") });
 await page.waitForTimeout(400);
 const box = await page.evaluate(() => ({ open: !document.getElementById("lightbox").hidden, cap: document.getElementById("lightbox-cap").textContent, href: document.getElementById("lightbox-src").href }));
-say(box.open && /1888/.test(box.cap) && /Institut national de géographie/.test(box.cap) && /Public domain/.test(box.cap), "opened large, the picture carries its date, its maker, and its licence", box);
+say(box.open && /^État Indépendant du Congo 1888 \| 1888 \| /.test(box.cap) && /Institut national de géographie/.test(box.cap) && /Public domain/.test(box.cap), "opened large, the picture carries its date, its maker, and its licence", box);
 say(/File:%C3%89tat_Ind%C3%A9pendant_du_Congo_1888\.jpg$/.test(box.href), "and links to its own page", box.href);
 await page.keyboard.press("Escape");
 

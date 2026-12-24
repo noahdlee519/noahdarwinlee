@@ -125,6 +125,13 @@ test("the choice says when the picture was made", () => {
   assert.deepEqual(r.when, span(1896));
 });
 
+test("a file named for the place comes before one that only stands in its article, and a view before a table of figures", () => {
+  const files = [f("Crucifixion of Saint Peter-Caravaggio (c.1600).jpg", "jpeg", 2000, 2600, "1600", { cats: "Santa Maria del Popolo (Rome)" }), f("Rome 1593 Tempesta.jpg", "jpeg", 3000, 2000, "1593")];
+  assert.equal(pick(files, 1600, ["rome"]), "Rome 1593 Tempesta.jpg");
+  const cairo = [f("Cairo weather observations by French savants.jpg", "jpeg", 1200, 900, "1802"), f("Cairo citadel 1809.jpg", "jpeg", 1200, 900, "1809")];
+  assert.equal(pick(cairo, 1800, ["cairo"]), "Cairo citadel 1809.jpg");
+});
+
 test("the article's own first picture is preferred when it is from the time", () => {
   const files = [f("A street.jpg", "jpeg", 1200, 900, "1884"), f("The town.jpg", "jpeg", 1200, 900, "1887", { lead: true })];
   assert.equal(pick(files, 1885, []), "The town.jpg");

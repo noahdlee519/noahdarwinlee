@@ -8032,11 +8032,12 @@
     return out;
   }
   // The file to show for the map's year: of those made within eraTolerance of it, the one nearest in time, a rough date
-  // counting as further off by a quarter of its span. A file that names the place, and the article's own first picture,
-  // are preferred; a portrait, a coin, or a page of writing, a tall or very wide or small picture, less so. Each file is
+  // counting as further off by a quarter of its span. A file whose name has the place's (or, less, whose categories
+  // have it), and the article's own first picture, are preferred; a portrait, a coin, a page of writing, or a table of
+  // figures, a tall or very wide or small picture, less so. Each file is
   // { name, mime, w, h, date, cats, obj, lead }. Null when the article has no picture from the time.
   var ERA_FACE = /portrait|porträt|bildnis|retrato|ritratto|(^|[^a-z])busts?([^a-z]|$)/i;
-  var ERA_PAPER = /(^|[^a-z])(coins?|medals?|stamps?|banknotes?|title page|frontispiece|manuscripts?|letters?|documents?|newspapers?|caricatures?|cartoons?|posters?|book covers?|seals?)([^a-z]|$)/i;
+  var ERA_PAPER = /(^|[^a-z])(coins?|medals?|stamps?|banknotes?|title page|frontispiece|manuscripts?|letters?|documents?|newspapers?|caricatures?|cartoons?|posters?|book covers?|seals?|diagrams?|graphs?|tables?|statistics|census|weather)([^a-z]|$)/i;
   function eraPick(files, year, opts) {
     var now = opts && opts.now || new Date().getFullYear(), words = opts && opts.words || [], tol = eraTolerance(year, now), best = null;
     (files || []).forEach(function (f) {
@@ -8047,11 +8048,13 @@
       if (d > tol) return;
       var hay = ((f.name || "") + " " + (f.obj || "") + " " + (f.cats || "")).toLowerCase(), s = d / tol;
       if (ERA_FACE.test(hay)) s += 0.35;
-      if (ERA_PAPER.test(hay)) s += 0.25;
+      if (ERA_PAPER.test(hay)) s += 0.35;
       if (f.h > 1.3 * f.w) s += 0.1;
       if (f.w > 3 * f.h) s += 0.15;
       if (f.w < 400) s += 0.1;
-      if (words.some(function (x) { return hay.indexOf(x) >= 0; })) s -= 0.2;
+      var own = (f.name || "").toLowerCase();
+      if (words.some(function (x) { return own.indexOf(x) >= 0; })) s -= 0.3;
+      else if (words.some(function (x) { return hay.indexOf(x) >= 0; })) s -= 0.1;
       if (f.lead) s -= 0.15;
       if (!best || s < best.score || (s === best.score && d < best.d)) best = { file: f, when: w, score: s, d: d };
     });
@@ -8110,7 +8113,10 @@
         var p = pages[k], ii = p.imageinfo && p.imageinfo[0];
         if (!ii) continue;
         var m = ii.extmetadata || {}, val = function (key) { return m[key] && m[key].value != null ? String(m[key].value) : ""; }, name = String(p.title).replace(/^[^:]+:/, "");
-        eraInfo.set(name, { name: name, mime: ii.mime, w: ii.width, h: ii.height, date: val("DateTimeOriginal"), cats: val("Categories"), obj: eraPlain(val("ObjectName")), artist: eraPlain(val("Artist")), licence: eraPlain(val("LicenseShortName")), thumb: ii.thumburl, url: ii.url });
+        // The API ends its addresses with "?utm_source=en.wikipedia.org&utm_campaign=imageinfo…" (seen on 24 December 2026);
+        // without it the address is the file's own, which the large picture and the link to the file's page are worked from.
+        var bare = function (u) { return String(u || "").replace(/[?#].*$/, ""); };
+        eraInfo.set(name, { name: name, mime: ii.mime, w: ii.width, h: ii.height, date: val("DateTimeOriginal"), cats: val("Categories"), obj: eraPlain(val("ObjectName")), artist: eraPlain(val("Artist")), licence: eraPlain(val("LicenseShortName")), thumb: bare(ii.thumburl), url: bare(ii.url) });
       }
       names.forEach(function (n) { if (!eraInfo.has(n)) eraInfo.set(n, null); });
     });
@@ -8550,7 +8556,7 @@
         if (era === undefined) show(eraLate ? own : null, "");
         else if (era && era.pick) {
           var f = era.pick.file, when = eraDateText(era.pick.when);
-          show({ thumb: f.thumb, original: { source: f.url, width: f.w, height: f.h }, title: f.obj || f.name.replace(/\.[a-z]+$/i, ""), credit: [when, f.artist, f.licence].filter(Boolean).join(" | ") }, eraLine(era.pick.when, eraYr));
+          show({ thumb: f.thumb, original: { source: f.url, width: f.w, height: f.h }, title: f.name.replace(/\.[a-z]+$/i, "").replace(/\s*\(\d{8,}\)$/, ""), credit: [when, f.artist, f.licence].filter(Boolean).join(" | ") }, eraLine(era.pick.when, eraYr));
         }
         else show(own, era && era.lead !== undefined ? eraLine(era.lead, eraYr) : "");
       } else show(null, "");
