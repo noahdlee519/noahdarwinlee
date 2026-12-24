@@ -16,7 +16,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "../..");
 const src = readFileSync(join(root, "chronia/app.js"), "utf8");
 const from = src.indexOf("  // ---- A claim: from here"), to = src.indexOf("  // ---- A claim: to here");
 const cut = from >= 0 && to > from ? src.slice(from, to) : "";
-const { rowClaimant, claimRunStart, claimantShape, claimInk } = cut ? new Function(cut + "\nreturn { rowClaimant, claimRunStart, claimantShape, claimInk };")() : {};
+const { rowClaimant, claimRunStart, claimantShape, claimantHue, claimInk } = cut ? new Function("var DISPUTED = 6;\n" + cut + "\nreturn { rowClaimant, claimRunStart, claimantShape, claimantHue, claimInk };")() : {};
 
 // Days from 1 January 1886, as the data and the page count them.
 const DAY0 = Date.UTC(1886, 0, 1);
@@ -93,6 +93,21 @@ test("the hatching takes the colour the claimant's own shapes are drawn in that 
   assert.equal(claimantShape(polys, 553), null, "no shape that day (Southern Rhodesia before 1889)");
   assert.equal(claimantShape([{ id: 436, claims: [1, 2], color: -1, ruler: -1 }], 436), null, "disputed land is not the colony's own");
   assert.equal(claimantShape([{ id: 436, color: 3, ruler: -1, claimant: 500 }], 436), null, "nor is land the colony itself only claims");
+});
+
+test("a claimant with no land that day takes its ruler's colour from its nearest row of its own land", () => {
+  // Dated rows [id, ruler, first year, last year, status, capital, label, people, part, b, claims, claimant]: British Columbia
+  // (7) under the United Kingdom (2) from 1858, a nation (9) claimed by it, New Caledonia (8) with no ruler given, and a
+  // people's row and a disputed row of the claimant's number, which are not its own land.
+  const rows = [[7, 2, 1858, 1866, 1], [7, 2, 1867, 1871, 1], [9, -1, 1858, 1871, 0, null, null, 1, 0, 3, 0, 7], [8, -1, 1846, 1857, 5], [7, 5, 1850, 1857, 6], [7, 4, 1840, 1857, 0, null, null, 1]];
+  assert.equal(claimantHue(rows, 7, 1858, 7, false), 2);
+  assert.equal(claimantHue(rows, 7, 1850, 7, false), 2);   // before its first row: the nearest one
+  assert.equal(claimantHue(rows, 8, 1850, 7, false), 8);   // no ruler in any row: itself
+  assert.equal(claimantHue(rows, 3, 1850, 7, false), 3);   // no row at all: itself
+  // modern.json: a last day below zero is a row still running.
+  const modern = [[7, 2, 100, 200, 1], [7, 3, 300, -1, 1]];
+  assert.equal(claimantHue(modern, 7, 5000, 9, true), 3);
+  assert.equal(claimantHue(modern, 7, 240, 9, true), 2);
 });
 
 test("the lines take the claimant's strong colour, or the border's ink where it is the owner's own colour", () => {

@@ -811,6 +811,22 @@
     }
     return null;
   }
+  // The polity whose colour a claimant with no land of its own that day is drawn in: its ruler in the row of its own land
+  // nearest in time, or itself where no row gives it one (Noah, 23 December 2026: "why is the britich columbia stripe blue
+  // like the US?": in the first months of 1858 the nations' rows already named British Columbia, proclaimed on 19 November,
+  // and with none of its land on the map the lines took a colour made from its name, not Britain's). rows are a file's
+  // rows, t a day (modern.json) or a year (a dated file), peopleAt the index of a row's mark of a people (9 or 7), and
+  // open is true where a last day below zero means the row is still running (modern.json).
+  function claimantHue(rows, id, t, peopleAt, open) {
+    var hue = id, gap = Infinity;
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i];
+      if (r[0] !== id || r[peopleAt] || r[4] === DISPUTED || !(r[1] >= 0)) continue;
+      var last = open && r[3] < 0 ? Infinity : r[3], g = t < r[2] ? r[2] - t : t > last ? t - last : 0;
+      if (g < gap) { gap = g; hue = r[1]; }
+    }
+    return hue;
+  }
   // The hatching's ink: the claimant's colour slot, drawn in its strong form (the band's, as the borders' bands are), or -1
   // for the borders' own dark ink where the claimant's colour is the owner's fill's, so the lines still show.
   function claimInk(claim, owner) { return claim === owner ? -1 : claim; }
@@ -1241,7 +1257,7 @@
       var r = modern.rows[ri], people = !!r[9], hue = r[1] >= 0 && !people ? r[1] : r[0], claims = r[4] === DISPUTED && r[7] ? r[7] : null;
       return { i: i, row: ri, sk: modern.src ? modern.src[ri] : -1, id: r[0], ruler: r[4] && !people ? r[1] : -1, part: -1, b: r[8] === 1 ? 1 : 3, soft: !!claims || r[8] === 1, people: people, band: r[9] === 2, label: r[6], hue: hue, color: claims ? -1 : ownColour(r[0], at, function () { return polityColor(hue, day, undefined, at); }), claims: claims, claimColors: claims ? apart(claims.map(function (c) { return polityColor(c, day, undefined, at); })) : null, claimant: claims ? -1 : rowClaimant(r, 10), status: r[4], cap: claims ? null : r[5], start: r[2], end: r[3] };
     });
-    settleClaims(polys, function (c) { return polityColor(c, day, undefined, at); });
+    settleClaims(polys, function (c) { return polityColor(claimantHue(modern.rows, c, day, 9, true), day, undefined, at); });
     snap = finishSnap({
       year: null, key: key, modern: true, polys: polys, vague: pairsAt(borderPairs.vague, day), topo: { hi: modern.hi, lo: modern.lo },
       geoms: { hi: idx.map(function (i) { return modern.hi.objects.p.geometries[i]; }), lo: idx.map(function (i) { return modern.lo.objects.p.geometries[i]; }) }
@@ -1319,7 +1335,7 @@
       var r = rows[ri], people = !!r[7], member = groupIds.has(r[0]) ? r[0] : groupIds.has(r[8]) && !people ? r[8] : -1, hue = member >= 0 ? member : r[1] >= 0 && !people ? r[1] : r[0], claims = r[4] === DISPUTED && r[10] ? r[10] : null;
       return { i: i, row: ri, sk: c.data.src ? c.data.src[ri] : -1, id: r[0], ruler: people || claims ? -1 : r[1], part: r[8], member: member, b: r[9], people: people, band: r[7] === 2, label: r[6], hue: hue, color: people || claims ? -1 : ownColour(r[0], t, function () { return polityColor(hue, undefined, y, t); }), claims: claims, claimColors: claims ? apart(claims.map(function (c) { return polityColor(c, undefined, y, t); })) : null, claimant: claims ? -1 : rowClaimant(r, 11), soft: soft || (bordersKnown ? !(r[9] >= 3) : r[9] <= 1) || people || !!claims, status: r[4], cap: people || claims ? null : r[5], start: r[2], end: r[3], startDay: monthly && c.data.dayKnown[ri] & 1 ? c.data.dayFrom[ri] : null, endDay: monthly && c.data.dayKnown[ri] & 2 ? c.data.dayTo[ri] : null };
     });
-    settleClaims(polys, function (c) { return polityColor(c, undefined, y, t); });
+    settleClaims(polys, function (c) { return polityColor(claimantHue(rows, c, y, 7, false), undefined, y, t); });
     snap = finishSnap({
       year: null, key: key, dated: true, chunk: k, soft: soft, polys: polys, firm: pairsAt(borderPairs.firm, y), line: borderPairs.line ? pairsAt(borderPairs.line, y) : null, topo: { hi: c.data.hi, lo: c.data.lo },
       geoms: { hi: idx.map(function (i) { return c.data.hi.objects.p.geometries[i]; }), lo: idx.map(function (i) { return c.data.lo.objects.p.geometries[i]; }) }
