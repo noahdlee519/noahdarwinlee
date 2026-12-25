@@ -7957,8 +7957,11 @@
     if (m && +m[1] < LIGHTBOX_W) return p.thumb.replace(/\/\d+px-([^/]+)$/, "/" + LIGHTBOX_W + "px-$1");
     return o && o.source && WM_IMG.test(o.source) ? o.source : p.thumb;
   }
+  // Wikipedia ends a picture's address with "?utm_source=en.wikipedia.org&utm_campaign=…" (seen 24 December 2026, in its
+  // summaries and its API alike): the file's own address is the part before it.
+  function bareUrl(u) { return String(u || "").replace(/[?#].*$/, ""); }
   function pictureFile(p) {
-    var src = p.original && p.original.source || p.thumb;
+    var src = bareUrl(p.original && p.original.source || p.thumb);
     var m = /\/thumb\/[0-9a-f]\/[0-9a-f]{2}\/([^/]+)\/[^/]+$/.exec(src) || /\/[0-9a-f]\/[0-9a-f]{2}\/([^/]+)$/.exec(src);
     return m ? decodeURIComponent(m[1]) : null;
   }
@@ -8183,10 +8186,8 @@
         var p = pages[k], ii = p.imageinfo && p.imageinfo[0];
         if (!ii) continue;
         var m = ii.extmetadata || {}, val = function (key) { return m[key] && m[key].value != null ? String(m[key].value) : ""; }, name = String(p.title).replace(/^[^:]+:/, "");
-        // The API ends its addresses with "?utm_source=en.wikipedia.org&utm_campaign=imageinfo…" (seen on 24 December 2026);
-        // without it the address is the file's own, which the large picture and the link to the file's page are worked from.
-        var bare = function (u) { return String(u || "").replace(/[?#].*$/, ""); };
-        eraInfo.set(name, { name: name, mime: ii.mime, w: ii.width, h: ii.height, date: val("DateTimeOriginal"), cats: val("Categories"), obj: eraPlain(val("ObjectName")), artist: eraPlain(val("Artist")), licence: eraPlain(val("LicenseShortName")), thumb: bare(ii.thumburl), url: bare(ii.url) });
+        // The large picture and the link to the file's page are worked from the file's own address (bareUrl).
+        eraInfo.set(name, { name: name, mime: ii.mime, w: ii.width, h: ii.height, date: val("DateTimeOriginal"), cats: val("Categories"), obj: eraPlain(val("ObjectName")), artist: eraPlain(val("Artist")), licence: eraPlain(val("LicenseShortName")), thumb: bareUrl(ii.thumburl), url: bareUrl(ii.url) });
       }
       names.forEach(function (n) { if (!eraInfo.has(n)) eraInfo.set(n, null); });
     });
@@ -8624,7 +8625,7 @@
       srcText(mode, wiki, wikiLoc);
       var W = wikiLoc || wiki;
       if (wiki) {
-        var own = wiki.thumbnail && wiki.thumbnail.source && WM_IMG.test(wiki.thumbnail.source) ? { thumb: wiki.thumbnail.source, original: wiki.originalimage, title: wiki.title || name } : null;
+        var own = wiki.thumbnail && wiki.thumbnail.source && WM_IMG.test(wiki.thumbnail.source) ? { thumb: bareUrl(wiki.thumbnail.source), original: wiki.originalimage && wiki.originalimage.source ? { source: bareUrl(wiki.originalimage.source), width: wiki.originalimage.width, height: wiki.originalimage.height } : wiki.originalimage, title: wiki.title || name } : null;
         var ownName = own ? (pictureFile(own) || "").replace(/_/g, " ") : "";
         if (era === undefined && !eraAsked && wiki.title) {
           eraAsked = true;

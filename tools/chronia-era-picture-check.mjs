@@ -13,6 +13,8 @@ const base = process.argv[2] || process.env.CHRONIA_URL || "http://localhost:812
 let bad = 0, n = 0;
 const say = (ok, what, got) => { n++; if (!ok) bad++; console.log((ok ? "ok   " : "FAIL ") + what + (ok || got === undefined ? "" : ": got " + JSON.stringify(got))); };
 
+// The API's addresses end like this (seen on the live site, 24 December 2026); the card must not carry it into its link.
+const UTM = "?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=";
 const up = (name, w) => "https://upload.wikimedia.org/wikipedia/commons/" + (w ? "thumb/" : "") + "a/ab/" + encodeURIComponent(name.replace(/ /g, "_")) + (w ? "/" + w + "px-" + encodeURIComponent(name.replace(/ /g, "_")) + (/\.svg$/.test(name) ? ".png" : "") : "");
 // name, type, width, height, the date as Commons gives it, artist
 const CONGO = [
@@ -33,11 +35,9 @@ const OTHER = [
   ["Louis XIV of France.jpg", "jpeg", 1390, 1975, "1701", "Hyacinthe Rigaud"],
   ["PA00078776-Cathédrale Notre-Dame de Reims 5.jpg", "jpeg", 4568, 3426, "2013-04-20 12:33:07", "Someone"],
 ];
-// The API's addresses end like this (seen on the live site, 24 December 2026); the card must not carry it into its link.
-const UTM = "?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=";
 const setOf = (title) => /Congo/.test(title) ? CONGO : OTHER;
 const summary = (title) => { const lead = setOf(title)[0]; return { type: "standard", title, extract: title + " in the stub.", content_urls: { desktop: { page: "https://en.wikipedia.org/wiki/" + encodeURIComponent(title) } },
-  thumbnail: { source: up(lead[0], 320), width: 320, height: 213 }, originalimage: { source: up(lead[0]), width: lead[2], height: lead[3] } }; };
+  thumbnail: { source: up(lead[0], 320) + UTM.replace("imageinfo", "restbase") + "thumbnail", width: 320, height: 213 }, originalimage: { source: up(lead[0]) + UTM.replace("imageinfo", "restbase") + "original", width: lead[2], height: lead[3] } }; };
 // Every picture is a plate of 330 by 282 in the stub (the shape of the map of 1888), so the card can be looked at:
 // ERA_SHOT=<file.png> saves a picture of the card with its period picture.
 const PLATE = '<svg xmlns="http://www.w3.org/2000/svg" width="330" height="282"><rect width="330" height="282" fill="#d9c7a0"/><path d="M20 200 Q90 60 170 150 T310 90" fill="none" stroke="#6b5334" stroke-width="3"/><rect x="8" y="8" width="314" height="266" fill="none" stroke="#6b5334"/></svg>';
@@ -146,6 +146,10 @@ say(!c.asked.some((a) => /^images|^imageinfo/.test(a)), "without asking Wikipedi
 c = await card("1300-07-01", [2.35, 48.85], (g) => g.when && !/1904/.test(g.when));
 say(c.shown && /Royal_Standard/.test(c.src) && c.when === "A picture from today", "where no picture is from the time (Paris's state in 1300, in the stub), the article's own picture stays and is said to be of today", c);
 say(c.count === null, "with nothing to step through, and so no buttons", c.count);
+await page.click("#wiki-zoom", { timeout: 2000 }).catch(() => {}); await page.waitForTimeout(400);
+at = await snap();
+say(at.box && at.box.href === "File:Royal_Standard_of_the_King_of_France.svg", "the article's own picture links to its own page too, whatever Wikipedia adds to its address", at.box);
+await page.keyboard.press("Escape"); await page.waitForTimeout(200);
 
 c = await card("2020-07-01", [2.35, 48.85], (g) => g.count);
 say(c.shown && /Royal_Standard/.test(c.src) && c.when === null && c.count === "1 / 2", "a card of the last 25 years opens on the article's own picture, with no line under it, and has the article's recent pictures after it", c);
