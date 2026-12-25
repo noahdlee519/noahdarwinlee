@@ -73,6 +73,7 @@ test("only a picture large enough to show is used: no drawing in SVG, sound, bla
   assert.equal(E.eraUsable(f("Arms of Mali.png", "png", 351, 232, "2017")), false);
   assert.equal(E.eraUsable(f("Flag of the Congo Free State.png", "png", 900, 600, "1885")), false);
   assert.equal(E.eraUsable(f("Old scan.tif", "tiff", 4000, 3000, "1885")), false);
+  for (const n of ["Bandera de México (1864-1867).png", "Escudo de armas del Segundo Imperio Mexicano.jpg", "Protège palatinats drapeau mexicain.jpg", "Wappen Deutsches Reich 1925.jpg", "Blason France moderne.png"]) assert.equal(E.eraUsable(f(n, "jpeg", 900, 600, "1865")), false, n);
 });
 
 test("a place's own words, without the words every state shares", () => {

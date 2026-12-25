@@ -8088,8 +8088,9 @@
   function eraTolerance(year, now) { return Math.min(250, Math.max(12, Math.round((now - year) * 0.12))); }
   // A file that can stand as the card's picture: a photograph or a scan large enough to show (no SVG drawing, which is
   // of today's making; no sound, film, or book; no TIFF, which a browser cannot show large), and by its name no flag,
-  // arms, seal, sign, or locator map (the card has the flag on a line of its own).
-  var ERA_MIME = /^image\/(jpeg|png|gif|webp)$/, ERA_JUNK = /(^|[^a-z])(flag of|flag|coat of arms|arms of|coa|seal of|emblem|logo|icon|symbol|pictogram|blank|signature|autograph|locator|location map|orthographic|ambox|padlock|question book)([^a-z]|$)/i;
+  // arms, seal, sign, or locator map, in English or in Spanish, French, German, Dutch, or Italian (the card has the
+  // flag on a line of its own).
+  var ERA_MIME = /^image\/(jpeg|png|gif|webp)$/, ERA_JUNK = /(^|[^a-z])(flag of|flag|coat of arms|arms of|coa|seal of|emblem|bandera|drapeau|flagge|vlag|bandiera|escudo|wappen|blason|armoiries|stemma|wapen|logo|icon|symbol|pictogram|blank|signature|autograph|locator|location map|orthographic|ambox|padlock|question book)([^a-z]|$)/i;
   function eraUsable(f) { return !!f && ERA_MIME.test(f.mime || "") && f.w >= 300 && f.h >= 200 && !ERA_JUNK.test(f.name || ""); }
   // The words of a place's names that are its own ("Congo" of the Congo Free State), in lower case: a file that names
   // the place is likelier to show it than one that merely stands in its article.
