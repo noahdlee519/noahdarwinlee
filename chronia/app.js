@@ -8108,9 +8108,20 @@
   // the card's carousel (Noah, 25 December 2026: "i want a carousel of images, up to 6 for any blurb"), and eraPick the
   // first, or null when the article has no picture from the time. Each file is { name, mime, w, h, date, cats, obj, lead }.
   var ERA_FACE = /portrait|porträt|bildnis|retrato|ritratto|(^|[^a-z])busts?([^a-z]|$)/i;
-  var ERA_PAPER = /(^|[^a-z])(coins?|medals?|stamps?|banknotes?|title page|frontispiece|manuscripts?|letters?|documents?|newspapers?|caricatures?|cartoons?|posters?|book covers?|seals?|diagrams?|graphs?|tables?|statistics|census|weather)([^a-z]|$)/i;
+  var ERA_PAPER = /(^|[^a-z])(coins?|medals?|stamps?|banknotes?|title page|frontispiece|manuscripts?|letters?|documents?|newspapers?|caricatures?|cartoons?|posters?|book covers?|seals?|diagrams?|graphs?|tables?|statistics|census|weather|comics?|comic books?|advertisements?|magazines?|journal|sheet music|pin-?ups?|logos?)([^a-z]|$)/i;
+  // By its name, a museum's object and not a picture of the place; by its categories, a picture of a person; and by
+  // either, a view, a plan, or a map, which is what a card wants most.
+  var ERA_THING = /(^|[^a-z])(findid|cups?|tiles?|brooch(es)?|strap end|seal matri(x|ces)|vases?|bowls?|inro|netsuke|suzuribako|box(es)?|figurines?|statuettes?|jewell?ery|rings?|swords?|helmets?|textiles?|fragments?)([^a-z]|$)/i;
+  var ERA_FOLK = /(^|\|)(people of |men of |women of |[^|]*(births|deaths)(\||$))/i;
+  var ERA_VIEW = /(^|[^a-z])(views?|vue|gezicht|ansicht|veduta|panoramas?|streets?|plans?|maps?|carte|kaart|plattegrond|harbou?rs?|ports?|bridges?|markets?|squares?|skyline|aerial|landscapes?|cityscapes?|under construction)([^a-z]|$)/i;
+  // The start of a file's name without its numbers ("StoryoftheCongoFreeState 172b" and "… 216" are one book's plates):
+  // of files that begin alike only the best is shown, so six pictures are six different things.
+  function eraStem(name) {
+    var t = String(name || "").toLowerCase().replace(/\.[a-z]+$/, "").replace(/[^a-z\u00c0-\u024f\u0400-\u04ff]+/g, "");
+    return t.length >= 6 ? t.slice(0, 12) : String(name || "").toLowerCase();
+  }
   function eraPicks(files, year, opts, n) {
-    var now = opts && opts.now || new Date().getFullYear(), words = opts && opts.words || [], tol = eraTolerance(year, now), all = [];
+    var now = opts && opts.now || new Date().getFullYear(), words = opts && opts.words || [], tol = eraTolerance(year, now), near = Math.max(3, Math.round(tol / 3)), all = [];
     (files || []).forEach(function (f, i) {
       if (!eraUsable(f)) return;
       var w = eraWhen(f.date);
@@ -8118,9 +8129,15 @@
       var d = (year < w.a ? w.a - year : year > w.b ? year - w.b : 0) + (w.b - w.a) / 4;
       if (d > tol) return;
       var hay = ((f.name || "") + " " + (f.obj || "") + " " + (f.cats || "")).toLowerCase(), s = d / tol;
+      // Noah, 25 December 2026: "the US has images from 1956 in 1948 which is pretty far off. surely there are closer
+      // images?": a picture from within a third of the tolerance (4 years for 1948, 13 for 1700) comes before any further off.
+      if (d > near) s += 1;
       if (ERA_FACE.test(hay)) s += 0.35;
       if (ERA_PAPER.test(hay)) s += 0.35;
-      if (f.h > 1.3 * f.w) s += 0.1;
+      if (ERA_THING.test(f.name || "")) s += 0.35;
+      if (ERA_FOLK.test(f.cats || "")) s += 0.2;
+      if (ERA_VIEW.test(hay)) s -= 0.1;
+      if (f.h > 1.15 * f.w) s += 0.1;
       if (f.w > 3 * f.h) s += 0.15;
       if (f.w < 400) s += 0.1;
       var own = (f.name || "").toLowerCase();
@@ -8130,9 +8147,62 @@
       all.push({ file: f, when: w, score: s, d: d, i: i });
     });
     all.sort(function (a, b) { return a.score - b.score || a.d - b.d || a.i - b.i; });
-    return all.slice(0, n || 1).map(function (x) { return { file: x.file, when: x.when }; });
+    var out = [], stems = {};
+    for (var k = 0; k < all.length && out.length < (n || 1); k++) {
+      var st = eraStem(all[k].file.name);
+      if (stems[st]) continue;
+      stems[st] = 1;
+      out.push({ file: all[k].file, when: all[k].when });
+    }
+    return out;
   }
   function eraPick(files, year, opts) { return eraPicks(files, year, opts, 1)[0] || null; }
+  // Wikimedia Commons files what the archives have given it (the Dutch Nationaal Archief, the Bundesarchiv, the US
+  // National Archives, the Library of Congress, Gallica, the Rijksmuseum) under the year, the decade, and the century of
+  // each place: "1948 in the Netherlands", "Netherlands in the 1940s", "Paris in the 17th century" (Noah, 25 December
+  // 2026: "spend more time finding more sources … netherlands only has one image in 1948 … we need more pics").
+  // eraPlaces gives the names a place's years are filed under: its own, and before it the country of a kingdom, a
+  // republic, or a dynasty ("France" for the Kingdom of France and the French Third Republic, "China" for the Qing),
+  // since "1700 in France" is a shelf and "1700 in the Kingdom of France" is not. A colony is not its ruler's country.
+  var ERA_FORM = /^(?:(?:Grand |Arch)?Duchy|United Kingdom|Kingdom|Empire|Republic|Principality|County|Electorate|Sultanate|Emirate|Khanate|Tsardom|Crown|Colony|Dominion|Commonwealth|Union|Free State|State|Federation|Confederation|Lordship|Margraviate|Landgraviate|Viceroyalty|Protectorate|Territory) of (?:the )?(.+)$/;
+  var ERA_ADJ = { French: "France", German: "Germany", Spanish: "Spain", Portuguese: "Portugal", Dutch: "Netherlands", Russian: "Russia", Italian: "Italy", Japanese: "Japan", Chinese: "China", Austrian: "Austria", Swedish: "Sweden", Danish: "Denmark", Polish: "Poland", Greek: "Greece", Turkish: "Turkey", Mexican: "Mexico", Brazilian: "Brazil", Belgian: "Belgium", Hungarian: "Hungary", Korean: "Korea", Egyptian: "Egypt", Persian: "Iran" };
+  var ERA_ADJ_END = /^(\S+) (?:.* )?(?:Republic|Empire|State|Kingdom|Confederation|Reich)$/;
+  var ERA_HOUSE = { "qing dynasty": "China", "ming dynasty": "China", "yuan dynasty": "China", "song dynasty": "China", "tang dynasty": "China", "han dynasty": "China", "tokugawa shogunate": "Japan", "ashikaga shogunate": "Japan", "kamakura shogunate": "Japan", "mughal empire": "India", "british raj": "India", "company rule in india": "India", "safavid iran": "Iran", "qajar iran": "Iran", "pahlavi iran": "Iran", "joseon": "Korea", "weimar republic": "Germany", "nazi germany": "Germany", "dutch republic": "Netherlands", "tsardom of russia": "Russia" };
+  function eraPlaces(names) {
+    var out = [], add = function (n) { if (n && out.indexOf(n) < 0 && out.length < 3) out.push(n); };
+    (names || []).forEach(function (raw) {
+      var n = String(raw || "").replace(/\s*\([^)]*\)\s*$/, "").trim(), m;
+      if (!n) return;
+      if (ERA_HOUSE[n.toLowerCase()]) add(ERA_HOUSE[n.toLowerCase()]);
+      else if ((m = ERA_FORM.exec(n))) add(/^United Kingdom/.test(n) ? "United Kingdom" : m[1]);
+      else if ((m = ERA_ADJ_END.exec(n)) && ERA_ADJ[m[1]]) add(ERA_ADJ[m[1]]);
+      add(n);
+    });
+    return out;
+  }
+  // The shelves to ask Commons for, most telling first, joined by "|" for one search (incategory:"…"), which takes 300
+  // characters at most: for each name the year ("1948 in X", "1948 in the X": Commons writes "the Netherlands", and
+  // which names take "the" is not worth a table) and its decade, then the century, then for the first name the years
+  // and the decades either side, and the next century for a year at a century's edge. Nothing before the year 1.
+  function eraNth(n) { return n + (n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th"); }
+  function eraCats(places, year) {
+    if (!(year >= 1) || !places || !places.length) return "";
+    var y = Math.round(year), dec = Math.floor(y / 10) * 10, cen = Math.floor((y - 1) / 100) + 1, P = places[0], list = [];
+    places.forEach(function (p) { list.push(y + " in " + p, y + " in the " + p, p + " in the " + dec + "s"); });
+    places.forEach(function (p) { list.push(p + " in the " + eraNth(cen) + " century"); });
+    if (y - (cen - 1) * 100 <= 15 && cen > 1) list.push(P + " in the " + eraNth(cen - 1) + " century");
+    if (cen * 100 - y < 15) list.push(P + " in the " + eraNth(cen + 1) + " century");
+    [y - 1, y + 1].forEach(function (x) { if (x >= 1) list.push(x + " in " + P, x + " in the " + P); });
+    if (dec >= 10) list.push(P + " in the " + (dec - 10) + "s");
+    list.push(P + " in the " + (dec + 10) + "s");
+    var out = "";
+    for (var i = 0; i < list.length; i++) {
+      if (list.indexOf(list[i]) < i) continue;
+      if ((out + "|" + list[i]).length > 262) break;
+      out += (out ? "|" : "") + list[i];
+    }
+    return out;
+  }
   // The line under the card's picture: its date when it is from the map's time, or else that it is not (of today when
   // made in the last 25 years, or later, or earlier), so a photograph of today is never passed off as a picture of 1700.
   function eraLabel(when, year, now) {
@@ -8146,10 +8216,12 @@
   // The files Wikipedia's editors chose for a place are those of its article, of "History of" it, and of "Timeline of"
   // it: all on Wikimedia Commons, where each has the date of its making. One request lists them (eraList); their dates
   // come 50 files to a request (eraAsk), for at most ERA_MAX files, those whose names carry a year near the map's first,
-  // so a card asks Wikipedia four times at most. A map of the last ERA_NEAR years opens on the article's own picture and
-  // has the article's recent pictures after it. What is learnt of a file is kept while the page is open, and Wikipedia's answers for a day by the
-  // browser (maxage). Commons' own tree of categories ("Paris in the 1880s") was tried first and put aside: searched to
-  // its depth it gave 63,014 files for that one category, today's photographs of the Eiffel Tower among them.
+  // so a card asks Wikipedia four times at most, and Commons once for its own shelves of the place's year, decade, and
+  // century (eraCats, eraSearch) and once more where that leaves fewer than six pictures. A map of the last ERA_NEAR
+  // years opens on the article's own picture and has the recent pictures after it. What is learnt of a file is kept while the page is open, and Wikipedia's answers for a day by the
+  // browser (maxage). Commons' shelves are read one level deep (incategory), not to their depth (deepcat): to its depth
+  // "Paris in the 1880s" gave 63,014 files, today's photographs of the Eiffel Tower among them, and "1948 in the United
+  // States" comic books and pin-ups; the files filed on the shelf itself are the ones someone chose for the place and year.
   var ERA_MAX = 150, ERA_NEAR = 25, ERA_SHOW = 6, NOW_YEAR = new Date().getFullYear(), eraLists = new Map(), eraInfo = new Map();
   function wpQuery(params) {
     return fetch("https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&maxage=86400&smaxage=86400&" + params).then(function (r) {
@@ -8179,24 +8251,52 @@
     }
     return job;
   }
+  // What is kept of a file, from its page in an answer of Wikipedia's or Commons' API.
+  function eraRecord(p) {
+    var ii = p.imageinfo && p.imageinfo[0];
+    if (!ii) return null;
+    var m = ii.extmetadata || {}, val = function (key) { return m[key] && m[key].value != null ? String(m[key].value) : ""; }, name = String(p.title).replace(/^[^:]+:/, "");
+    // The large picture and the link to the file's page are worked from the file's own address (bareUrl).
+    var f = { name: name, mime: ii.mime, w: ii.width, h: ii.height, date: val("DateTimeOriginal"), cats: val("Categories"), obj: eraPlain(val("ObjectName")), artist: eraPlain(val("Artist")), licence: eraPlain(val("LicenseShortName")), thumb: bareUrl(ii.thumburl), url: bareUrl(ii.url) };
+    eraInfo.set(name, f);
+    return f;
+  }
+  var ERA_II = "prop=imageinfo&iiprop=url|size|mime|extmetadata&iiurlwidth=330&iiextmetadatafilter=DateTimeOriginal|ObjectName|Categories|Artist|LicenseShortName";
   function eraAsk(names) {
-    return wpQuery("prop=imageinfo&iiprop=url|size|mime|extmetadata&iiurlwidth=330&iiextmetadatafilter=DateTimeOriginal|ObjectName|Categories|Artist|LicenseShortName&titles=" + encodeURIComponent(names.map(function (n) { return "File:" + n; }).join("|"))).then(function (d) {
+    return wpQuery(ERA_II + "&titles=" + encodeURIComponent(names.map(function (n) { return "File:" + n; }).join("|"))).then(function (d) {
       var pages = d && d.query && d.query.pages;
-      for (var k in pages) {
-        var p = pages[k], ii = p.imageinfo && p.imageinfo[0];
-        if (!ii) continue;
-        var m = ii.extmetadata || {}, val = function (key) { return m[key] && m[key].value != null ? String(m[key].value) : ""; }, name = String(p.title).replace(/^[^:]+:/, "");
-        // The large picture and the link to the file's page are worked from the file's own address (bareUrl).
-        eraInfo.set(name, { name: name, mime: ii.mime, w: ii.width, h: ii.height, date: val("DateTimeOriginal"), cats: val("Categories"), obj: eraPlain(val("ObjectName")), artist: eraPlain(val("Artist")), licence: eraPlain(val("LicenseShortName")), thumb: bareUrl(ii.thumburl), url: bareUrl(ii.url) });
-      }
+      for (var k in pages) eraRecord(pages[k]);
       names.forEach(function (n) { if (!eraInfo.has(n)) eraInfo.set(n, null); });
     });
+  }
+  // A search of Commons' files (CirrusSearch), fifty at most, each with its record: `sort` "incoming_links_desc" puts
+  // first the files most used across the Wikipedias, which are the ones editors have found worth showing. The answer
+  // for a search is kept while the page is open.
+  var eraSearches = new Map();
+  function eraSearch(query, sort) {
+    var job = eraSearches.get(query);
+    if (!job) {
+      job = fetch("https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&maxage=86400&smaxage=86400&generator=search&gsrnamespace=6&gsrlimit=50" + (sort ? "&gsrsort=" + sort : "") + "&gsrsearch=" + encodeURIComponent(query) + "&" + ERA_II).then(function (r) {
+        if (!r.ok) throw new Error("commons " + r.status);
+        return r.json();
+      }).then(function (d) {
+        var pages = d && d.query && d.query.pages, list = [];
+        for (var k in pages) list.push(pages[k]);
+        list.sort(function (a, b) { return (a.index || 0) - (b.index || 0); });
+        return list.map(eraRecord).filter(Boolean);
+      });
+      eraSearches.set(query, job);
+      job.catch(function () { eraSearches.delete(query); });
+    }
+    return job;
   }
   // The pictures for `title` in `year`: { picks, lead }, picks the files from the time, best first, six at most (ERA_SHOW), and lead the span of years
   // of the article's own picture (null when it has no date, undefined when it could not be learnt). `lead` names that
   // picture's file, and `names` are the place's names, for eraWords.
   function eraLook(title, year, lead, names) {
-    return eraList(title).then(function (list) {
+    var words = eraWords(names), usable = function (f) { return f && f.thumb && WM_IMG.test(f.thumb) && WM_IMG.test(f.url || ""); };
+    // The article's files: their names, then their records, fifty to a request.
+    var article = eraList(title).then(function (list) {
       var tol = eraTolerance(year, NOW_YEAR);
       var rank = function (n) {
         if (n === lead) return -1;
@@ -8215,12 +8315,30 @@
         part.push(n); len += l;
       });
       if (part.length) jobs.push(eraAsk(part));
-      return Promise.all(jobs).then(function () {
-        var files = [];
-        want.forEach(function (n) { var f = eraInfo.get(n); if (f && f.thumb && WM_IMG.test(f.thumb) && WM_IMG.test(f.url || "")) files.push(n === lead ? Object.assign({}, f, { lead: true }) : f); });
-        var own = lead ? eraInfo.get(lead) : null;
-        return { picks: eraPicks(files, year, { words: eraWords(names), now: NOW_YEAR }, ERA_SHOW), lead: own ? eraWhen(own.date) : undefined };
-      });
+      return Promise.all(jobs).then(function () { return want.map(function (n) { return eraInfo.get(n); }); });
+    }).catch(function () { return null; });
+    // Commons' own shelves for the place's year, decade, and century (eraCats), the most used files first.
+    var cats = eraCats(eraPlaces(names), year);
+    var shelves = cats ? eraSearch('incategory:"' + cats + '" filetype:bitmap', "incoming_links_desc").catch(function () { return null; }) : Promise.resolve([]);
+    return Promise.all([article, shelves]).then(function (got) {
+      if (!got[0] && !got[1]) throw new Error("no answer");
+      var files = [], seen = {}, own = lead ? eraInfo.get(lead) : null;
+      var take = function (f) { if (usable(f) && !seen[f.name]) { seen[f.name] = 1; files.push(f.name === lead ? Object.assign({}, f, { lead: true }) : f); } };
+      (got[0] || []).forEach(take);
+      (got[1] || []).forEach(take);
+      var pick = function () { return { picks: eraPicks(files, year, { words: words, now: NOW_YEAR }, ERA_SHOW), lead: own ? eraWhen(own.date) : undefined }; }, first = pick();
+      // Fewer than six: Commons is searched once more, for files whose words have the place's name and a year within two
+      // of the map's ("Bunkeya" 1890 finds the Stairs expedition's drawings of 1892, which sit on no year's shelf). Such a
+      // search also finds a letter that merely mentions the place, so only files that name it, or are filed under it, are taken.
+      if (first.picks.length >= ERA_SHOW || year < 1000 || !words.length || !title) return first;
+      var y = Math.round(year);
+      return eraSearch('"' + String(title).replace(/"/g, "") + '" (' + [y, y - 1, y + 1, y - 2, y + 2].join(" OR ") + ") filetype:bitmap", "").then(function (more) {
+        more.forEach(function (f) {
+          var hay = ((f.name || "") + " " + (f.cats || "")).toLowerCase();
+          if (words.some(function (x) { return hay.indexOf(x) >= 0; })) take(f);
+        });
+        return pick();
+      }, function () { return first; });
     });
   }
   // A span of years in words ("1888", "about 1810", "1890–1899"; the atlas's "{from} to {to}" is worded for days, "du 3

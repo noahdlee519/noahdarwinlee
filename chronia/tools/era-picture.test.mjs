@@ -15,7 +15,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "../..");
 const src = readFileSync(join(root, "chronia/app.js"), "utf8");
 const from = src.indexOf("  // ---- A period picture: from here"), to = src.indexOf("  // ---- A period picture: to here");
 const cut = from >= 0 && to > from ? src.slice(from, to) : "";
-const E = cut ? new Function(cut + "\nreturn { eraWhen, eraTolerance, eraUsable, eraWords, eraPick, eraPicks: typeof eraPicks === 'function' ? eraPicks : null, eraLabel };")() : {};
+const E = cut ? new Function(cut + "\nreturn { eraWhen, eraTolerance, eraUsable, eraWords, eraPick, eraPicks: typeof eraPicks === 'function' ? eraPicks : null, eraLabel, eraPlaces: typeof eraPlaces === 'function' ? eraPlaces : null, eraCats: typeof eraCats === 'function' ? eraCats : null };")() : {};
 const when = (s) => E.eraWhen(s);
 const span = (a, b, about) => ({ a, b: b === undefined ? a : b, about: !!about });
 
@@ -133,7 +133,7 @@ test("a file named for the place comes before one that only stands in its articl
 });
 
 test("the article's own first picture is preferred when it is from the time", () => {
-  const files = [f("A street.jpg", "jpeg", 1200, 900, "1884"), f("The town.jpg", "jpeg", 1200, 900, "1887", { lead: true })];
+  const files = [f("A scene.jpg", "jpeg", 1200, 900, "1884"), f("The town.jpg", "jpeg", 1200, 900, "1887", { lead: true })];
   assert.equal(pick(files, 1885, []), "The town.jpg");
 });
 
@@ -154,4 +154,61 @@ test("the line under a picture: its date, or that it is not from the time", () =
   assert.deepEqual(E.eraLabel(span(1926), 1789, 2026), { key: "A later picture, dated {date}", date: span(1926) });
   assert.deepEqual(E.eraLabel(span(1701), 1900, 2026), { key: "An earlier picture, dated {date}", date: span(1701) });
   assert.deepEqual(E.eraLabel(null, 1890, 2026), { key: "An undated picture", date: null });
+});
+
+// Noah, 25 December 2026: "spend more time finding more sources and doing thorough research to get better images for
+// places. for example, netherlands only has one image in 1948. and the US has images from 1956 in 1948 which is pretty
+// far off. surely there are closer images? we need more pics". Wikimedia Commons files what the archives have given it
+// (the Dutch Nationaal Archief, the Bundesarchiv, the US National Archives, the Library of Congress, Gallica, the
+// Rijksmuseum) under the year, the decade, and the century of each place: "1948 in the Netherlands", "Netherlands in
+// the 1940s", "Paris in the 17th century". The names below are categories found there on 25 December 2026.
+test("the names Commons files a place's years under: the country of a kingdom, a republic, or a dynasty first", () => {
+  assert.deepEqual(E.eraPlaces(["Netherlands"]), ["Netherlands"]);
+  assert.deepEqual(E.eraPlaces(["Kingdom of France", "Kingdom of France"]), ["France", "Kingdom of France"]);
+  assert.deepEqual(E.eraPlaces(["Kingdom of the Netherlands"]), ["Netherlands", "Kingdom of the Netherlands"]);
+  assert.deepEqual(E.eraPlaces(["French Third Republic"]), ["France", "French Third Republic"]);
+  assert.deepEqual(E.eraPlaces(["German Empire"]), ["Germany", "German Empire"]);
+  assert.deepEqual(E.eraPlaces(["Empire of Japan"]), ["Japan", "Empire of Japan"]);
+  assert.deepEqual(E.eraPlaces(["Qing dynasty"]), ["China", "Qing dynasty"]);
+  assert.deepEqual(E.eraPlaces(["Republic of China (1912–1949)"]), ["China", "Republic of China"]);
+  assert.deepEqual(E.eraPlaces(["Ottoman Empire"]), ["Ottoman Empire"]);
+  assert.deepEqual(E.eraPlaces(["Congo Free State", "Congo Free State"]), ["Congo Free State"]);
+  assert.deepEqual(E.eraPlaces(["French Indochina"]), ["French Indochina"], "a colony is not its ruler's country");
+  assert.deepEqual(E.eraPlaces(["Paris", "Lutetia", "Paris"]), ["Paris", "Lutetia"]);
+});
+
+test("the categories asked of Commons for a place and a year: the year first, then the decade, the century, and the years beside", () => {
+  const nl = E.eraCats(["Netherlands"], 1948).split("|");
+  assert.deepEqual(nl.slice(0, 4), ["1948 in Netherlands", "1948 in the Netherlands", "Netherlands in the 1940s", "Netherlands in the 20th century"]);
+  for (const c of ["1947 in the Netherlands", "1949 in the Netherlands", "Netherlands in the 1950s"]) assert.ok(nl.includes(c), c);
+  const fr = E.eraCats(["France", "Kingdom of France"], 1700).split("|");
+  assert.deepEqual(fr.slice(0, 6), ["1700 in France", "1700 in the France", "France in the 1700s", "1700 in Kingdom of France", "1700 in the Kingdom of France", "Kingdom of France in the 1700s"]);
+  assert.ok(fr.includes("France in the 17th century") && fr.includes("France in the 18th century"), "1700 ends one century and stands beside the next");
+  assert.ok(E.eraCats(["Roman Empire"], 100).split("|").includes("Roman Empire in the 1st century"));
+  assert.ok(E.eraCats(["United States", "United States of America", "America"], 1948).length <= 262, "Commons takes a search of 300 characters at most");
+  assert.equal(E.eraCats(["Egypt"], -1500), "", "Commons has no such shelves before the year 1");
+  assert.equal(E.eraCats([], 1948), "");
+});
+
+test("pictures within a few years of the map's come before any further off, however well they are named", () => {
+  const files = [f("United States capitol 1954.jpg", "jpeg", 1200, 900, "1954", { lead: true }), f("A street.jpg", "jpeg", 1200, 900, "1948"), f("Another road.jpg", "jpeg", 1200, 900, "1949")];
+  assert.deepEqual(E.eraPicks(files, 1948, { words: ["united", "states"], now: 2026 }, 6).map((r) => r.file.name), ["A street.jpg", "Another road.jpg", "United States capitol 1954.jpg"]);
+});
+
+test("one picture of a series, not six: files whose names begin alike are shown once", () => {
+  const files = ["172b", "216", "280", "412"].map((n) => f("StoryoftheCongoFreeState " + n + ".jpg", "jpeg", 1200, 900, "1890")).concat([f("Boma harbour.jpg", "jpeg", 1200, 900, "1891")]);
+  assert.deepEqual(E.eraPicks(files, 1890, { now: 2026 }, 6).map((r) => r.file.name), ["Boma harbour.jpg", "StoryoftheCongoFreeState 172b.jpg"], "the harbour first, as a view, and one plate of the book");
+});
+
+test("a view or a map comes before a comic, an advertisement, a museum's object, or a person", () => {
+  const year = [
+    f("AmericasBestComics2601.jpg", "jpeg", 1586, 2356, "1948", { cats: "1948 comic books|America's Best Comics" }),
+    f("PollyPigtailsNo30pp26.png", "png", 1008, 1376, "1948", { cats: "Comic book advertisements|1948 advertisements in the United States" }),
+    f("Arthur Godfrey - George Cooper.jpg", "jpeg", 2991, 2126, "1948", { cats: "Arthur Godfrey|People of the United States in 1948" }),
+    f("Myrtle Street Reservoir under construction, 1948.jpg", "jpeg", 2992, 2315, "1948", { cats: "1948 in the United States|Reservoirs in Washington (state)" }),
+    f("Medieval Brooch (FindID 592229).jpg", "jpeg", 1904, 978, "1948", { cats: "Portable Antiquities Scheme" }),
+  ];
+  const order = E.eraPicks(year, 1948, { now: 2026 }, 6).map((r) => r.file.name);
+  assert.equal(order[0], "Myrtle Street Reservoir under construction, 1948.jpg");
+  assert.equal(order[1], "Arthur Godfrey - George Cooper.jpg");
 });

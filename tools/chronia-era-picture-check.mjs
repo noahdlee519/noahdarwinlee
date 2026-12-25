@@ -35,6 +35,14 @@ const OTHER = [
   ["Louis XIV of France.jpg", "jpeg", 1390, 1975, "1701", "Hyacinthe Rigaud"],
   ["PA00078776-Cathédrale Notre-Dame de Reims 5.jpg", "jpeg", 4568, 3426, "2013-04-20 12:33:07", "Someone"],
 ];
+// What Commons' own shelves hold for the Congo Free State in 1890, in the stub: two engravings of that year (two of the
+// thirty it gave on 25 December 2026).
+const SHELF = [
+  ["Yambuya RDC congo 1890.jpg", "jpeg", 2055, 1370, "1890", "Unknown", "Yambuya|Congo Free State in the 1890s|19th-century engravings"],
+  ["Huntley & Palmers biscuit tin on a Congo trading steamer, Upper Congo.jpg", "jpeg", 2000, 1428, "1890", "Unknown", "Congo River|Congo Free State in the 1890s"],
+];
+const infoOf = (f, w) => ({ size: 1, width: f[2], height: f[3], mime: f[1] === "ogg" ? "application/ogg" : "image/" + f[1], url: up(f[0]) + UTM + "original", thumburl: up(f[0], w || 330) + UTM + "thumbnail",
+  extmetadata: { DateTimeOriginal: { value: f[4] }, Artist: { value: f[5] }, LicenseShortName: { value: "Public domain" }, ObjectName: { value: f[0].replace(/\.[a-z]+$/, "") }, Categories: { value: f[6] || "" } } });
 const setOf = (title) => /Congo/.test(title) ? CONGO : OTHER;
 const summary = (title) => { const lead = setOf(title)[0]; return { type: "standard", title, extract: title + " in the stub.", content_urls: { desktop: { page: "https://en.wikipedia.org/wiki/" + encodeURIComponent(title) } },
   thumbnail: { source: up(lead[0], 320) + UTM.replace("imageinfo", "restbase") + "thumbnail", width: 320, height: 213 }, originalimage: { source: up(lead[0]) + UTM.replace("imageinfo", "restbase") + "original", width: lead[2], height: lead[3] } }; };
@@ -49,6 +57,14 @@ const asked = [];
 await ctx.route(/wikidata\.org|accounts\.google|googlesyndication|doubleclick|adtrafficquality/, (r) => r.fulfill({ status: 404, body: "" }));
 await ctx.route(/functions\/v1\/|supabase\.co/, (r) => r.fulfill({ status: 204, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" } }));
 await ctx.route(/upload\.wikimedia\.org/, (r) => r.fulfill({ status: 200, contentType: "image/svg+xml", body: PLATE }));
+await ctx.route(/commons\.wikimedia\.org/, (r) => {
+  const q = new URL(r.request().url()).searchParams, search = q.get("gsrsearch") || "";
+  const shelf = /^incategory:"([^"]*)"/.exec(search);
+  asked.push(shelf ? "commons-shelves:" + shelf[1] : "commons-text:" + search);
+  const pages = {};
+  if (shelf && shelf[1].split("|").includes("1890 in the Congo Free State")) SHELF.forEach((f, i) => { pages[900 + i] = { title: "File:" + f[0], index: i + 1, imageinfo: [infoOf(f, q.get("iiurlwidth"))] }; });
+  return r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(Object.keys(pages).length ? { query: { pages } } : { batchcomplete: "" }) });
+});
 await ctx.route(/wikipedia\.org/, (r) => {
   const u = new URL(r.request().url()), json = (o) => r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(o) });
   const sum = /\/api\/rest_v1\/page\/summary\/(.+)$/.exec(u.pathname);
@@ -100,9 +116,11 @@ async function card(date, name, settle) {
 }
 
 let c = await card("1890-07-01", "Congo Free State", (g) => g.when);
-say(c.shown && /État_Indépendant_du_Congo_1888\.jpg$/.test(c.src), "the Congo Free State in 1890 shows the map of the state printed in 1888, not today's drawing of its flag", c);
-say(c.when === "Dated 1888", "and says under it when it was made", c.when);
-say(c.asked.filter((a) => /^images|^imageinfo/.test(a)).length <= 4 && c.asked.includes("images"), "asking Wikipedia at most four times for it", c.asked);
+say(c.shown && /Yambuya_RDC_congo_1890\.jpg$/.test(c.src), "the Congo Free State in 1890 shows an engraving of 1890 from Commons' own shelf for that year, not today's drawing of its flag", c);
+say(c.when === "Dated 1890", "and says under it when it was made", c.when);
+const shelves = c.asked.filter((a) => /^commons-shelves:/.test(a));
+say(shelves.length === 1 && shelves[0].split(":")[1].split("|").slice(0, 3).join("|") === "1890 in Congo Free State|1890 in the Congo Free State|Congo Free State in the 1890s", "Commons is asked once, for the year's, the decade's, and the century's shelves of the place", shelves);
+say(c.asked.filter((a) => /^images|^imageinfo|^commons/.test(a)).length <= 6 && c.asked.includes("images"), "and the card asks for its pictures six times at most", c.asked);
 say(/330px-[^?]+$/.test(c.src), "at one of Wikimedia's standard thumbnail widths, by the file's own address", c.src);
 
 if (process.env.ERA_SHOT) await page.locator("#card").screenshot({ path: process.env.ERA_SHOT });
@@ -111,8 +129,8 @@ await page.waitForTimeout(600);
 if (process.env.ERA_SHOT) await page.screenshot({ path: process.env.ERA_SHOT.replace(/\.png$/, "-large.png") });
 await page.waitForTimeout(400);
 const box = await page.evaluate(() => ({ open: !document.getElementById("lightbox").hidden, cap: document.getElementById("lightbox-cap").textContent, href: document.getElementById("lightbox-src").href }));
-say(box.open && /^État Indépendant du Congo 1888 \| 1888 \| /.test(box.cap) && /Institut national de géographie/.test(box.cap) && /Public domain/.test(box.cap), "opened large, the picture carries its date, its maker, and its licence", box);
-say(/File:%C3%89tat_Ind%C3%A9pendant_du_Congo_1888\.jpg$/.test(box.href), "and links to its own page", box.href);
+say(box.open && box.cap === "Yambuya RDC congo 1890 | 1890 | Unknown | Public domain", "opened large, the picture carries its date, its maker, and its licence", box);
+say(/File:Yambuya_RDC_congo_1890\.jpg$/.test(box.href), "and links to its own page", box.href);
 await page.keyboard.press("Escape");
 
 // The carousel (Noah, 25 December 2026: "i want a carousel of images, up to 6 for any blurb"): the six nearest in time
@@ -123,6 +141,9 @@ say(c.count === "1 / 6", "the card has six pictures to step through, and says wh
 const seen = [await snap()];
 for (let i = 0; i < 6; i++) { await page.click("#wiki-next", { timeout: 2000 }).catch(() => {}); await page.waitForTimeout(120); seen.push(await snap()); }
 say(new Set(seen.slice(0, 6).map((x) => x.src)).size === 6 && seen.slice(0, 6).every((x, i) => x.count === (i + 1) + " / 6" && /^Dated /.test(x.when)), "the next button shows each of the six in turn, each with its own date", seen.map((x) => [x.src, x.when, x.count]));
+say(seen.slice(0, 6).some((x) => /État_Indépendant_du_Congo_1888/.test(x.src)) && seen.slice(0, 6).some((x) => /Huntley/.test(x.src)), "the article's map of 1888 and Commons' other engraving of 1890 among them", seen.slice(0, 6).map((x) => x.src));
+const far = seen.slice(0, 6).map((x) => Math.abs(+(/\d{4}/.exec(x.when) || [0])[0] - 1890));
+say(far.every((d, i) => i === 0 || d >= far[i - 1] - 9) && far[0] === 0 && far[5] <= 16, "nearest in time first", far);
 say(seen[6].src === seen[0].src && seen[6].count === "1 / 6", "and comes round to the first again", seen[6]);
 await page.click("#wiki-prev", { timeout: 2000 }).catch(() => {}); await page.waitForTimeout(120);
 let at = await snap();
@@ -132,7 +153,7 @@ at = await snap();
 say(at.box && at.box.count === "6 / 6" && at.box.href === "File:" + seen[5].src.replace(/^330px-/, ""), "opened large, it is the sixth picture that shows, with its number", at.box);
 await page.keyboard.press("ArrowRight"); await page.waitForTimeout(300);
 at = await snap();
-say(at.box && at.box.count === "1 / 6" && /^État Indépendant du Congo 1888 /.test(at.box.cap) && at.count === "1 / 6", "the right arrow key steps the large picture on, and the card with it", at);
+say(at.box && at.box.count === "1 / 6" && /^Yambuya RDC congo 1890 /.test(at.box.cap) && at.count === "1 / 6", "the right arrow key steps the large picture on, and the card with it", at);
 await page.click("#lightbox-prev", { timeout: 2000 }).catch(() => {}); await page.waitForTimeout(300);
 at = await snap();
 say(at.box && at.box.count === "6 / 6", "and the large view's own buttons step too", at.box);
@@ -141,11 +162,12 @@ await page.evaluate(() => { for (let i = 0; i < 1; i++) document.getElementById(
 
 c = await card("1905-07-01", "Congo Free State", (g) => g.when && !/1888/.test(g.when));
 say(/Nsala_of_Wala/.test(c.src) && c.when === "Dated 1904", "in 1905 the same card shows a photograph of 1904", c);
-say(!c.asked.some((a) => /^images|^imageinfo/.test(a)), "without asking Wikipedia about the files again", c.asked);
+say(!c.asked.some((a) => /^images|^imageinfo/.test(a)) && c.asked.filter((a) => /^commons-shelves/.test(a)).length === 1, "without asking Wikipedia about the article's files again: only Commons, for the new year's shelves", c.asked);
 
 c = await card("1300-07-01", [2.35, 48.85], (g) => g.when && !/1904/.test(g.when));
 say(c.shown && /Royal_Standard/.test(c.src) && c.when === "A picture from today", "where no picture is from the time (Paris's state in 1300, in the stub), the article's own picture stays and is said to be of today", c);
 say(c.count === null, "with nothing to step through, and so no buttons", c.count);
+say(c.asked.some((a) => /^commons-text:".+" \(1300 OR 1299 OR 1301 OR 1298 OR 1302\)/.test(a)), "having also looked on Commons for files that name the place and the years about 1300", c.asked.filter((a) => /^commons/.test(a)));
 await page.click("#wiki-zoom", { timeout: 2000 }).catch(() => {}); await page.waitForTimeout(400);
 at = await snap();
 say(at.box && at.box.href === "File:Royal_Standard_of_the_King_of_France.svg", "the article's own picture links to its own page too, whatever Wikipedia adds to its address", at.box);
