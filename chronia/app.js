@@ -5290,14 +5290,15 @@
     }
     return null;
   }
-  var divCardKey = "";
+  var divCardKey = "", divAuto = null, divSearchLL = null, cardForDiv = false;
   function syncCardDivision() {
     var el = $("card-div");
     if (!el) return;
-    var key = [card.hidden ? 0 : 1, layers.subdivisions ? 1 : 0, selected, divClick ? divClick.join() : "", divDay(), current ? current.key : "", divIndex ? divIndex.filter(function (r) { return r.data; }).length : -1].join("|");
+    var named = layers.subdivisions || (!!divClick && divClick === divSearchLL);
+    var key = [card.hidden ? 0 : 1, named ? 1 : 0, selected, divClick ? divClick.join() : "", divDay(), current ? current.key : "", divIndex ? divIndex.filter(function (r) { return r.data; }).length : -1].join("|");
     if (key === divCardKey) return;
     divCardKey = key;
-    var name = !card.hidden && layers.subdivisions ? divisionAt(divClick, selected) : null;
+    var name = !card.hidden && named ? divisionAt(divClick, selected) : null;
     var country = ($("card-name") || {}).textContent || "";
     var nameL = name ? divNameL(divAtReg, name) : "";
     var countryIn = selected >= 0 ? theNameL(selected) : country;
@@ -5351,7 +5352,9 @@
     };
     var have = blurbCache.get(JSON.stringify(q));
     box.hidden = false;
-    if (have) { show(have); return; }
+    if (have) { divAuto = null; show(have); return; }
+    // A region found by the search is written at once, as a state clicked on is.
+    if (divAuto !== null) { var auto = divAuto === name; divAuto = null; if (auto) { show(blurbFetch(q)); return; } }
     var b = document.createElement("button");
     b.type = "button";
     b.className = "ch-wiki-ask";
@@ -7688,8 +7691,9 @@
   }
   function renderCard() {
     if (typeof syncCardPin === "function") syncCardPin();
-    var click = cardClick;
+    var click = cardClick && !cardForDiv;
     cardClick = false;
+    cardForDiv = false;
     syncLapseBtn();
     syncComments();
     if (selCity) { renderCityCard(click); return; }
@@ -11072,7 +11076,9 @@
     // A region: the map flies there and opens the card of the state it lies in, naming the region as a click on it would.
     if (it.region) {
       flyTo(it.ll[0], it.ll[1], Math.max(S, scaleFor(it.km2, 700, 12000)));
-      if (it.of >= 0) { select(it.of); divClick = it.ll.slice(); divCardKey = ""; syncCardDivision(); }
+      // The card is about the region (Noah, 25 December 2026): its note is written at once, and the state's waits behind
+      // "Write about the United States in 2015". The region is named on the card even with the divisions' layer off.
+      if (it.of >= 0) { cardForDiv = true; divAuto = it.div; select(it.of); divClick = divSearchLL = it.ll.slice(); divCardKey = ""; syncCardDivision(); }
       return;
     }
     flyTo(it.ll[0], it.ll[1], scaleFor(it.km2, 500, 8000));
