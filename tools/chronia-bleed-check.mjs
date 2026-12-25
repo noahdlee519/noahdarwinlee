@@ -14,7 +14,8 @@ let fails = 0, n = 0;
 const say = (ok, what, got) => { n++; if (!ok) fails++; console.log((ok ? "ok   " : "FAIL ") + what + (ok ? "" : "  " + JSON.stringify(got))); };
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1100, height: 800 }, deviceScaleFactor: 1 });
-await ctx.addInitScript(() => { try { localStorage.setItem("chronia-tour", "1"); } catch (e) {} });
+// No tour, and no invitation to sign in, which comes up over the map after a minute on the page.
+await ctx.addInitScript(() => { try { localStorage.setItem("chronia-tour", "1"); localStorage.setItem("chronia-signin-later", String(Date.now())); } catch (e) {} });
 await ctx.route(/wikipedia\.org|wikidata\.org|accounts\.google|googlesyndication|doubleclick|adtrafficquality|supabase/, (r) => r.fulfill({ status: 404, body: "" }));
 const page = await ctx.newPage(); const errors = []; page.on("pageerror", (e) => errors.push(String(e)));
 await page.goto(base, { waitUntil: "load" });

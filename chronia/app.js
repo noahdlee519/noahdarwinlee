@@ -2031,12 +2031,15 @@
     return {
       e: baseEpoch, snap: snap, L: L, land: landList, lakes: lakes ? lakesAt() : null, rivers: rivers, riverAt: geog ? stateOf(geog.riverTimes) : -1,
       marsh: geog ? geog.marshes.map(function (m) { return inSpan(m.from, m.to) ? 1 : 0; }).join("") : "", div: div, hover: hoverId + "|" + hoverPlace, sel: selected, lapse: lapse ? lapse.f : null,
+      // How the patterns lie (their scale and shift, and which laying of the globe's lines): they are laid afresh with the view
+      // unchanged once a zoom or a far turn has rested, so a picture kept from before that is not the same picture.
+      pat: [stripeK, stripeT[0], stripeT[1], lineLay ? lineLay.id : 0].join(),
       view: [view.lon, view.lat, view.zoom, view.roll, flat ? 1 : 0, canvas.width, canvas.height, dpr, W, H, cx, cy, baseR, baseK, freeT, freeB].join()
     };
   }
   function sameBase(a, b) {
     if (!b || a.e !== b.e || a.snap !== b.snap || a.L !== b.L || a.land !== b.land || a.lakes !== b.lakes || a.rivers !== b.rivers || a.riverAt !== b.riverAt || a.marsh !== b.marsh) return false;
-    if (a.hover !== b.hover || a.sel !== b.sel || a.lapse !== b.lapse || a.view !== b.view) return false;
+    if (a.hover !== b.hover || a.sel !== b.sel || a.lapse !== b.lapse || a.view !== b.view || a.pat !== b.pat) return false;
     if (!a.div !== !b.div) return false;
     if (a.div) {
       if (a.div.length !== b.div.length) return false;
@@ -2133,10 +2136,32 @@
     // the claimant's colour, far apart, at the other diagonal from disputed land's stripes (see hatch). Painted here, with
     // the fills, as the stripes are, so the bands, the hover and selection tints, the relief, and the borders go over it
     // as they go over any fill.
-    L.claimed.forEach(function (h) {
+    if (flat || !lineLay) L.claimed.forEach(function (h) {
       var cp = new Path2D(); traceAll(cp, h.feats);
       ctx.fillStyle = hatch(h.ink); ctx.fill(cp);
     });
+    else if (L.claimed.length) {
+      // On the globe the lines are the Earth's own (claimLines), in the pattern's inks and weight. On a sheet of its own, each
+      // claimant's land is filled with its ink and then only the lines are kept of it, so the lines are drawn once for all the
+      // claimants (drawn once for each, inside its land, they cost a tenth more of a frame's time with many claimants in view).
+      var hw = ctx.canvas.width, hh = ctx.canvas.height;
+      if (hatchSheet.width !== hw || hatchSheet.height !== hh) { hatchSheet.width = hw; hatchSheet.height = hh; }
+      var hg = hatchSheet.getContext("2d");
+      hg.setTransform(1, 0, 0, 1, 0, 0); hg.globalCompositeOperation = "source-over"; hg.globalAlpha = 1;
+      hg.clearRect(0, 0, hw, hh);
+      hg.setTransform(ctx.getTransform());
+      L.claimed.forEach(function (h) {
+        var cp = new Path2D(); traceAll(cp, h.feats);
+        hg.globalAlpha = h.ink >= 0 ? 1 : HATCH_DARK; hg.fillStyle = h.ink >= 0 ? pal.bands[h.ink] : pal.border; hg.fill(cp);
+      });
+      hg.globalAlpha = 1; hg.globalCompositeOperation = "destination-in";
+      hg.strokeStyle = "#000"; hg.lineWidth = HATCH_LINE * 0.5 * stripeK; hg.lineCap = "butt"; hg.lineJoin = "round";
+      hg.stroke(claimLines());
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.drawImage(hatchSheet, 0, 0);
+      ctx.restore();
+    }
     var held = paintHeld(snap, L), outside = null;
     if (held) {
       outside = new Path2D(); outside.rect(-10, -10, W + 20, H + 20); outside.addPath(held);
@@ -2493,6 +2518,22 @@
   function setMarshT(p) {
     if (p && p.setTransform && window.DOMMatrix) p.setTransform(new DOMMatrix([stripeK / dpr, 0, 0, stripeK / dpr, stripeNow[0], stripeNow[1]]));
   }
+  // On the globe one shift for every marsh is not enough: a turned globe moves each place its own way, so away from the
+  // patterns' anchor the tufts crept over the marsh (Noah, 25 December 2026: "is it possible to make the marsh and the colonial
+  // lines fixed to the map and not moving with the user's dragging around"). There each marsh's tufts are laid about its own
+  // middle, along its own east and north as the screen shows them, so they go with the marsh, and lean and foreshorten with
+  // it towards the limb. False for a marsh on the far side.
+  function marshOnGlobe(m) {
+    var lon = (m.b[0] + m.b[2]) / 2 * D2R, lat = (m.b[1] + m.b[3]) / 2 * D2R, sl = Math.sin(lon), cl = Math.cos(lon), sp = Math.sin(lat), cp = Math.cos(lat);
+    var vx = cp * cl, vy = cp * sl, vz = sp;
+    if (vx * B.cx + vy * B.cy + vz * B.cz <= 0.02) return false;
+    var ex = -sl, ey = cl, nx = -sp * cl, ny = -sp * sl, nz = cp, k = stripeK / dpr;
+    if (marshPat && marshPat.setTransform && window.DOMMatrix) marshPat.setTransform(new DOMMatrix([
+      k * (ex * B.ex + ey * B.ey), -k * (ex * B.nx + ey * B.ny),
+      -k * (nx * B.ex + ny * B.ey + nz * B.ez), k * (nx * B.nx + ny * B.ny + nz * B.nz),
+      cx + B.r * (vx * B.ex + vy * B.ey + vz * B.ez), cy - B.r * (vx * B.nx + vy * B.ny + vz * B.nz)]));
+    return true;
+  }
   function marshesNow() {
     return geog ? geog.marshes.filter(function (m) { return inSpan(m.from, m.to); }) : [];
   }
@@ -2505,7 +2546,14 @@
     ctx.save();
     ctx.clip(landPath);
     ctx.globalAlpha = 0.4; ctx.fillStyle = pal.ocean; ctx.fill(path, "evenodd");
-    ctx.globalAlpha = 0.85; ctx.fillStyle = marshPattern(); ctx.fill(path, "evenodd");
+    ctx.globalAlpha = 0.85; ctx.fillStyle = marshPattern();
+    if (flat) ctx.fill(path, "evenodd");
+    else marshesNow().forEach(function (m) {
+      // On the globe each marsh carries its own tufts (marshOnGlobe).
+      if (Math.sqrt(m.km2) * kp < MARSH_PX || !marshOnGlobe(m)) return;
+      var mp = new Path2D(); traceFeature(mp, m.f);
+      ctx.fill(mp, "evenodd");
+    });
     ctx.restore();
     marshDrawn = true;
   }
@@ -5853,6 +5901,7 @@
     else stripeAnchor.s = localScale();
     stripeK = 1;
     if (q) stripeT = [q[0], q[1]];
+    lineLay = null;
     scheduleRender();
   }
   function anchorStripes(fixed) {
@@ -5874,6 +5923,12 @@
         stripeRest = k !== 1 ? setTimeout(relayPatterns, PATTERN_REST) : 0;
       }
       stripeK = k; stripeS = S;
+    }
+    if (!fixed) {
+      // The globe's own lines (claimLines) are laid where there are none, and again once the globe has come to rest far from
+      // where they were laid. The flat map has none.
+      if (flat) lineLay = null;
+      else if (!lineLay || (!moving && lineLay.U[0] * B.cx + lineLay.U[1] * B.cy + lineLay.U[2] * B.cz < LINES_FAR)) layLines();
     }
     var kNow = stripeK;
     if (fixed) stripeK = 1;
@@ -5923,6 +5978,59 @@
     setHatchT(p);
     hatchCache.set(key, p);
     return p;
+  }
+  // On the globe a claim's lines are drawn as lines on the Earth, not as a pattern (Noah, 25 December 2026: "is it possible to
+  // make the marsh and the colonial lines fixed to the map and not moving with the user's dragging around"). A pattern can only
+  // be shifted whole, which is all a drag does to the flat map; a turned globe moves every place its own way, so a pattern that
+  // followed one place near the middle of the screen crept over the land everywhere else, by a quarter of its spacing for every
+  // 150 px or so of a drag.
+  // The lines are laid as the pattern's are, straight across the screen from upper left to lower right and HATCH_GAP / 2
+  // apart (layLines), and then belong to the Earth: a straight line across the globe's face is a circle on the Earth (where a
+  // plane that holds the line of sight cuts it), so the lines are the circles about the pole P, a quarter turn from the middle
+  // of the screen towards its upper right, on planes g apart. However the globe is turned afterwards those circles are drawn
+  // where they lie (claimLines), so they go with the land under them, and foreshorten and curve with it towards the limb.
+  // They are laid afresh, as the pattern is, once a zoom has rested (relayPatterns), and once the globe has come to rest more
+  // than LINES_FAR_DEG from where they were laid, where they would by then stand visibly wider apart and off their slant.
+  var hatchSheet = document.createElement("canvas");
+  var lineLay = null, lineLays = 0, linesPath = null, linesKey = "", LINES_FAR_DEG = 25, LINES_FAR = Math.cos(LINES_FAR_DEG * D2R), LINES_MAX = 420;
+  function layLines() {
+    var r2 = Math.SQRT1_2;
+    lineLay = {
+      P: [(B.ex + B.nx) * r2, (B.ey + B.ny) * r2, (B.ez + B.nz) * r2], U: [B.cx, B.cy, B.cz], V: [(B.ex - B.nx) * r2, (B.ey - B.ny) * r2, (B.ez - B.nz) * r2],
+      g: HATCH_GAP * 0.5 / (stripeAnchor && stripeAnchor.s ? stripeAnchor.s : B.r), id: ++lineLays
+    };
+  }
+  // The lines of this frame, as one path: of each circle the arc that can lie on the screen, in steps short enough for its
+  // curve. Circles beyond LINES_MAX (a zoom far out that has not rested yet) are thinned evenly.
+  function claimLines() {
+    var lay = lineLay, key = [lay.id, view.lon, view.lat, view.zoom, view.roll, W, H, cx, cy].join();
+    if (linesPath && linesKey === key) return linesPath;
+    var P = lay.P, U = lay.U, V = lay.V, g = lay.g, r = B.r, path = new Path2D();
+    var PE = P[0] * B.ex + P[1] * B.ey + P[2] * B.ez, PN = P[0] * B.nx + P[1] * B.ny + P[2] * B.nz, PC = P[0] * B.cx + P[1] * B.cy + P[2] * B.cz;
+    var UE = U[0] * B.ex + U[1] * B.ey + U[2] * B.ez, UN = U[0] * B.nx + U[1] * B.ny + U[2] * B.nz, UC = U[0] * B.cx + U[1] * B.cy + U[2] * B.cz;
+    var VE = V[0] * B.ex + V[1] * B.ey + V[2] * B.ez, VN = V[0] * B.nx + V[1] * B.ny + V[2] * B.nz, VC = V[0] * B.cx + V[1] * B.cy + V[2] * B.cz;
+    // The screen lies within rho of the middle of the globe's face.
+    var reach = Math.max(Math.hypot(cx, cy), Math.hypot(W - cx, cy), Math.hypot(cx, H - cy), Math.hypot(W - cx, H - cy)) + 12;
+    var rho = reach >= r ? HALF_PI : Math.asin(reach / r), cr = Math.cos(rho), dc = Math.acos(Math.max(-1, Math.min(1, PC)));
+    var hmin = dc + rho >= Math.PI ? -1 : Math.cos(dc + rho), hmax = dc - rho <= 0 ? 1 : Math.cos(dc - rho);
+    var m0 = Math.ceil(hmin / g), m1 = Math.floor(hmax / g), every = Math.max(1, Math.ceil((m1 - m0 + 1) / LINES_MAX));
+    var amp = Math.hypot(UC, VC), t0 = Math.atan2(VC, UC);
+    for (var m = m0; m <= m1; m++) {
+      if (every > 1 && ((m % every) + every) % every) continue;
+      var h = m * g;
+      if (h <= -1 || h >= 1) continue;
+      var s = Math.sqrt(1 - h * h), A = s * amp, q = A > 1e-12 ? (cr - h * PC) / A : (h * PC >= cr ? -2 : 2);
+      if (q > 1) continue;
+      var w = q <= -1 ? Math.PI : Math.acos(q), n = Math.max(1, Math.min(240, Math.ceil(2 * w * s * r / Math.max(3, Math.min(160, Math.sqrt(s * r)))))), pen = false;
+      for (var i = 0; i <= n; i++) {
+        var t = t0 - w + 2 * w * i / n, ct = Math.cos(t), st = Math.sin(t);
+        if (h * PC + s * (ct * UC + st * VC) <= 0) { pen = false; continue; }
+        var x = cx + r * (h * PE + s * (ct * UE + st * VE)), y = cy - r * (h * PN + s * (ct * UN + st * VN));
+        if (pen) path.lineTo(x, y); else { path.moveTo(x, y); pen = true; }
+      }
+    }
+    linesPath = path; linesKey = key;
+    return path;
   }
   var TIP_ICONS = {
     flag: '<path d="M4 14.2V2.2" /><path d="M4 2.9c1.9-1 3.5.9 5.4 0s3.2-.8 4.2-.2v6c-1-.6-2.3-.7-4.2.2s-3.5-1-5.4 0" />',
