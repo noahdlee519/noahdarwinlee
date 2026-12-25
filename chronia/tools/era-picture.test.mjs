@@ -15,7 +15,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "../..");
 const src = readFileSync(join(root, "chronia/app.js"), "utf8");
 const from = src.indexOf("  // ---- A period picture: from here"), to = src.indexOf("  // ---- A period picture: to here");
 const cut = from >= 0 && to > from ? src.slice(from, to) : "";
-const E = cut ? new Function(cut + "\nreturn { eraWhen, eraTolerance, eraUsable, eraWords, eraPick, eraPicks: typeof eraPicks === 'function' ? eraPicks : null, eraLabel, eraPlaces: typeof eraPlaces === 'function' ? eraPlaces : null, eraCats: typeof eraCats === 'function' ? eraCats : null };")() : {};
+const E = cut ? new Function(cut + "\nreturn { eraWhen, eraTolerance, eraUsable, eraWords, eraPick, eraPicks: typeof eraPicks === 'function' ? eraPicks : null, eraLabel, eraPlaces: typeof eraPlaces === 'function' ? eraPlaces : null, eraCats: typeof eraCats === 'function' ? eraCats : null, eraPeriods: typeof eraPeriods === 'function' ? eraPeriods : null };")() : {};
 const when = (s) => E.eraWhen(s);
 const span = (a, b, about) => ({ a, b: b === undefined ? a : b, about: !!about });
 
@@ -211,4 +211,23 @@ test("a view or a map comes before a comic, an advertisement, a museum's object,
   const order = E.eraPicks(year, 1948, { now: 2026 }, 6).map((r) => r.file.name);
   assert.equal(order[0], "Myrtle Street Reservoir under construction, 1948.jpg");
   assert.equal(order[1], "Arthur Godfrey - George Cooper.jpg");
+});
+
+test("two pictures of one aeroplane are one thing: names that begin alike, whatever follows", () => {
+  const files = [f("Curtiss XP-87 on ramp.jpg", "jpeg", 1200, 900, "1948"), f("Curtiss XP-87 following crash.jpg", "jpeg", 1200, 900, "1948"), f("Berlin airlift.jpg", "jpeg", 1200, 900, "1948")];
+  assert.deepEqual(E.eraPicks(files, 1948, { now: 2026 }, 6).map((r) => r.file.name), ["Curtiss XP-87 on ramp.jpg", "Berlin airlift.jpg"]);
+});
+
+test("a picture from the place's articles comes before one from a shelf of the same year: an editor chose it for the place", () => {
+  const files = [f("Woodshed looking westerly.jpg", "jpeg", 1200, 900, "1948"), f("C-54 landing at Tempelhof.jpg", "jpeg", 1200, 900, "1948", { art: true })];
+  assert.deepEqual(E.eraPicks(files, 1948, { now: 2026 }, 6).map((r) => r.file.name), ["C-54 landing at Tempelhof.jpg", "Woodshed looking westerly.jpg"]);
+});
+
+// Wikipedia's titles of 25 December 2026.
+test("Wikipedia's histories of a place by period: those whose years hold the map's", () => {
+  const us = ["History of the United States (1945–1964)", "History of the United States (1964–1980)", "History of United States prison systems", "History of the United States (1789–1815)"];
+  assert.deepEqual(E.eraPeriods(us, 1948), ["History of the United States (1945–1964)"]);
+  assert.deepEqual(E.eraPeriods(["History of Poland (1569-1795)", "History of Poland (1648-1764)", "History of Poland (1945–1989)"], 1700), ["History of Poland (1569-1795)", "History of Poland (1648-1764)"]);
+  assert.deepEqual(E.eraPeriods(["History of the Netherlands (1900–present)", "History of Netherlands-Russia relations"], 1948), ["History of the Netherlands (1900–present)"]);
+  assert.deepEqual(E.eraPeriods(["History of Mexico (state)", "History of Mexico City"], 1865), []);
 });

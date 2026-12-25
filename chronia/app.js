@@ -7949,7 +7949,7 @@
   // The note's picture, opened large (the lightbox): Wikipedia's original when it is at most LIGHTBOX_W wide, or else its
   // thumbnail at that width (one of Wikimedia's standard sizes), shown over the small one already loaded until it comes.
   // The caption links to the picture's own page on Wikipedia, which gives its author, source, and licence.
-  var LIGHTBOX_W = 1280, picture = null, pictures = [], pictureAt = 0, lightbox = $("lightbox"), lightImg = $("lightbox-img"), lightBack = null;
+  var LIGHTBOX_W = 1280, picture = null, pictures = [], pictureAt = 0, pictureFor = "", eraTimer = 0, ERA_REST = 450, lightbox = $("lightbox"), lightImg = $("lightbox-img"), lightBack = null;
   function largePicture(p) {
     var o = p.original;
     if (o && o.source && WM_IMG.test(o.source) && (!o.width || o.width <= LIGHTBOX_W)) return o.source;
@@ -8118,7 +8118,7 @@
   // of files that begin alike only the best is shown, so six pictures are six different things.
   function eraStem(name) {
     var t = String(name || "").toLowerCase().replace(/\.[a-z]+$/, "").replace(/[^a-z\u00c0-\u024f\u0400-\u04ff]+/g, "");
-    return t.length >= 6 ? t.slice(0, 12) : String(name || "").toLowerCase();
+    return t.length >= 6 ? t.slice(0, 9) : String(name || "").toLowerCase();
   }
   function eraPicks(files, year, opts, n) {
     var now = opts && opts.now || new Date().getFullYear(), words = opts && opts.words || [], tol = eraTolerance(year, now), near = Math.max(3, Math.round(tol / 3)), all = [];
@@ -8144,6 +8144,8 @@
       if (words.some(function (x) { return own.indexOf(x) >= 0; })) s -= 0.3;
       else if (words.some(function (x) { return hay.indexOf(x) >= 0; })) s -= 0.1;
       if (f.lead) s -= 0.15;
+      // A file of the place's own articles (art) was chosen for the place by an editor; one from a shelf of Commons' was only filed there.
+      if (f.art) s -= 0.15;
       all.push({ file: f, when: w, score: s, d: d, i: i });
     });
     all.sort(function (a, b) { return a.score - b.score || a.d - b.d || a.i - b.i; });
@@ -8179,6 +8181,15 @@
       add(n);
     });
     return out;
+  }
+  // Wikipedia's histories of a place by period ("History of the United States (1945–1964)", "History of the Netherlands
+  // (1900–present)"), of the titles a search by the prefix "History of X (" gives: those whose years hold the map's,
+  // two at most. Their pictures are of the time by an editor's choice.
+  function eraPeriods(titles, year) {
+    return (titles || []).filter(function (t) {
+      var m = /\((?:c\. ?)?(\d{3,4})\s*[–-]\s*(\d{3,4}|present)\)$/.exec(t);
+      return m && +m[1] <= year && (m[2] === "present" ? 9999 : +m[2]) >= year;
+    }).slice(0, 2);
   }
   // The shelves to ask Commons for, most telling first, joined by "|" for one search (incategory:"…"), which takes 300
   // characters at most: for each name the year ("1948 in X", "1948 in the X": Commons writes "the Netherlands", and
@@ -8216,7 +8227,7 @@
   // The files Wikipedia's editors chose for a place are those of its article, of "History of" it, and of "Timeline of"
   // it: all on Wikimedia Commons, where each has the date of its making. One request lists them (eraList); their dates
   // come 50 files to a request (eraAsk), for at most ERA_MAX files, those whose names carry a year near the map's first,
-  // so a card asks Wikipedia four times at most, and Commons once for its own shelves of the place's year, decade, and
+  // so a card asks Wikipedia six times at most (the period histories' titles, the files' names, their records), and Commons once for its own shelves of the place's year, decade, and
   // century (eraCats, eraSearch) and once more where that leaves fewer than six pictures. A map of the last ERA_NEAR
   // years opens on the article's own picture and has the recent pictures after it. What is learnt of a file is kept while the page is open, and Wikipedia's answers for a day by the
   // browser (maxage). Commons' shelves are read one level deep (incategory), not to their depth (deepcat): to its depth
@@ -8235,10 +8246,10 @@
     t = t.replace(/\s+/g, " ").trim();
     return t.length > 90 ? t.slice(0, 88).replace(/\s+\S*$/, "") + "…" : t;
   }
-  function eraList(title) {
-    var job = eraLists.get(title);
+  function eraList(titles) {
+    var key = titles.join("|"), job = eraLists.get(key);
     if (!job) {
-      job = wpQuery("redirects=1&prop=images&imlimit=500&titles=" + encodeURIComponent([title, "History of " + title, "Timeline of " + title].join("|"))).then(function (d) {
+      job = wpQuery("redirects=1&prop=images&imlimit=500&titles=" + encodeURIComponent(key)).then(function (d) {
         var pages = d && d.query && d.query.pages, out = [];
         for (var k in pages) (pages[k].images || []).forEach(function (im) {
           var n = String(im.title).replace(/^[^:]+:/, "");
@@ -8246,8 +8257,21 @@
         });
         return out;
       });
-      eraLists.set(title, job);
-      job.catch(function () { eraLists.delete(title); });
+      eraLists.set(key, job);
+      job.catch(function () { eraLists.delete(key); });
+    }
+    return job;
+  }
+  // The titles Wikipedia has that begin "History of <place> (": asked once for a place.
+  var eraTitles = new Map();
+  function eraHistories(place) {
+    var job = eraTitles.get(place);
+    if (!job) {
+      job = wpQuery("list=prefixsearch&psnamespace=0&pslimit=50&pssearch=" + encodeURIComponent("History of " + place + " (")).then(function (d) {
+        return (d && d.query && d.query.prefixsearch || []).map(function (x) { return x.title; });
+      });
+      eraTitles.set(place, job);
+      job.catch(function () { eraTitles.delete(place); });
     }
     return job;
   }
@@ -8295,8 +8319,16 @@
   // picture's file, and `names` are the place's names, for eraWords.
   function eraLook(title, year, lead, names) {
     var words = eraWords(names), usable = function (f) { return f && f.thumb && WM_IMG.test(f.thumb) && WM_IMG.test(f.url || ""); };
-    // The article's files: their names, then their records, fifty to a request.
-    var article = eraList(title).then(function (list) {
+    // The files of the place's articles: its own, "History of" it, "Timeline of" it, the year's ("1948 in the United
+    // States", with Berlin's airlift and the Hiss hearings), and the histories of the period that holds the year
+    // (eraHistories, eraPeriods). Their names in one request, then their records, fifty to a request.
+    var places = eraPlaces(names), y0 = Math.round(year);
+    var article = (places.length ? eraHistories(places[0]).catch(function () { return []; }) : Promise.resolve([])).then(function (hist) {
+      var titles = [title, "History of " + title, "Timeline of " + title];
+      if (y0 >= 1) places.slice(0, 2).forEach(function (p) { titles.push(y0 + " in " + p, y0 + " in the " + p); });
+      eraPeriods(hist, y0).forEach(function (t) { titles.push(t); });
+      return eraList(titles.filter(function (t, i) { return titles.indexOf(t) === i; }));
+    }).then(function (list) {
       var tol = eraTolerance(year, NOW_YEAR);
       var rank = function (n) {
         if (n === lead) return -1;
@@ -8318,14 +8350,14 @@
       return Promise.all(jobs).then(function () { return want.map(function (n) { return eraInfo.get(n); }); });
     }).catch(function () { return null; });
     // Commons' own shelves for the place's year, decade, and century (eraCats), the most used files first.
-    var cats = eraCats(eraPlaces(names), year);
+    var cats = eraCats(places, year);
     var shelves = cats ? eraSearch('incategory:"' + cats + '" filetype:bitmap', "incoming_links_desc").catch(function () { return null; }) : Promise.resolve([]);
     return Promise.all([article, shelves]).then(function (got) {
       if (!got[0] && !got[1]) throw new Error("no answer");
       var files = [], seen = {}, own = lead ? eraInfo.get(lead) : null;
-      var take = function (f) { if (usable(f) && !seen[f.name]) { seen[f.name] = 1; files.push(f.name === lead ? Object.assign({}, f, { lead: true }) : f); } };
-      (got[0] || []).forEach(take);
-      (got[1] || []).forEach(take);
+      var take = function (f, art) { if (usable(f) && !seen[f.name]) { seen[f.name] = 1; files.push(f.name === lead || art ? Object.assign({}, f, { lead: f.name === lead, art: !!art }) : f); } };
+      (got[0] || []).forEach(function (f) { take(f, true); });
+      (got[1] || []).forEach(function (f) { take(f, false); });
       var pick = function () { return { picks: eraPicks(files, year, { words: words, now: NOW_YEAR }, ERA_SHOW), lead: own ? eraWhen(own.date) : undefined }; }, first = pick();
       // Fewer than six: Commons is searched once more, for files whose words have the place's name and a year within two
       // of the map's ("Bunkeya" 1890 finds the Stairs expedition's drawings of 1892, which sit on no year's shelf). Such a
@@ -8335,7 +8367,7 @@
       return eraSearch('"' + String(title).replace(/"/g, "") + '" (' + [y, y - 1, y + 1, y - 2, y + 2].join(" OR ") + ") filetype:bitmap", "").then(function (more) {
         more.forEach(function (f) {
           var hay = ((f.name || "") + " " + (f.cats || "")).toLowerCase();
-          if (words.some(function (x) { return hay.indexOf(x) >= 0; })) take(f);
+          if (words.some(function (x) { return hay.indexOf(x) >= 0; })) take(f, false);
         });
         return pick();
       }, function () { return first; });
@@ -8747,8 +8779,14 @@
         var ownName = own ? (pictureFile(own) || "").replace(/_/g, " ") : "";
         if (era === undefined && !eraAsked && wiki.title) {
           eraAsked = true;
-          eraLook(wiki.title, eraYr, ownName, [name, title, wiki.title]).then(function (r) { era = r; }, function () { era = null; }).then(paint);
-          if (eraOld) setTimeout(function () { if (era === undefined) { eraLate = true; paint(); } }, 2500);
+          // The pictures are asked for once the date has rested (ERA_REST): played through time, a card is drawn again at
+          // every change of the map, and would ask Wikipedia and Commons at each.
+          clearTimeout(eraTimer);
+          eraTimer = setTimeout(function () {
+            if (ask !== wikiAsk) return;
+            eraLook(wiki.title, eraYr, ownName, [name, title, wiki.title]).then(function (r) { era = r; }, function () { era = null; }).then(paint);
+            if (eraOld) setTimeout(function () { if (era === undefined) { eraLate = true; paint(); } }, 2500);
+          }, ERA_REST);
         }
         if (!eraOld) {
           // A map of the last 25 years: the article's own picture at once, and its recent pictures after it when they are known.
@@ -8756,10 +8794,10 @@
           if (own && era && era.lead && eraLabel(era.lead, eraYr, NOW_YEAR).key !== "Dated {date}") own.line = eraLine(era.lead, eraYr);
           show((own ? [own] : []).concat(rest).slice(0, ERA_SHOW));
         }
-        else if (era === undefined) show(eraLate && own ? [own] : []);
+        else if (era === undefined) { if (!kept || eraLate) show(eraLate && own ? [own] : []); }
         else if (era && era.picks.length) show(era.picks.map(eraShot));
         else { if (own && era && era.lead !== undefined) own.line = eraLine(era.lead, eraYr); show(own ? [own] : []); }
-      } else show([]);
+      } else if (!kept || wikiState) show([]);
       if (mode === "ai" || mode === "done") return;
       if (wikiState === 0) quiet(T("Looking it up on Wikipedia"));
       else if (wikiState === 2) {
@@ -8810,7 +8848,11 @@
       by.hidden = false;
     };
     clearTimeout(blurbTimer);
-    pictures = []; showPictureAt(0); cap.hidden = true; by.hidden = true;
+    // The same card at another date keeps its pictures until the new ones are known; another card starts empty.
+    var kept = pictureFor === name && pictures.length > 0;
+    pictureFor = name;
+    if (!kept) { pictures = []; showPictureAt(0); cap.hidden = true; }
+    by.hidden = true;
     var key = at ? title + "@" + at[0].toFixed(2) + "," + at[1].toFixed(2) : title, job = wikiCache.get(key);
     if (!job) {
       if (at) job = wikiSummary(title).then(function (d) { return nearPage(d, at) || (title !== name ? wikiSummary(name).then(function (e) { return nearPage(e, at); }) : null); }).then(function (d) { return d || wikiSearchNear(name, at); });
