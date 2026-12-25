@@ -91,7 +91,8 @@ async function card(date, name, settle) {
   for (let i = 0; i < 40; i++) {
     await page.waitForTimeout(250);
     got = await page.evaluate(() => { const z = document.getElementById("wiki-zoom"), im = document.getElementById("wiki-img"), w = document.getElementById("wiki-when");
-      return { shown: !!z && !z.hidden, src: im ? decodeURIComponent(im.getAttribute("src") || "") : "", when: w && !w.hidden ? w.textContent : null, name: (window.__chronia.card() || {}).name }; });
+      const nav = document.getElementById("wiki-nav"), cnt = document.getElementById("wiki-count");
+      return { shown: !!z && !z.hidden, src: im ? decodeURIComponent(im.getAttribute("src") || "") : "", when: w && !w.hidden ? w.textContent : null, name: (window.__chronia.card() || {}).name, count: nav && !nav.hidden && cnt ? cnt.textContent : null }; });
     if (got.shown && (!settle || settle(got))) break;
   }
   await page.waitForTimeout(400);
@@ -114,17 +115,43 @@ say(box.open && /^État Indépendant du Congo 1888 \| 1888 \| /.test(box.cap) &&
 say(/File:%C3%89tat_Ind%C3%A9pendant_du_Congo_1888\.jpg$/.test(box.href), "and links to its own page", box.href);
 await page.keyboard.press("Escape");
 
+// The carousel (Noah, 25 December 2026: "i want a carousel of images, up to 6 for any blurb"): the six nearest in time
+// of the stub's seven from within sixteen years of 1890, stepped through under the picture and in the large view.
+const snap = () => page.evaluate(() => ({ src: decodeURIComponent(document.getElementById("wiki-img").getAttribute("src") || "").split("/").pop(), when: document.getElementById("wiki-when").textContent, count: document.getElementById("wiki-count") ? document.getElementById("wiki-count").textContent : null,
+  box: document.getElementById("lightbox").hidden ? null : { cap: document.getElementById("lightbox-cap").textContent, count: (document.getElementById("lightbox-count") || {}).textContent, href: decodeURIComponent(document.getElementById("lightbox-src").href).split("/").pop() } }));
+say(c.count === "1 / 6", "the card has six pictures to step through, and says which one shows", c.count);
+const seen = [await snap()];
+for (let i = 0; i < 6; i++) { await page.click("#wiki-next", { timeout: 2000 }).catch(() => {}); await page.waitForTimeout(120); seen.push(await snap()); }
+say(new Set(seen.slice(0, 6).map((x) => x.src)).size === 6 && seen.slice(0, 6).every((x, i) => x.count === (i + 1) + " / 6" && /^Dated /.test(x.when)), "the next button shows each of the six in turn, each with its own date", seen.map((x) => [x.src, x.when, x.count]));
+say(seen[6].src === seen[0].src && seen[6].count === "1 / 6", "and comes round to the first again", seen[6]);
+await page.click("#wiki-prev", { timeout: 2000 }).catch(() => {}); await page.waitForTimeout(120);
+let at = await snap();
+say(at.src === seen[5].src && at.count === "6 / 6", "the previous button goes back, from the first to the last", at);
+await page.click("#wiki-zoom", { timeout: 2000 }).catch(() => {}); await page.waitForTimeout(500);
+at = await snap();
+say(at.box && at.box.count === "6 / 6" && at.box.href === "File:" + seen[5].src.replace(/^330px-/, ""), "opened large, it is the sixth picture that shows, with its number", at.box);
+await page.keyboard.press("ArrowRight"); await page.waitForTimeout(300);
+at = await snap();
+say(at.box && at.box.count === "1 / 6" && /^État Indépendant du Congo 1888 /.test(at.box.cap) && at.count === "1 / 6", "the right arrow key steps the large picture on, and the card with it", at);
+await page.click("#lightbox-prev", { timeout: 2000 }).catch(() => {}); await page.waitForTimeout(300);
+at = await snap();
+say(at.box && at.box.count === "6 / 6", "and the large view's own buttons step too", at.box);
+await page.keyboard.press("Escape"); await page.waitForTimeout(200);
+await page.evaluate(() => { for (let i = 0; i < 1; i++) document.getElementById("wiki-next").click(); });
+
 c = await card("1905-07-01", "Congo Free State", (g) => g.when && !/1888/.test(g.when));
 say(/Nsala_of_Wala/.test(c.src) && c.when === "Dated 1904", "in 1905 the same card shows a photograph of 1904", c);
 say(!c.asked.some((a) => /^images|^imageinfo/.test(a)), "without asking Wikipedia about the files again", c.asked);
 
 c = await card("1300-07-01", [2.35, 48.85], (g) => g.when && !/1904/.test(g.when));
 say(c.shown && /Royal_Standard/.test(c.src) && c.when === "A picture from today", "where no picture is from the time (Paris's state in 1300, in the stub), the article's own picture stays and is said to be of today", c);
+say(c.count === null, "with nothing to step through, and so no buttons", c.count);
 
-c = await card("2020-07-01", [2.35, 48.85], (g) => !/Royal|Nsala/.test(g.src) || g.when === null);
-await page.waitForTimeout(1500);
-const now = await page.evaluate(() => { const w = document.getElementById("wiki-when"); return { hidden: !w || w.hidden, shown: !document.getElementById("wiki-zoom").hidden }; });
-say(now.shown && now.hidden && !asked.some((a) => /^images|^imageinfo/.test(a)), "a card of the last 25 years keeps the article's picture, with no line under it and nothing more asked", { now, asked });
+c = await card("2020-07-01", [2.35, 48.85], (g) => g.count);
+say(c.shown && /Royal_Standard/.test(c.src) && c.when === null && c.count === "1 / 2", "a card of the last 25 years opens on the article's own picture, with no line under it, and has the article's recent pictures after it", c);
+await page.click("#wiki-next", { timeout: 2000 }).catch(() => {}); await page.waitForTimeout(150);
+at = await snap();
+say(/Reims/.test(at.src) && at.when === "Dated 2013" && at.count === "2 / 2", "the second being a photograph of 2013, with its date", at);
 
 say(errors.length === 0, "no page errors", errors.slice(0, 3));
 await browser.close();

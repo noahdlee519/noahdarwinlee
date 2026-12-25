@@ -2311,10 +2311,22 @@ select.ch-save-input {
   text-decoration-thickness: 2px;
 }
 
-/* The note's picture opens larger (the lightbox, below). */
-.ch-wiki-zoom {
+/* The note's pictures, beside its text: the one showing (it opens larger: the lightbox, below), when it was made, and,
+   where the card has more than one, a button either side of "2 / 6" to step through them. */
+.ch-wiki-fig {
   float: right;
+  width: max-content;
+  max-width: 114px;
   margin: 3px 0 8px 14px;
+}
+
+.ch-wiki-fig[hidden] {
+  display: none;
+}
+
+.ch-wiki-zoom {
+  display: block;
+  margin: 0 0 0 auto;
   padding: 0;
   border: 0;
   background: none;
@@ -2343,6 +2355,61 @@ select.ch-save-input {
 
 .ch-wiki-zoom:hover .ch-wiki-img {
   border-color: var(--ink);
+}
+
+/* With several pictures the frame keeps one size, each picture whole inside it, so the text beside it holds still. */
+.ch-wiki-fig.is-many .ch-wiki-img {
+  width: 108px;
+  height: 108px;
+  object-fit: contain;
+  background: var(--ch-paper);
+}
+
+.ch-wiki-nav {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 7px;
+  margin-top: 7px;
+}
+
+.ch-wiki-nav[hidden] {
+  display: none;
+}
+
+.ch-wiki-count {
+  font-family: var(--ch-num);
+  font-size: calc(12.5px * var(--ch-text, 1));
+  font-variant-numeric: lining-nums tabular-nums;
+  color: var(--ch-muted);
+}
+
+.ch-wiki-step {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--ch-brass-deep);
+  border-radius: 3px;
+  background: var(--ch-metal);
+  box-shadow: var(--ch-raised);
+  color: var(--ch-on-brass);
+  cursor: pointer;
+}
+
+.ch-wiki-step:hover {
+  background: var(--ch-metal-lit);
+}
+
+.ch-wiki-step:active {
+  background: var(--ch-metal-down);
+  box-shadow: var(--ch-sunk);
+}
+
+.ch-wiki-step:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
 }
 
 /* When the picture was made, under it: its date when it is from the time the map shows, or that it is not. */
@@ -2440,6 +2507,61 @@ select.ch-save-input {
   box-shadow: var(--ch-raised);
   color: var(--ch-on-brass);
   cursor: pointer;
+}
+
+/* Stepping through a card's pictures in the large view: a button at either side, and "2 / 6" before the caption. */
+.ch-lightbox-step {
+  position: absolute;
+  top: 50%;
+  width: 42px;
+  height: 54px;
+  margin-top: -27px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--ch-brass-deep);
+  border-radius: 4px;
+  background: var(--ch-metal);
+  box-shadow: var(--ch-raised);
+  color: var(--ch-on-brass);
+  cursor: pointer;
+}
+
+.ch-lightbox-step[hidden] {
+  display: none;
+}
+
+.ch-lightbox-step.is-prev {
+  left: max(10px, env(safe-area-inset-left, 0px));
+}
+
+.ch-lightbox-step.is-next {
+  right: max(10px, env(safe-area-inset-right, 0px));
+}
+
+.ch-lightbox-step:hover {
+  background: var(--ch-metal-lit);
+}
+
+.ch-lightbox-step:active {
+  background: var(--ch-metal-down);
+  box-shadow: var(--ch-sunk);
+}
+
+.ch-lightbox-step:focus-visible {
+  outline: 2px solid var(--ch-ivory);
+  outline-offset: 2px;
+}
+
+.ch-lightbox-cap .ch-lightbox-count {
+  margin-right: 0.6em;
+  font-family: var(--ch-num);
+  font-variant-numeric: lining-nums tabular-nums;
+  color: var(--ch-muted);
+}
+
+.ch-lightbox-cap .ch-lightbox-count[hidden] {
+  display: none;
 }
 
 .ch-lightbox-close:hover {

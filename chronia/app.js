@@ -7945,7 +7945,7 @@
   // The note's picture, opened large (the lightbox): Wikipedia's original when it is at most LIGHTBOX_W wide, or else its
   // thumbnail at that width (one of Wikimedia's standard sizes), shown over the small one already loaded until it comes.
   // The caption links to the picture's own page on Wikipedia, which gives its author, source, and licence.
-  var LIGHTBOX_W = 1280, picture = null, lightbox = $("lightbox"), lightImg = $("lightbox-img"), lightBack = null;
+  var LIGHTBOX_W = 1280, picture = null, pictures = [], pictureAt = 0, lightbox = $("lightbox"), lightImg = $("lightbox-img"), lightBack = null;
   function largePicture(p) {
     var o = p.original;
     if (o && o.source && WM_IMG.test(o.source) && (!o.width || o.width <= LIGHTBOX_W)) return o.source;
@@ -7958,10 +7958,10 @@
     var m = /\/thumb\/[0-9a-f]\/[0-9a-f]{2}\/([^/]+)\/[^/]+$/.exec(src) || /\/[0-9a-f]\/[0-9a-f]{2}\/([^/]+)$/.exec(src);
     return m ? decodeURIComponent(m[1]) : null;
   }
-  function openPicture() {
-    if (!picture) return;
-    var p = picture, big = largePicture(p), file = pictureFile(p), src = $("lightbox-src");
-    lightBack = document.activeElement;
+  // The large view shows `picture`, one of the card's `pictures` (six at most), and steps through them with its own
+  // buttons and the arrow keys, the card's small picture stepping with it (showPictureAt).
+  function paintPicture() {
+    var p = picture, big = largePicture(p), file = pictureFile(p), src = $("lightbox-src"), many = pictures.length > 1;
     lightImg.onerror = null;
     lightImg.src = p.thumb;
     lightImg.alt = p.title;
@@ -7975,9 +7975,16 @@
       pre.src = big;
     }
     $("lightbox-cap").textContent = p.credit ? p.title + " | " + p.credit : p.title;
+    $("lightbox-count").textContent = many ? (pictureAt + 1) + " / " + pictures.length : "";
+    $("lightbox-count").hidden = $("lightbox-prev").hidden = $("lightbox-next").hidden = !many;
     if (file) { src.href = "https://en.wikipedia.org/wiki/File:" + encodeURIComponent(file.replace(/ /g, "_")); src.hidden = false; }
     else src.hidden = true;
+  }
+  function openPicture() {
+    if (!picture) return;
+    lightBack = document.activeElement;
     lightbox.hidden = false;
+    paintPicture();
     $("lightbox-close").focus();
   }
   function closePicture() {
@@ -7988,14 +7995,34 @@
     lightBack = null;
     return true;
   }
+  // The card's picture `i` of its pictures, counted round (after the last comes the first): the small picture, the line
+  // under it, and "2 / 6" between the two buttons, which show only where there is more than one.
+  function showPictureAt(i) {
+    var n = pictures.length, img = $("wiki-img"), cap = $("wiki-when");
+    if (!n) { $("wiki-fig").hidden = $("wiki-zoom").hidden = true; picture = null; return; }
+    pictureAt = (i % n + n) % n;
+    picture = pictures[pictureAt];
+    if (img.getAttribute("src") !== picture.thumb) img.src = picture.thumb;
+    $("wiki-fig").hidden = $("wiki-zoom").hidden = false;
+    $("wiki-fig").classList.toggle("is-many", n > 1);
+    cap.textContent = picture.line || ""; cap.hidden = !picture.line;
+    $("wiki-nav").hidden = n < 2;
+    $("wiki-count").textContent = (pictureAt + 1) + " / " + n;
+    if (n > 1) new Image().src = pictures[(pictureAt + 1) % n].thumb;
+    if (!lightbox.hidden) paintPicture();
+  }
+  ["wiki-prev", "wiki-next", "lightbox-prev", "lightbox-next"].forEach(function (id) {
+    $(id).addEventListener("click", function (e) { e.stopPropagation(); showPictureAt(pictureAt + (/next/.test(id) ? 1 : -1)); });
+  });
   $("wiki-zoom").addEventListener("click", openPicture);
   $("lightbox-close").addEventListener("click", closePicture);
   lightbox.addEventListener("click", function (e) { if (e.target === lightbox) closePicture(); });
   // Esc closes the picture before anything else; Tab stays between the link and the close button.
   lightbox.addEventListener("keydown", function (e) {
     if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closePicture(); return; }
+    if ((e.key === "ArrowRight" || e.key === "ArrowLeft") && pictures.length > 1) { e.preventDefault(); e.stopPropagation(); showPictureAt(pictureAt + (e.key === "ArrowRight" ? 1 : -1)); return; }
     if (e.key === "Tab") {
-      var stops = [$("lightbox-src"), $("lightbox-close")].filter(function (el) { return !el.hidden; });
+      var stops = [$("lightbox-prev"), $("lightbox-next"), $("lightbox-src"), $("lightbox-close")].filter(function (el) { return !el.hidden; });
       var i = stops.indexOf(document.activeElement);
       e.preventDefault();
       stops[(i + (e.shiftKey ? stops.length - 1 : 1)) % stops.length].focus();
@@ -8070,13 +8097,14 @@
   // The file to show for the map's year: of those made within eraTolerance of it, the one nearest in time, a rough date
   // counting as further off by a quarter of its span. A file whose name has the place's (or, less, whose categories
   // have it), and the article's own first picture, are preferred; a portrait, a coin, a page of writing, or a table of
-  // figures, a tall or very wide or small picture, less so. Each file is
-  // { name, mime, w, h, date, cats, obj, lead }. Null when the article has no picture from the time.
+  // figures, a tall or very wide or small picture, less so. eraPicks gives the best `n` in that order, each once, for
+  // the card's carousel (Noah, 25 December 2026: "i want a carousel of images, up to 6 for any blurb"), and eraPick the
+  // first, or null when the article has no picture from the time. Each file is { name, mime, w, h, date, cats, obj, lead }.
   var ERA_FACE = /portrait|porträt|bildnis|retrato|ritratto|(^|[^a-z])busts?([^a-z]|$)/i;
   var ERA_PAPER = /(^|[^a-z])(coins?|medals?|stamps?|banknotes?|title page|frontispiece|manuscripts?|letters?|documents?|newspapers?|caricatures?|cartoons?|posters?|book covers?|seals?|diagrams?|graphs?|tables?|statistics|census|weather)([^a-z]|$)/i;
-  function eraPick(files, year, opts) {
-    var now = opts && opts.now || new Date().getFullYear(), words = opts && opts.words || [], tol = eraTolerance(year, now), best = null;
-    (files || []).forEach(function (f) {
+  function eraPicks(files, year, opts, n) {
+    var now = opts && opts.now || new Date().getFullYear(), words = opts && opts.words || [], tol = eraTolerance(year, now), all = [];
+    (files || []).forEach(function (f, i) {
       if (!eraUsable(f)) return;
       var w = eraWhen(f.date);
       if (!w) return;
@@ -8092,10 +8120,12 @@
       if (words.some(function (x) { return own.indexOf(x) >= 0; })) s -= 0.3;
       else if (words.some(function (x) { return hay.indexOf(x) >= 0; })) s -= 0.1;
       if (f.lead) s -= 0.15;
-      if (!best || s < best.score || (s === best.score && d < best.d)) best = { file: f, when: w, score: s, d: d };
+      all.push({ file: f, when: w, score: s, d: d, i: i });
     });
-    return best ? { file: best.file, when: best.when } : null;
+    all.sort(function (a, b) { return a.score - b.score || a.d - b.d || a.i - b.i; });
+    return all.slice(0, n || 1).map(function (x) { return { file: x.file, when: x.when }; });
   }
+  function eraPick(files, year, opts) { return eraPicks(files, year, opts, 1)[0] || null; }
   // The line under the card's picture: its date when it is from the map's time, or else that it is not (of today when
   // made in the last 25 years, or later, or earlier), so a photograph of today is never passed off as a picture of 1700.
   function eraLabel(when, year, now) {
@@ -8109,11 +8139,11 @@
   // The files Wikipedia's editors chose for a place are those of its article, of "History of" it, and of "Timeline of"
   // it: all on Wikimedia Commons, where each has the date of its making. One request lists them (eraList); their dates
   // come 50 files to a request (eraAsk), for at most ERA_MAX files, those whose names carry a year near the map's first,
-  // so a card asks Wikipedia four times at most, and nothing for a map of the last ERA_NEAR years, whose picture is the
-  // article's own. What is learnt of a file is kept while the page is open, and Wikipedia's answers for a day by the
+  // so a card asks Wikipedia four times at most. A map of the last ERA_NEAR years opens on the article's own picture and
+  // has the article's recent pictures after it. What is learnt of a file is kept while the page is open, and Wikipedia's answers for a day by the
   // browser (maxage). Commons' own tree of categories ("Paris in the 1880s") was tried first and put aside: searched to
   // its depth it gave 63,014 files for that one category, today's photographs of the Eiffel Tower among them.
-  var ERA_MAX = 150, ERA_NEAR = 25, NOW_YEAR = new Date().getFullYear(), eraLists = new Map(), eraInfo = new Map();
+  var ERA_MAX = 150, ERA_NEAR = 25, ERA_SHOW = 6, NOW_YEAR = new Date().getFullYear(), eraLists = new Map(), eraInfo = new Map();
   function wpQuery(params) {
     return fetch("https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&maxage=86400&smaxage=86400&" + params).then(function (r) {
       if (!r.ok) throw new Error("wikipedia " + r.status);
@@ -8157,7 +8187,7 @@
       names.forEach(function (n) { if (!eraInfo.has(n)) eraInfo.set(n, null); });
     });
   }
-  // The picture for `title` in `year`: { pick, lead }, pick the file from the time (or null) and lead the span of years
+  // The pictures for `title` in `year`: { picks, lead }, picks the files from the time, best first, six at most (ERA_SHOW), and lead the span of years
   // of the article's own picture (null when it has no date, undefined when it could not be learnt). `lead` names that
   // picture's file, and `names` are the place's names, for eraWords.
   function eraLook(title, year, lead, names) {
@@ -8184,7 +8214,7 @@
         var files = [];
         want.forEach(function (n) { var f = eraInfo.get(n); if (f && f.thumb && WM_IMG.test(f.thumb) && WM_IMG.test(f.url || "")) files.push(n === lead ? Object.assign({}, f, { lead: true }) : f); });
         var own = lead ? eraInfo.get(lead) : null;
-        return { pick: eraPick(files, year, { words: eraWords(names), now: NOW_YEAR }), lead: own ? eraWhen(own.date) : undefined };
+        return { picks: eraPicks(files, year, { words: eraWords(names), now: NOW_YEAR }, ERA_SHOW), lead: own ? eraWhen(own.date) : undefined };
       });
     });
   }
@@ -8566,16 +8596,23 @@
   function loadWiki(name, title, blurb, at) {
     var ask = ++wikiAsk, text = $("wiki-text"), img = $("wiki-img"), zoom = $("wiki-zoom"), by = $("wiki-by"), cap = $("wiki-when");
     var wiki = null, wikiLoc = null, wikiState = 0, mode = blurb ? "ai" : "wiki";
-    // The picture is from the time the map shows where Wikipedia has one (eraLook, above): era is undefined while that is
-    // being looked up, null where it is not looked for (a map of the last 25 years) or could not be, and else its answer.
-    // The article's own picture stands in when the answer takes more than two and a half seconds.
+    // The card has up to six pictures (ERA_SHOW), stepped through under the small one: for a map more than 25 years back,
+    // those from the time the map shows, nearest first (eraLook, above), or the article's own picture, said not to be
+    // from the time, where there is none; for a later map, the article's own picture and then its recent ones. era is
+    // undefined while Wikipedia is being asked, null where it could not be, and else its answer. For an older map
+    // the article's own picture stands in when the answer takes more than two and a half seconds.
     var eraYr = blurb && blurb.ask && typeof blurb.ask.year === "number" ? blurb.ask.year : askYear();
-    var era = eraYr < NOW_YEAR - ERA_NEAR ? undefined : null, eraAsked = false, eraLate = false;
-    var show = function (p, line) {
-      if (!p) { zoom.hidden = true; picture = null; return; }
-      if (img.getAttribute("src") !== p.thumb) img.src = p.thumb;
-      zoom.hidden = false; picture = p;
-      cap.textContent = line || ""; cap.hidden = !line;
+    var eraOld = eraYr < NOW_YEAR - ERA_NEAR, era, eraAsked = false, eraLate = false;
+    // The place in the carousel is kept when the same pictures are painted again (the note arriving, say).
+    var show = function (list) {
+      var cur = picture ? picture.thumb : "", at = 0;
+      list.forEach(function (p, i) { if (p.thumb === cur) at = i; });
+      pictures = list;
+      showPictureAt(at);
+    };
+    var eraShot = function (pk) {
+      var f = pk.file;
+      return { thumb: f.thumb, original: { source: f.url, width: f.w, height: f.h }, title: f.name.replace(/\.[a-z]+$/i, "").replace(/\s*\(\d{8,}\)$/, ""), credit: [eraDateText(pk.when), f.artist, f.licence].filter(Boolean).join(" | "), line: eraLine(pk.when, eraYr) };
     };
     var quiet = function (t) { text.className = "ch-wiki-text is-quiet"; text.removeAttribute("lang"); text.textContent = t; };
     var paint = function () {
@@ -8584,18 +8621,22 @@
       var W = wikiLoc || wiki;
       if (wiki) {
         var own = wiki.thumbnail && wiki.thumbnail.source && WM_IMG.test(wiki.thumbnail.source) ? { thumb: wiki.thumbnail.source, original: wiki.originalimage, title: wiki.title || name } : null;
+        var ownName = own ? (pictureFile(own) || "").replace(/_/g, " ") : "";
         if (era === undefined && !eraAsked && wiki.title) {
           eraAsked = true;
-          eraLook(wiki.title, eraYr, own ? (pictureFile(own) || "").replace(/_/g, " ") : "", [name, title, wiki.title]).then(function (r) { era = r; }, function () { era = null; }).then(paint);
-          setTimeout(function () { if (era === undefined) { eraLate = true; paint(); } }, 2500);
+          eraLook(wiki.title, eraYr, ownName, [name, title, wiki.title]).then(function (r) { era = r; }, function () { era = null; }).then(paint);
+          if (eraOld) setTimeout(function () { if (era === undefined) { eraLate = true; paint(); } }, 2500);
         }
-        if (era === undefined) show(eraLate ? own : null, "");
-        else if (era && era.pick) {
-          var f = era.pick.file, when = eraDateText(era.pick.when);
-          show({ thumb: f.thumb, original: { source: f.url, width: f.w, height: f.h }, title: f.name.replace(/\.[a-z]+$/i, "").replace(/\s*\(\d{8,}\)$/, ""), credit: [when, f.artist, f.licence].filter(Boolean).join(" | ") }, eraLine(era.pick.when, eraYr));
+        if (!eraOld) {
+          // A map of the last 25 years: the article's own picture at once, and its recent pictures after it when they are known.
+          var rest = era && era.picks ? era.picks.filter(function (pk) { return pk.file.name !== ownName; }).map(eraShot) : [];
+          if (own && era && era.lead && eraLabel(era.lead, eraYr, NOW_YEAR).key !== "Dated {date}") own.line = eraLine(era.lead, eraYr);
+          show((own ? [own] : []).concat(rest).slice(0, ERA_SHOW));
         }
-        else show(own, era && era.lead !== undefined ? eraLine(era.lead, eraYr) : "");
-      } else show(null, "");
+        else if (era === undefined) show(eraLate && own ? [own] : []);
+        else if (era && era.picks.length) show(era.picks.map(eraShot));
+        else { if (own && era && era.lead !== undefined) own.line = eraLine(era.lead, eraYr); show(own ? [own] : []); }
+      } else show([]);
       if (mode === "ai" || mode === "done") return;
       if (wikiState === 0) quiet(T("Looking it up on Wikipedia"));
       else if (wikiState === 2) {
@@ -8646,7 +8687,7 @@
       by.hidden = false;
     };
     clearTimeout(blurbTimer);
-    zoom.hidden = true; cap.hidden = true; by.hidden = true; picture = null;
+    pictures = []; showPictureAt(0); cap.hidden = true; by.hidden = true;
     var key = at ? title + "@" + at[0].toFixed(2) + "," + at[1].toFixed(2) : title, job = wikiCache.get(key);
     if (!job) {
       if (at) job = wikiSummary(title).then(function (d) { return nearPage(d, at) || (title !== name ? wikiSummary(name).then(function (e) { return nearPage(e, at); }) : null); }).then(function (d) { return d || wikiSearchNear(name, at); });

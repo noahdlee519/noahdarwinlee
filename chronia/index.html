@@ -380,7 +380,15 @@
         </button>
       </p>
       <div class="ch-wiki" id="wiki" aria-live="polite">
-        <button type="button" class="ch-wiki-zoom" id="wiki-zoom" aria-label="See the picture larger" data-tip="See it larger" hidden><img class="ch-wiki-img" id="wiki-img" alt="" /><span class="ch-wiki-when" id="wiki-when" hidden></span></button>
+        <div class="ch-wiki-fig" id="wiki-fig" hidden>
+          <button type="button" class="ch-wiki-zoom" id="wiki-zoom" aria-label="See the picture larger" data-tip="See it larger" hidden><img class="ch-wiki-img" id="wiki-img" alt="" /></button>
+          <span class="ch-wiki-when" id="wiki-when" hidden></span>
+          <div class="ch-wiki-nav" id="wiki-nav" hidden>
+            <button type="button" class="ch-wiki-step" id="wiki-prev" aria-label="Previous picture"><svg class="ch-ico" width="10" height="12" viewBox="0 0 10 12" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 1.5 2.5 6 7 10.5" /></svg></button>
+            <span class="ch-wiki-count" id="wiki-count"></span>
+            <button type="button" class="ch-wiki-step" id="wiki-next" aria-label="Next picture"><svg class="ch-ico" width="10" height="12" viewBox="0 0 10 12" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 1.5 7.5 6 3 10.5" /></svg></button>
+          </div>
+        </div>
         <p class="ch-wiki-text" id="wiki-text"></p>
         <p class="ch-wiki-by" id="wiki-by" hidden></p>
       </div>
@@ -551,8 +559,10 @@
     <div class="ch-lightbox" id="lightbox" role="dialog" aria-modal="true" aria-labelledby="lightbox-cap" hidden>
       <figure class="ch-lightbox-plate">
         <img class="ch-lightbox-img" id="lightbox-img" alt="" />
-        <figcaption class="ch-lightbox-cap"><span id="lightbox-cap"></span> <a id="lightbox-src" href="#" target="_blank" rel="noopener noreferrer">The picture on Wikipedia, with its source and licence</a></figcaption>
+        <figcaption class="ch-lightbox-cap"><span class="ch-lightbox-count" id="lightbox-count" hidden></span><span id="lightbox-cap"></span> <a id="lightbox-src" href="#" target="_blank" rel="noopener noreferrer">The picture on Wikipedia, with its source and licence</a></figcaption>
       </figure>
+      <button type="button" class="ch-lightbox-step is-prev" id="lightbox-prev" aria-label="Previous picture" hidden><svg class="ch-ico" width="18" height="22" viewBox="0 0 10 12" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 1.5 2.5 6 7 10.5" /></svg></button>
+      <button type="button" class="ch-lightbox-step is-next" id="lightbox-next" aria-label="Next picture" hidden><svg class="ch-ico" width="18" height="22" viewBox="0 0 10 12" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 1.5 7.5 6 3 10.5" /></svg></button>
       <button type="button" class="ch-lightbox-close" id="lightbox-close" aria-label="Close the picture">
         <svg class="ch-ico" width="22" height="22" viewBox="0 0 32 32" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><path d="M8 8l16 16M24 8 8 24" /></svg>
       </button>

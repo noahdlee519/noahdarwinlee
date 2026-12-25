@@ -15,7 +15,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "../..");
 const src = readFileSync(join(root, "chronia/app.js"), "utf8");
 const from = src.indexOf("  // ---- A period picture: from here"), to = src.indexOf("  // ---- A period picture: to here");
 const cut = from >= 0 && to > from ? src.slice(from, to) : "";
-const E = cut ? new Function(cut + "\nreturn { eraWhen, eraTolerance, eraUsable, eraWords, eraPick, eraLabel };")() : {};
+const E = cut ? new Function(cut + "\nreturn { eraWhen, eraTolerance, eraUsable, eraWords, eraPick, eraPicks: typeof eraPicks === 'function' ? eraPicks : null, eraLabel };")() : {};
 const when = (s) => E.eraWhen(s);
 const span = (a, b, about) => ({ a, b: b === undefined ? a : b, about: !!about });
 
@@ -135,6 +135,16 @@ test("a file named for the place comes before one that only stands in its articl
 test("the article's own first picture is preferred when it is from the time", () => {
   const files = [f("A street.jpg", "jpeg", 1200, 900, "1884"), f("The town.jpg", "jpeg", 1200, 900, "1887", { lead: true })];
   assert.equal(pick(files, 1885, []), "The town.jpg");
+});
+
+// Noah, 25 December 2026: "i want a carousel of images, up to 6 for any blurb".
+test("up to six pictures are chosen, the best first, each once", () => {
+  const six = E.eraPicks(TIMBUKTU, 1850, { words: ["timbuktu"], now: 2026 }, 6).map((r) => r.file.name);
+  assert.deepEqual(six, ["TIMBUKTU-EINZUG.jpg", "Barth 1858 Timbuktu from terrace.jpg", "Caillie 1830 Timbuktu view.jpg", "René Caillié.jpg"]);
+  assert.equal(six[0], pick(TIMBUKTU, 1850, ["timbuktu"]), "the first is the one eraPick gives");
+  const many = Array.from({ length: 9 }, (_, i) => f("View " + i + ".jpg", "jpeg", 1200, 900, String(1880 + i)));
+  assert.deepEqual(E.eraPicks(many, 1884, { now: 2026 }, 6).map((r) => r.file.name), ["View 4.jpg", "View 3.jpg", "View 5.jpg", "View 2.jpg", "View 6.jpg", "View 1.jpg"]);
+  assert.deepEqual(E.eraPicks(TIMBUKTU, 1400, { now: 2026 }, 6), []);
 });
 
 test("the line under a picture: its date, or that it is not from the time", () => {
