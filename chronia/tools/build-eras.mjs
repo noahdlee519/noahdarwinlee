@@ -7082,7 +7082,6 @@ const csZones = (rows) => {
 // the other part has the zone's own seat (`cap`) or none.
 const OCC_PATH = resolve(here, "occupations.json");
 const OCC = existsSync(OCC_PATH) ? JSON.parse(readFileSync(OCC_PATH, "utf8")) : { zones: [], areas: {} };
-for (const z of OCC.zones) if (z.wiki) CS_WIKI[z.name] = z.wiki;
 // The wartime occupations are drawn in the zones of control (tools/ww1-control.mjs), not on the main map,
 // which keeps the states at their lawful borders until the armistices. Only the occupations that went on
 // after them are cut here, from the day given (null for the whole zone): Mesopotamia and the Occupied Enemy
@@ -7092,6 +7091,11 @@ const OCC_ON_MAP = {
   "mesopotamia": "1918-10-31", "oeta": "1918-10-31", "oeta-west": "1918-10-31", "albania-it": "1918-11-12", "albania-fr": "1918-11-12",
   "italy-1918": null, "dalmatia": null, "constantinople": null, "alsace-lorraine": null, "rhineland": null, "saar": null
 };
+// A zone drawn on the main map gives its article to the shapes of its name ("Occupied Rhineland"). A zone that is only in
+// the zones of control does not: the zone of 1918 named "Ukraine" gave "1918 Central Powers occupation of Ukraine" to
+// every shape named Ukraine, to this day, and Lithuania's gave it "Kingdom of Lithuania (1918)" (Noah, 25 December 2026,
+// of the picture on Ukraine's card in 2018: "why is this the image of ukraine in 2018"; zone-titles.test.mjs).
+for (const z of OCC.zones) if (z.wiki && z.key in OCC_ON_MAP) CS_WIKI[z.name] = z.wiki;
 const OCC_MAP = OCC.zones.filter((z) => z.key in OCC_ON_MAP).map((z) => {
   const from = OCC_ON_MAP[z.key];
   return { ...z, periods: z.periods.filter((p) => !from || p.to >= from).map((p) => (from && p.from < from ? { ...p, from } : p)) };
