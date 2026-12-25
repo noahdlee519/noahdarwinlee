@@ -6047,23 +6047,31 @@
   }
 
   function eraYear(y) { return y < 0 ? T("{y} BC", { y: -y }) : y < 1000 ? T("AD {y}", { y: y }) : String(y); }
-  function fmtYear(y) { return T("@year", { y: eraYear(y) }); }
+  // `tag`, where given, wraps a part of the date as it is written, tag("year" | "month" | "day", text): the date's field
+  // uses it to underline the part a button moves (showMark), in whatever order the language writes the date.
+  function fmtYear(y, tag) { return T("@year", { y: tag ? tag("year", eraYear(y)) : eraYear(y) }); }
   // Years under 1000 carry their era ("July AD 800"), as the year alone does, so "January 1" can't be read as a day.
-  function monthYear(y, m) { return T("@my", { month: MONTHS_L[m - 1], m: m, y: y >= 1000 ? String(y) : eraYear(y) }); }
+  function monthYear(y, m, tag) {
+    var ys = y >= 1000 ? String(y) : eraYear(y);
+    return T("@my", { month: tag ? tag("month", MONTHS_L[m - 1]) : MONTHS_L[m - 1], m: tag ? tag("month", m) : m, y: tag ? tag("year", ys) : ys });
+  }
   // Month, day, year ("August 23, 1815"), as the date's frame writes it.
-  function fmtMDY(y, m, d) { return T("@mdy", { month: MONTHS_G[m - 1], m: m, d: d, y: y >= 1000 ? String(y) : eraYear(y) }); }
+  function fmtMDY(y, m, d, tag) {
+    var ys = y >= 1000 ? String(y) : eraYear(y);
+    return T("@mdy", { month: tag ? tag("month", MONTHS_G[m - 1]) : MONTHS_G[m - 1], m: tag ? tag("month", m) : m, d: tag ? tag("day", d) : d, y: tag ? tag("year", ys) : ys });
+  }
   function fmtDay(day) { var d = dateOfDay(day); return fmtMDY(d[0], d[1], d[2]); }
   function fmtDate(day) { return fmtDay(day); }
   function dayYear(day) { var d = dateOfDay(day); return d[0] + ((d[1] - 1) * 30.44 + d[2] - 0.5) / 366; }
-  function fmtNow(t) {
+  function fmtNow(t, tag) {
     if (!isMonthly(t)) {
       var ry = Math.round(t);
-      if (preDate && Math.abs(t - now) < 1e-9) return preDate.d ? fmtMDY(ry, preDate.m, preDate.d) : monthYear(ry, preDate.m);
-      return ctlMonth && layers.control ? monthYear(ry, ctlMonth) : fmtYear(ry);
+      if (preDate && Math.abs(t - now) < 1e-9) return preDate.d ? fmtMDY(ry, preDate.m, preDate.d, tag) : monthYear(ry, preDate.m, tag);
+      return ctlMonth && layers.control ? monthYear(ry, ctlMonth, tag) : fmtYear(ry, tag);
     }
     var d = dateOfDay(dayOfTime(t));
     // The day is always shown (Noah, 25 November 2026); until then the 15th stood for the whole month and showed as one.
-    return fmtMDY(d[0], d[1], d[2]);
+    return fmtMDY(d[0], d[1], d[2], tag);
   }
   // Where the date's field is too narrow for the month's name (on a phone, between the buttons), it is cut to three letters.
   var fitCtx = null, fitBox = null, fitWatch = false;
@@ -6937,19 +6945,36 @@
   yearInput.addEventListener("blur", commitYearInput);
   // The buttons beside the date: back a year, a month, and a day on its left (three, two, and one arrows), forward a day,
   // a month, and a year on its right.
-  // Hovering a button underlines what it moves: the year (with its era) or the month's name, in a copy of the date laid
-  // over the field (an input cannot underline part of its text).
+  // Hovering a button underlines what it moves: the year (with its era), the month, or the day, in a copy of the date
+  // laid over the field (an input cannot underline part of its text). The copy is written by the functions that write
+  // the date itself, with the part marked (fmtNow's `tag`), so it holds for every language's order and words ("July 18,
+  // 2018", "18. Juli 2018", "2018年7月18日"); until 25 December 2026 the part was found by reading the English date of
+  // November ("18 July 2018"), which found no month once the date was written month first, and nothing in Japanese.
   var yearMark = $("year-mark"), markPart = "";
   function showMark(part) {
     markPart = part;
-    var v = yearInput.value, m = /^(.*?)((?:AD )?\d+(?: BC)?)$/.exec(v);
-    if (!part || document.activeElement === yearInput || !m) { yearMark.classList.remove("is-on"); return; }
-    var head = m[1], year = m[2], mm = /^(\d+ )?([A-Za-z]+)( )$/.exec(head);
-    if (part === "month" && (!mm || $("month-up").getAttribute("aria-disabled") === "true")) { yearMark.classList.remove("is-on"); return; }
-    var dm = part === "day" ? /^(\D*?)(\d+)(\D*)$/.exec(head) : null;
-    if (part === "day" && (!dm || $("day-up").getAttribute("aria-disabled") === "true")) { yearMark.classList.remove("is-on"); return; }
+    var off = function () { yearMark.classList.remove("is-on"); };
+    if (!part || document.activeElement === yearInput) return off();
+    if ((part === "month" || part === "day") && $(part + "-up").getAttribute("aria-disabled") === "true") return off();
+    var shown = yearInput.value, plain = fmtNow(now), bare = function (t) { return t.replace(/[\u0001\u0002]/g, ""); };
+    var marked = fmtNow(now, function (p, v) { return p === part ? "\u0001" + v + "\u0002" : v; });
+    // Where the field is too narrow the month's name is cut short (fitDate): the same cut is made in the copy.
+    if (shown !== plain) {
+      var fit = "";
+      for (var q = 0; q < 12 && !fit; q++) [MONTHS_G[q], MONTHS_L[q]].forEach(function (nm) {
+        if (fit || plain.indexOf(nm) < 0) return;
+        [(L10N["@monthsShort"] || [])[q], nm.slice(0, 3) + ".", nm.slice(0, 3)].forEach(function (cut) {
+          if (fit || !cut) return;
+          var t = marked.replace(nm, cut);
+          if (bare(t) === shown) fit = t; else if (bare(t.replace(",", "")) === shown) fit = t.replace(",", "");
+        });
+      });
+      marked = fit;
+    }
+    var a = marked.indexOf("\u0001"), b = marked.indexOf("\u0002");
+    if (a < 0 || b < a || bare(marked) !== shown) return off();
     var esc = function (t) { return t.replace(/&/g, "&amp;").replace(/</g, "&lt;"); };
-    yearMark.innerHTML = part === "year" ? esc(head) + "<u>" + esc(year) + "</u>" : part === "day" ? esc(dm[1]) + "<u>" + esc(dm[2]) + "</u>" + esc(dm[3]) + esc(year) : esc(mm[1] || "") + "<u>" + esc(mm[2]) + "</u>" + " " + esc(year);
+    yearMark.innerHTML = esc(marked.slice(0, a)) + "<u>" + esc(marked.slice(a + 1, b)) + "</u>" + esc(marked.slice(b + 1));
     yearMark.style.left = yearInput.offsetLeft + "px";
     yearMark.style.width = yearInput.offsetWidth + "px";
     yearMark.classList.add("is-on");
