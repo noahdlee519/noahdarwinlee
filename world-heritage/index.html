@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>World Heritage map | Noah Darwin Lee</title>
+<meta name="description" content="Every UNESCO World Heritage site on one map, with photos, descriptions, and filters.">
+<link rel="canonical" href="https://noahdarwinlee.com/world-heritage/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Noah Darwin Lee">
+<meta property="og:title" content="World Heritage map">
+<meta property="og:description" content="Every UNESCO World Heritage site on one map, with photos, descriptions, and filters.">
+<meta property="og:url" content="https://noahdarwinlee.com/world-heritage/">
+<meta property="og:image" content="https://noahdarwinlee.com/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='none' stroke='%230b8457' stroke-width='4'/%3E%3Crect x='11' y='11' width='10' height='10' fill='%231f35d6'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/Sora.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script src="/visit.js" defer></script>
+</head>
+<body>
+<header class="top">
+  <h1>World Heritage</h1>
+  <div class="search">
+    <input id="q" type="search" placeholder="Search sites" aria-label="Search by site, country, or description" autocomplete="off" spellcheck="false">
+  </div>
+  <a class="home" href="/miscellaneous/">back</a>
+</header>
+
+<nav class="bar" aria-label="Filters">
+  <div class="kinds" role="group" aria-label="Type of site">
+    <button data-kind="C" aria-pressed="false"><i class="mk C"></i>Cultural</button>
+    <button data-kind="N" aria-pressed="false"><i class="mk N"></i>Natural</button>
+    <button data-kind="M" aria-pressed="false"><i class="mk M"></i>Mixed</button>
+  </div>
+  <button class="dd" data-pop="continent" aria-haspopup="dialog" aria-expanded="false">Continent</button>
+  <button class="dd" data-pop="country" aria-haspopup="dialog" aria-expanded="false">Country</button>
+  <button class="dd" data-pop="listed" aria-haspopup="dialog" aria-expanded="false">Year listed</button>
+  <button class="dd" data-pop="built" aria-haspopup="dialog" aria-expanded="false">Year built</button>
+  <button class="dd" data-pop="mine" aria-haspopup="dialog" aria-expanded="false">My list</button>
+  <button id="danger" aria-pressed="false">In danger</button>
+  <button id="clear" hidden>Clear filters</button>
+</nav>
+
+<main>
+  <section class="map" aria-label="Map of World Heritage sites">
+    <canvas id="map" tabindex="0" aria-label="World map. Use the list of sites to browse with a keyboard; plus and minus zoom, arrow keys move."></canvas>
+    <div id="tip" hidden></div>
+    <div class="zoom">
+      <button id="zin" aria-label="Zoom in"><svg viewBox="0 0 16 16"><path d="M8 2v12M2 8h12"/></svg></button>
+      <button id="zout" aria-label="Zoom out"><svg viewBox="0 0 16 16"><path d="M2 8h12"/></svg></button>
+      <button id="zworld" hidden>Whole world</button>
+      <button id="tplay">Play through time</button>
+    </div>
+    <div class="time" id="time" role="group" aria-label="Play through time" hidden>
+      <div class="trow">
+        <output id="tyear"></output><span id="tcount"></span>
+        <div class="seg" role="group" aria-label="Go by">
+          <button data-by="built" aria-pressed="true">Built</button><button data-by="listed" aria-pressed="false">Listed</button>
+        </div>
+        <button id="tclose">Close</button>
+      </div>
+      <div class="trow">
+        <button id="tgo" aria-label="Pause"></button>
+        <input id="trange" type="range" min="0" max="1000" value="0" aria-label="Point in time">
+      </div>
+    </div>
+  </section>
+
+  <section class="list" id="list" aria-label="Sites">
+    <div class="lhead">
+      <p id="count" role="status"></p>
+      <label class="view"><input type="checkbox" id="inview"> Only sites in map view</label>
+      <label class="sort">Sort
+        <select id="sort">
+          <option value="az">A to Z</option>
+          <option value="za">Z to A</option>
+          <option value="new">Listed, newest first</option>
+          <option value="old">Listed, oldest first</option>
+          <option value="bold">Built, oldest first</option>
+          <option value="bnew">Built, newest first</option>
+          <option value="country">Country</option>
+          <option value="area">Largest area</option>
+          <option value="near">Closest to me</option>
+        </select>
+      </label>
+    </div>
+    <p id="msg" role="status" hidden></p>
+    <div id="cards" class="cards"></div>
+    <div id="more"></div>
+    <footer>
+      <p>An unofficial map. Site data and descriptions: <a href="https://data.unesco.org/explore/dataset/whc001/">UNESCO World Heritage List</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Year built is read from UNESCO’s text, which has no date for some sites. Photos: Wikimedia Commons, credited on each site. Borders: Natural Earth.</p>
+    </footer>
+  </section>
+
+  <article class="detail" id="detail" hidden aria-label="Site details" tabindex="-1"></article>
+</main>
+<div id="pop" role="dialog" hidden></div>
+<noscript>This map needs JavaScript.</noscript>
+<script src="vendor/d3.min.js"></script>
+<script src="vendor/topojson-client.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

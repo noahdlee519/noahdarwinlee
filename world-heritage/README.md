@@ -1,0 +1,31 @@
+# World Heritage map
+
+Every UNESCO World Heritage site on one map, with photos, descriptions, filters, and sorting. Lives at https://noahdarwinlee.com/world-heritage/ and is linked from the miscellaneous page. Plain HTML, CSS, and JavaScript; no build step to run it.
+
+    python3 -m http.server 8741   # from the top of this repo
+
+then open http://localhost:8741/world-heritage/
+
+## Where things come from
+
+| What | Source |
+| --- | --- |
+| Names, descriptions, coordinates, criteria, danger list | [UNESCO open data, whc001](https://data.unesco.org/explore/dataset/whc001/), CC BY-SA 4.0 |
+| Photos | Wikimedia Commons, matched by World Heritage ID through Wikidata, plus photos in each site's Wikipedia article. Loaded from Wikimedia; credit and licence under each photo |
+| Year built | Read from UNESCO's text. `build/source/dates-with-quotes.tsv` has the words each date rests on |
+| Continents | By country, with overseas territories, Asian Russia, and Istanbul placed by location |
+| Borders | Natural Earth 1:50m |
+
+UNESCO's own photos aren't used: its server refuses them to other websites. Each site links to its gallery there.
+
+## My list
+
+"Been here" and "Want to go" are stored in the browser's localStorage under `wh-list`. Nothing is sent anywhere. "Closest to me" uses the browser's location prompt; the position is never stored or put in the address.
+
+## Fonts
+
+Akkurat is a commercial font. The page uses the copy installed on the visitor's computer and falls back to Sora. To show Akkurat to everyone, buy a web licence from Lineto and add the files to the `@font-face` rules in `style.css`.
+
+## Refreshing the data
+
+`build/photos.mjs` collects photos (slow: Wikimedia allows about 10 requests a minute) and `build/build-data.py` writes `data/sites.json`. Both read a folder of downloaded source files; see the top of each script.
