@@ -2194,6 +2194,44 @@ select.ch-save-input {
   right: 8px;
 }
 
+/* On a region's own page: back to the card of the state it is in. */
+.ch-card-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  max-width: calc(100% - 40px);
+  margin: 0 0 9px;
+  padding: 4px 10px 4px 8px;
+  border: 1px solid var(--ch-brass-deep);
+  border-radius: 3px;
+  background: var(--ch-metal);
+  box-shadow: var(--ch-raised);
+  color: var(--ch-on-brass);
+  font: inherit;
+  font-size: calc(14.5px * var(--ch-text, 1));
+  line-height: 1.25;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ch-card-back[hidden] {
+  display: none;
+}
+
+.ch-card-back:hover {
+  background: var(--ch-metal-lit);
+}
+
+.ch-card-back:active {
+  background: var(--ch-metal-down);
+  box-shadow: var(--ch-sunk);
+}
+
+.ch-card-back:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
 .ch-card-kind {
   margin: 2px 32px 0 0;
   font-family: var(--ch-sc);
