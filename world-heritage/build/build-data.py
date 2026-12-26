@@ -70,7 +70,10 @@ for x in raw:
         ys=re.findall(r'Y (\d{4})',x['danger_list'] or '');o['x']=int(ys[-1]) if ys else 1
     if x['area_hectares']:o['a']=round(x['area_hectares'],1)
     if i in dates and x['category']!='Natural':o['b']=dates[i]
-    if x['components_count'] and int(x['components_count'])>1:o['m']=int(x['components_count'])
+    # Every location of a site that has several: [lon, lat, name]
+    q=x.get('components_list') or [];q=json.loads(q) if isinstance(q,str) else q
+    q=[[round(z['longitude'],4),round(z['latitude'],4),cl(z.get('name'))] for z in q if z.get('latitude') is not None and z.get('longitude') is not None]
+    if len(q)>1:o['l']=q
     out.append(o)
 out.sort(key=lambda o:o['i'])
 json.dump(out,open(P+'/data/sites.json','w'),ensure_ascii=False,separators=(',',':'))

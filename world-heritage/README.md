@@ -14,6 +14,7 @@ then open http://localhost:8741/world-heritage/
 | Photos | Wikimedia Commons, matched by World Heritage ID through Wikidata, plus photos in each site's Wikipedia article. Loaded from Wikimedia; credit and licence under each photo |
 | Year built | Read from UNESCO's text. `build/source/dates-with-quotes.tsv` has the words each date rests on |
 | Continents | By country, with overseas territories, Asian Russia, and Istanbul placed by location |
+| Locations | UNESCO's list of each site's component parts. A site with several is drawn at every one, joined by the shortest set of lines; the lines don't trace real routes |
 | Borders | Natural Earth 1:50m |
 
 UNESCO's own photos aren't used: its server refuses them to other websites. Each site links to its gallery there.

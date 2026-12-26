@@ -15,6 +15,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='none' stroke='%230b8457' stroke-width='4'/%3E%3Crect x='11' y='11' width='10' height='10' fill='%231f35d6'/%3E%3C/svg%3E">
 <link rel="preload" href="fonts/Sora.ttf" as="font" type="font/ttf" crossorigin>
+<script>(function(){var t=null;try{t=localStorage.getItem("ndl-theme")}catch(e){}if(!/^(dark|light|white)$/.test(t))t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t==="dark"?"dark":"light")})();</script>
 <link rel="stylesheet" href="style.css">
 <script src="/visit.js" defer></script>
 </head>
@@ -22,8 +23,10 @@
 <header class="top">
   <h1>World Heritage</h1>
   <div class="search">
+    <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3.5 3.5"/></svg>
     <input id="q" type="search" placeholder="Search sites" aria-label="Search by site, country, or description" autocomplete="off" spellcheck="false">
   </div>
+  <button id="theme" aria-label="Dark mode"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M8 2a6 6 0 0 1 0 12z"/></svg></button>
   <a class="home" href="/miscellaneous/">back</a>
 </header>
 
