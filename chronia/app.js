@@ -5333,20 +5333,50 @@
       var D = reg.data, st = divState(reg, day);
       for (var k = 0; k < st.rows.length; k++) {
         var row = D.rows[st.rows[k]], f = divFeat(reg, row[3]);
-        if (inBounds(f.bounds, ll) && d3.geoContains(f.geo, ll)) { divAtReg = reg.key; return row[0]; }
+        if (inBounds(f.bounds, ll) && d3.geoContains(f.geo, ll)) { divAtReg = reg.key; divAtKm = d3.geoDistance(f.bounds[0], f.bounds[1]) * R_KM; return row[0]; }
       }
     }
     return null;
   }
-  var divCardKey = "", divAuto = null, divSearchLL = null, cardForDiv = false;
+  var divCardKey = "", divSearchLL = null, cardForDiv = false, divAtKm = 0;
+  // A region's own page (Noah, 26 December 2026: "when you write about a state or region though, after clicking on the
+  // underlined part … it should make a new page for the blurb with a back button to get back to the blurb about the
+  // country. that new page should have a blurb and pictures, just like if you searched for the state/region from the
+  // search bar"). divPage is the region whose page the card shows, or null: { name, nameL, reg (its file's key), of (the
+  // state's id, which stays selected), ll (the place clicked or found), km (how far its article may lie from there) }.
+  // The page is the card drawn another way (renderDivCard): the region's name as its title, its note as its text, and
+  // its own pictures, from its own article. "Back to West Germany" draws the state's card again, as it was.
+  var divPage = null;
+  function openDivision(d) {
+    if (!d || !d.name || selected < 0) return;
+    divPage = { name: d.name, nameL: d.nameL || d.name, reg: d.reg, of: selected, ll: d.ll ? d.ll.slice() : null, km: d.km || 0 };
+    cardClick = true;
+    card.hidden = false;
+    renderCard();
+    divCardKey = "";
+    syncCardDivision();
+    card.scrollTop = 0;
+    $("card-back").focus({ preventScroll: true });
+    scheduleRender();
+  }
+  function closeDivision() {
+    if (!divPage) return;
+    divPage = null;
+    renderCard();
+    divCardKey = "";
+    syncCardDivision();
+    card.scrollTop = 0;
+    $("card-close").focus({ preventScroll: true });
+  }
   function syncCardDivision() {
     var el = $("card-div");
     if (!el) return;
     var named = layers.subdivisions || (!!divClick && divClick === divSearchLL);
-    var key = [card.hidden ? 0 : 1, named ? 1 : 0, selected, divClick ? divClick.join() : "", divDay(), current ? current.key : "", divIndex ? divIndex.filter(function (r) { return r.data; }).length : -1].join("|");
+    var key = [card.hidden ? 0 : 1, named ? 1 : 0, selected, divClick ? divClick.join() : "", divDay(), current ? current.key : "", divIndex ? divIndex.filter(function (r) { return r.data; }).length : -1, divPage ? divPage.name : ""].join("|");
     if (key === divCardKey) return;
     divCardKey = key;
-    var name = !card.hidden && named ? divisionAt(divClick, selected) : null;
+    // On the region's own page the card says nothing of "You clicked on …": the page is the region.
+    var name = !card.hidden && named && !divPage ? divisionAt(divClick, selected) : null;
     var country = ($("card-name") || {}).textContent || "";
     var nameL = name ? divNameL(divAtReg, name) : "";
     var countryIn = selected >= 0 ? theNameL(selected) : country;
@@ -5354,7 +5384,7 @@
     // United States", "the Free State of Anhalt within Germany".
     var nameIn = name && LANG === "en" && nameL === name ? theName(name, 2, false) : nameL;
     var text = name ? (country && country !== nameL ? T("You clicked on {name} within {country}.", { name: nameIn, country: countryIn }) : T("You clicked on {name}.", { name: nameIn })) : "";
-    var shown = text + "|" + (name ? askYear() + "|" + selected : "");
+    var shown = text + "|" + (name ? askYear() + "|" + selected : "") + (divPage ? "|page" : "");
     if (shown === divShown) return;
     divShown = shown;
     el.textContent = text;
@@ -5373,46 +5403,24 @@
     }, 450);
     return tick;
   }
-  var divNoteAsk = 0, divNoteTimer = 0;
+  // Under "You clicked on Baden-Württemberg within West Germany.", the underlined "Write about Baden-Württemberg in
+  // 1983" opens the region's own page (openDivision). Until 26 December 2026 it wrote the note here, inside the state's
+  // card, above the state's pictures.
   function divNote(name, nameL) {
-    var box = $("card-divnote"), out = $("divnote-text"), by = $("divnote-by"), ask = ++divNoteAsk;
-    clearTimeout(divNoteTimer);
+    var box = $("card-divnote"), out = $("divnote-text"), by = $("divnote-by");
     by.textContent = "";
     out.textContent = "";
     out.hidden = true;
-    out.className = "ch-wiki-text";
-    if (!name || selected < 0) { box.hidden = true; return; }
-    var y = askYear(), q = { kind: "division", name: name, country: polityName(selected), year: y };
-    var show = function (job) {
-      by.hidden = true;
-      out.hidden = false;
-      out.classList.add("is-writing", "is-quiet");
-      var tick = loadingDots(out, function () { return ask === divNoteAsk && out.classList.contains("is-writing"); });
-      job.then(function (t) {
-        clearInterval(tick);
-        if (ask !== divNoteAsk) return;
-        out.classList.remove("is-writing", "is-quiet");
-        if (t) { out.textContent = t; return; }
-        out.hidden = true;
-        if (blurbStop) blurbStopShow(by); else by.textContent = T("The note could not be written just now.");
-        by.hidden = false;
-      });
-    };
-    var have = blurbCache.get(JSON.stringify(q));
-    box.hidden = false;
-    if (have) { divAuto = null; show(have); return; }
-    // A region found by the search is written at once, as a state clicked on is.
-    if (divAuto !== null) { var auto = divAuto === name; divAuto = null; if (auto) { show(blurbFetch(q)); return; } }
+    if (!name || selected < 0 || divPage) { box.hidden = true; return; }
+    var reg = divAtReg, km = divAtKm, ll = divClick ? divClick.slice() : null;
     var b = document.createElement("button");
     b.type = "button";
     b.className = "ch-wiki-ask";
-    b.textContent = T("Write about {name} in {year}", { name: LANG === "en" ? theName(name, 2, false) : nameL || name, year: fmtYear(y) });
-    b.addEventListener("click", function () { if (ask === divNoteAsk) show(blurbFetch(q)); });
+    b.textContent = T("Write about {name} in {year}", { name: LANG === "en" ? theName(name, 2, false) : nameL || name, year: fmtYear(askYear()) });
+    b.addEventListener("click", function () { openDivision({ name: name, nameL: nameL, reg: reg, ll: ll, km: km }); });
     by.appendChild(b);
     by.hidden = false;
-    divNoteTimer = setTimeout(function () {
-      blurbFetch(q, true).then(function (t) { if (t && ask === divNoteAsk && !out.textContent) show(Promise.resolve(t)); });
-    }, BLURB_PEEK);
+    box.hidden = false;
   }
 
   function inBounds(b, ll) {
@@ -7392,7 +7400,7 @@
     return { tag: tag ? tag.name : "", id: id, ids: new Set(ids), from: lo, to: hi };
   }
   function syncLapseBtn() {
-    var f = selected >= 0 && !selCity && !card.hidden ? lapseFor(selected) : null;
+    var f = selected >= 0 && !selCity && !divPage && !card.hidden ? lapseFor(selected) : null;
     $("card-follow").hidden = !f;
     if (f) $("card-follow-text").textContent = f.tag ? T("Follow {name} through time", { name: LANG === "en" ? theName(f.tag, 0, false) : f.tag }) : T("Follow it through time");
   }
@@ -7666,6 +7674,7 @@
     closeInv();
     selected = id;
     selCity = null;
+    divPage = null;
     cardClick = true;
     card.hidden = false;
     renderCard();
@@ -7678,6 +7687,7 @@
     closePicture();
     selected = -1;
     selCity = null;
+    divPage = null;
     clearTimeout(blurbTimer);
     card.hidden = true;
     syncComments();
@@ -7685,6 +7695,7 @@
     scheduleRender();
   }
   $("card-close").addEventListener("click", closeCard);
+  $("card-back").addEventListener("click", closeDivision);
   // The pinned bar: once the card's name has scrolled above the top of the card, the bar shows it again, with a button back
   // to the top and the close button.
   var cardPinned = false;
@@ -7758,6 +7769,7 @@
   function openCity(l) {
     closeInv();
     selected = -1;
+    divPage = null;
     selCity = cityRef(l);
     selCity.ref = l.ref;
     cardClick = true;
@@ -7773,6 +7785,44 @@
     if (!el) return;
     el.textContent = shown !== reader ? reader : "";
     el.hidden = shown === reader;
+  }
+  // The region's page: what it is, its name, the state it is in (a button to that state's card, as on a city's), and
+  // then its note and its pictures as any card has them (loadWiki). Its article is the one of its name that lies within
+  // the region's reach of the place clicked (Georgia the state, not the country), and its pictures are looked for under
+  // its own name ("1983 in Baden-Württemberg"). The note is written at once: the reader asked for it.
+  function renderDivCard() {
+    var d = divPage, y = askYear();
+    var datedNow = !!(current && current.dated), modernNow = !!(current && current.modern), byDay = modernNow || isMonthly(now);
+    var when = modernNow ? fmtDay(Math.min(dayOfTime(now), modern.toDay)) : datedNow ? (byDay ? fmtDay(dayOfTime(now)) : fmtYear(Math.round(now))) : current ? fmtYear(current.year) : fmtNow(now);
+    var whenP = !modernNow && !datedNow && current ? T("on the map of {year}", { year: when }) : datedNow && !byDay ? T("in {date}", { date: when }) : T("on {date}", { date: when });
+    $("card-back-text").textContent = T("Back to {name}", { name: theNameL(d.of) });
+    $("card-kind").textContent = T("Region");
+    $("card-name").textContent = d.nameL;
+    cardAlt(d.nameL, LANG === "en" ? d.nameL : (PL.div && PL.div[d.reg + "|" + d.name]) || d.name);
+    var facts = $("card-facts");
+    factsAsk++;
+    facts.textContent = "";
+    addTpl(facts, T("In {state} {when}.", {}), { state: polityButton(d.of), when: whenP });
+    renderDivSources(d);
+    loadWiki(d.name, d.name, { ask: { kind: "division", name: d.name, country: polityName(d.of), year: y }, label: d.nameL, when: fmtYear(y), click: true },
+      d.ll ? [d.ll[0], d.ll[1], Math.max(150, d.km || 0)] : null);
+  }
+  // The Sources section of a region's page: where its outline and its name come from, and the text.
+  function renderDivSources(d) {
+    var box = $("src"), body = $("src-body");
+    srcCtx = null;
+    body.textContent = "";
+    var lines = srcLine("Borders"), text = srcLine("Text"), same = document.createElement("span");
+    if (d.reg === "us") srcRich(lines, [SRC.ahcb, ", which dates every change to a state’s or territory’s boundary to the day."]);
+    else srcRich(lines, [SRC.ne, "’s states and provinces, under the names of their time, dated by the editors."]);
+    text.hidden = true;
+    var report = document.createElement("button");
+    report.type = "button"; report.className = "ch-src-report"; report.textContent = T("Report a problem");
+    report.addEventListener("click", function () { if (d.ll) reportAbout(d.name, d.ll[0], d.ll[1]); });
+    [lines, text, report].forEach(function (el) { body.appendChild(el); });
+    srcCtx = { name: d.name, text: text, notes: null, same: same, division: null };
+    box.hidden = false;
+    box.open = srcOpen;
   }
   function renderCityCard(click) {
     var c = selCity, f = cityFacts(c), p = cityState(c);
@@ -7804,7 +7854,10 @@
     cardForDiv = false;
     syncLapseBtn();
     syncComments();
-    if (selCity) { renderCityCard(click); return; }
+    if (selCity) { divPage = null; renderCityCard(click); return; }
+    if (divPage && (divPage.of !== selected || !catalogue[selected])) divPage = null;
+    $("card-back").hidden = !divPage;
+    if (divPage) { renderDivCard(); return; }
     if (selected < 0 || !catalogue[selected]) return;
     var e = catalogue[selected], p = current ? current.byId.get(selected) : null;
     var modernNow = !!(current && current.modern), datedNow = !!(current && current.dated);
@@ -8601,7 +8654,7 @@
     if (!c || !isFinite(c.lat) || !isFinite(c.lon)) return null;
     var p1 = c.lat * D2R, p2 = at[1] * D2R, dp = p2 - p1, dl = (at[0] - c.lon) * D2R;
     var h = Math.sin(dp / 2) * Math.sin(dp / 2) + Math.cos(p1) * Math.cos(p2) * Math.sin(dl / 2) * Math.sin(dl / 2);
-    return 2 * R_KM * Math.asin(Math.min(1, Math.sqrt(h))) <= WIKI_NEAR_KM ? d : null;
+    return 2 * R_KM * Math.asin(Math.min(1, Math.sqrt(h))) <= (at[2] || WIKI_NEAR_KM) ? d : null;
   }
   function wikiSearchNear(q, at) {
     var url = "https://en.wikipedia.org/w/api.php?action=query&list=search&srnamespace=0&srlimit=5&format=json&origin=*&srsearch=" + encodeURIComponent(q);
@@ -11387,9 +11440,14 @@
     // A region: the map flies there and opens the card of the state it lies in, naming the region as a click on it would.
     if (it.region) {
       flyTo(it.ll[0], it.ll[1], Math.max(S, scaleFor(it.km2, 700, 12000)));
-      // The card is about the region (Noah, 25 December 2026): its note is written at once, and the state's waits behind
-      // "Write about the United States in 2015". The region is named on the card even with the divisions' layer off.
-      if (it.of >= 0) { cardForDiv = true; divAuto = it.div; select(it.of); divClick = divSearchLL = it.ll.slice(); divCardKey = ""; syncCardDivision(); }
+      // The card is about the region (Noah, 25 December 2026), and since 26 December it is the region's own page, with its
+      // note and its pictures (openDivision). The state's card is a step back from it: there the state's note waits behind
+      // "Write about the United States in 2015", and the region is named even with the divisions' layer off.
+      if (it.of >= 0) {
+        cardForDiv = true; select(it.of); divClick = divSearchLL = it.ll.slice(); divCardKey = "";
+        openDivision({ name: it.div, nameL: it.name, reg: it.region, ll: it.ll, km: Math.sqrt(it.km2 || 0) * 1.5 });
+        syncCardDivision();
+      }
       return;
     }
     flyTo(it.ll[0], it.ll[1], scaleFor(it.km2, 500, 8000));
@@ -12620,7 +12678,7 @@
   // The open card's thread: its own name, its tag, and every name of the tag (at most 60), or null where the card is not
   // a country's; undefined while the tags are still loading.
   function commentsThread() {
-    if (card.hidden || selCity || selected < 0 || !catalogue || !catalogue[selected]) return null;
+    if (card.hidden || selCity || divPage || selected < 0 || !catalogue || !catalogue[selected]) return null;
     if (tagList === null) return undefined;
     var name = catalogue[selected][0], t = tagList.find(function (x) { return x[1].indexOf(name) >= 0; });
     if (!t) return { name: name, tag: "", names: [name] };
