@@ -4,3 +4,4 @@ wd/
 ne-props.json
 node_modules/
 package*.json
+__pycache__/
