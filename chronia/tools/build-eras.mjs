@@ -2691,7 +2691,10 @@ for (let i = 0, k = 0; i <= clioSpans.length; i++) { if (i === clioSpans.length)
 // or capital of their own.
 let pieceSpanCount = 0;
 function pieceSpans(list, edits) {
-  const keyOf = (o) => (o.cs ? "c|" + o.cs.p.gwcode + "|" + o.name + "|" + o.cs.p.status + "|" + o.cs.p.owner : "x|" + o.name + "|" + (o.ruler || "") + "|" + o.status + "|" + (o.claims || []).join("/"));
+  // A span with days of its own (the Confederacy's and the United States' from 1861 to 1865) keeps its pieces to its own days: runs of
+  // one state's spans are joined only where their days agree.
+  const daysKey = (o) => (o.dayFrom ? "|f" + o.dayFrom.join(":") : "") + (o.dayTo ? "|t" + o.dayTo.join(":") : "");
+  const keyOf = (o) => (o.cs ? "c|" + o.cs.p.gwcode + "|" + o.name + "|" + o.cs.p.status + "|" + o.cs.p.owner : "x|" + o.name + "|" + (o.ruler || "") + "|" + o.status + "|" + (o.claims || []).join("/")) + daysKey(o);
   const byPiece = new Map();
   for (const e of edits) { const q = e.polys[0]; if (!byPiece.has(q)) byPiece.set(q, []); byPiece.get(q).push(e); }
   const groups = new Map();
@@ -4180,6 +4183,18 @@ const australia = (list) => {
 
 const US_FROM = 1784, US_TO = 1885;
 const NA_KEEP = new Set(["Confederate States of America"]);
+// The Confederacy on the political map (Noah, 26 December 2026): the states that seceded, whole, from the day each joined it to the
+// day its armies surrendered, never shrinking with the front, which the zones of control show month by month (tools/civilwar.py).
+// Until then the sources' yearly shapes drew it giving up Tennessee, the Mississippi, and Louisiana year by year, so the political
+// map was a rough map of the front, and the zones layer showed almost the same thing. A state joins on its ordinance of secession,
+// the first seven on the Confederacy's founding at Montgomery (8 February 1861), Texas on its admission (2 March 1861); it leaves on
+// the day of the surrender of the army in its department: Lee at Appomattox (Virginia), Johnston at Bennett Place (the Carolinas,
+// Georgia, and Florida), Taylor at Citronelle (Alabama, Mississippi, and Tennessee), and the Trans-Mississippi at New Orleans (Texas,
+// Arkansas, and Louisiana). Kentucky and Missouri, whose secessionist governments the Confederacy admitted but which never left the
+// Union, stay the Union's, as does West Virginia (Natural Earth's Virginia is the state of today).
+const CSA_JOIN = [["1861-02-08", ["SC", "MS", "FL", "AL", "GA", "LA"]], ["1861-03-02", ["TX"]], ["1861-04-17", ["VA"]], ["1861-05-06", ["AR"]], ["1861-05-20", ["NC"]], ["1861-06-08", ["TN"]]];
+const CSA_LEAVE = [["1865-04-09", ["VA"]], ["1865-04-26", ["NC", "SC", "GA", "FL"]], ["1865-05-04", ["AL", "MS", "TN"]], ["1865-05-26", ["TX", "AR", "LA"]]];
+const CSA_FROM = 1861, CSA_TO = 1865;
 // The Continental Divide from 49° N to 42° N, north to south, from the passes along it (Marias, MacDonald, Chief Joseph, Lemhi, Monida, Targhee, Togwotee, Union, South Pass): the western limit of the Louisiana Purchase.
 const DIVIDE = [[-114.07, 49], [-113.75, 48.75], [-113.36, 48.32], [-112.85, 47.75], [-112.55, 47.3], [-112.38, 46.9], [-112.31, 46.56], [-112.47, 46.15], [-112.33, 45.87], [-112.95, 45.75], [-113.5, 45.95], [-113.94, 45.68], [-113.7, 45.25], [-113.44, 44.97], [-113.27, 44.82], [-112.8, 44.45], [-112.3, 44.56], [-111.47, 44.71], [-111.27, 44.67], [-111.05, 44.5], [-110.73, 44.44], [-110.5, 44.05], [-110.07, 43.75], [-109.86, 43.47], [-109.6, 43.2], [-109.2, 42.8], [-108.88, 42.36], [-108.7, 42]];
 // The basin of the Red River of the North and the Souris south of 49° N, which the Convention of 1818 gave to the United States.
@@ -4313,6 +4328,9 @@ const northAmerica = (list) => {
   for (const s of out) if (MEXICO.test(s.name) && !s.people && !s.claims && s.last >= MX_FROM && s.first <= MX_TO && holds(s.polys, MEXICO_CITY)) mexAdd.push({ base: s, first: Math.max(s.first, MX_FROM), last: Math.min(s.last, MX_TO), polys: acq.mexLand, add: true });
   out = reshape(out, mexAdd, false);
   console.log("north america: Mexico on the Adams–Onís line from " + MX_FROM + " to " + MX_TO + ", " + mexCut.length + " cuts and " + mexAdd.length + " spans given its land in today's United States");
+  // The sources' Confederacy is left out from 1861 to 1865; its own spans are drawn below (CSA_JOIN, CSA_LEAVE).
+  const csaTemplate = out.find((s) => s.name === "Confederate States of America" && !s.people && !s.claims);
+  out = out.filter((s) => !(s.name === "Confederate States of America" && !s.claims && s.first <= CSA_TO && s.last >= CSA_FROM));
   const added = [], cuts = [];
   if (rt) cuts.push({ first: 1836, last: 1845, polys: acq.rtCore, box: boxOf(acq.rtCore), skip: (s) => s.name === "Republic of Texas" || s.people });
   for (const pd of periods) {
@@ -4326,6 +4344,46 @@ const northAmerica = (list) => {
       added.push(withBox({ ...template, name: "United States", ruler: "", part: "", people: 0, status: 0, claims: undefined, b: 3, first, last, polys, src: "acq" }));
       cuts.push({ first, last, polys, box: boxOf(polys), skip: (s) => NA_KEEP.has(s.name) || s.people });
     }
+  }
+  // From 1861 to 1865 the United States' spans are cut by day where the Confederacy's states join and leave it, and the Confederacy
+  // is drawn on them.
+  {
+    const usa = neAll.filter((f) => f.properties.adm0_a3 === "USA"), stOf = new Map();
+    const st = (code) => { if (!stOf.has(code)) { const f = usa.find((x) => x.properties.iso_3166_2 === "US-" + code); if (!f) throw new Error("confederacy: Natural Earth has no " + code); stOf.set(code, rewind(polysOf(f.geometry))); } return stOf.get(code); };
+    const yearOf = (d) => new Date(DAY0 + d * 86400000).getUTCFullYear();
+    const changes = [...CSA_JOIN.map(([d, c]) => [dayOf(d), c, 1]), ...CSA_LEAVE.map(([d, c]) => [dayOf(d), c, -1])].sort((a, b) => a[0] - b[0]);
+    const start = dayOf(CSA_FROM + "-01-01"), end = dayOf(CSA_TO + "-12-31");
+    const bounds = [...new Set([start, ...changes.map((c) => c[0]), end + 1])].sort((a, b) => a - b), member = new Set();
+    const intervals = [];
+    for (let i = 0; i + 1 < bounds.length; i++) {
+      for (const [d, codes, k] of changes) if (d === bounds[i]) codes.forEach((c) => (k > 0 ? member.add(c) : member.delete(c)));
+      intervals.push({ a: bounds[i], b: bounds[i + 1] - 1, states: [...member] });
+    }
+    const dated = (sp, a, b) => {
+      const first = yearOf(a), last = yearOf(b);
+      // quietDays: its days are its own and are not passed on to the spans it touches (dated-days.mjs).
+      return { ...sp, first, last, quietDays: true, ...(a !== dayOf(first + "-01-01") ? { dayFrom: [first, a] } : {}), ...(b !== dayOf(last + "-12-31") ? { dayTo: [last, b] } : {}) };
+    };
+    const next = [];
+    let csaSpans = 0;
+    for (const u of added) {
+      if (u.name !== "United States" || u.last < CSA_FROM || u.first > CSA_TO) { next.push(u); continue; }
+      if (u.first < CSA_FROM) next.push(withBox({ ...u, last: CSA_FROM - 1 }));
+      if (u.last > CSA_TO) next.push(withBox({ ...u, first: CSA_TO + 1 }));
+      for (const iv of intervals) {
+        if (yearOf(iv.b) < u.first || yearOf(iv.a) > u.last) continue;
+        const csa = iv.states.length ? rewind(tryClip(clip.intersection, u.polys, rewind(tryClip(clip.union, ...iv.states.map(st)) || [])) || []) : [];
+        const rest = csa.length ? subtract(u.polys, [csa]) : u.polys;
+        next.push(withBox(dated({ ...u, polys: rest }, iv.a, iv.b)));
+        if (!csa.length) continue;
+        csaSpans++;
+        next.push(withBox(dated({ ...(csaTemplate || {}), name: "Confederate States of America", ruler: "", part: "", people: 0, status: 0, claims: undefined, b: 3, wiki: "Confederate States of America", src: "acq", polys: csa }, iv.a, iv.b)));
+        cuts.push({ first: yearOf(iv.a), last: yearOf(iv.b), polys: csa, box: boxOf(csa), skip: (s) => s.people });
+      }
+    }
+    added.length = 0;
+    added.push(...next);
+    console.log("north america: the Confederacy in " + csaSpans + " spans from " + CSA_JOIN[0][0] + " to " + CSA_LEAVE[CSA_LEAVE.length - 1][0] + ", on the states that seceded");
   }
   out = out.filter((s) => !(s.name === "Vermont Republic" && s.first >= US_FROM && s.last <= 1790));
   added.push(withBox({ ...template, name: "Vermont Republic", ruler: "", part: "", people: 0, status: 0, claims: undefined, b: 3, first: US_FROM, last: 1790, polys: acq.VT, wiki: "Vermont Republic", src: "acq" }));
@@ -6396,7 +6454,7 @@ for (let n = 0; n < CHUNK_STARTS.length; n++) {
     const geo = spans.map((s, i) => {
       const g = client.feature(hi, hi.objects.p.geometries[i]).geometry;
       return { i, first: s.first, last: s.last, names: [s.name0 || s.name].concat(s.also || [], s.claimant ? [s.claimant] : []), claimant: s.claimant || null, polys: !g ? [] : g.type === "Polygon" ? [g.coordinates] : g.coordinates,
-        fixFrom: s.dayFrom && s.dayFrom[0] === s.first ? s.dayFrom[1] : undefined, fixTo: s.dayTo && s.dayTo[0] === s.last ? s.dayTo[1] : undefined, quiet: s.src === "napoleonic" || s.src === "caucasus" || s.src === "centralasia" || s.src === "westafrica" || s.src === "guinea" || s.src === "eastcentral" || s.src === "southern" || s.src === "horn" || s.src === "nile" || s.src === "caribbean" };
+        fixFrom: s.dayFrom && s.dayFrom[0] === s.first ? s.dayFrom[1] : undefined, fixTo: s.dayTo && s.dayTo[0] === s.last ? s.dayTo[1] : undefined, fixed: !!s.quietDays || s.src === "acq", quiet: !!s.quietDays || s.src === "acq" || s.src === "napoleonic" || s.src === "caucasus" || s.src === "centralasia" || s.src === "westafrica" || s.src === "guinea" || s.src === "eastcentral" || s.src === "southern" || s.src === "horn" || s.src === "nile" || s.src === "caribbean" };
     });
     const res = dateChanges(geo, JSON.parse(readFileSync(daysPath)).changes, clip, (m) => console.log(m));
     dayRows = geo.filter((s) => s.dayFrom !== undefined || s.dayTo !== undefined).map((s) => [s.i, s.dayFrom ?? null, s.dayTo ?? null]);

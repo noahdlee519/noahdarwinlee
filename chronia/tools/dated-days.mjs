@@ -104,7 +104,9 @@ export function dateChanges(spans, table, clip, log = () => {}) {
     // own shape on this side of the year brings a day of its own (Australia's colonies), the span takes that day.
     for (const s of all) {
       if (day.has(s) || !s.claimant) continue;
-      const o = all.find((q) => q !== s && !q.claimant && isStart.has(q) === isStart.has(s) && q.names[0] === s.claimant && day.has(q));
+      // A claimant's shape whose days are all its own (fixed: the United States' from 1861 to 1865, cut where the Confederacy's states
+      // join and leave) is not followed: those days are the Confederacy's, not the nations' in the West.
+      const o = all.find((q) => q !== s && !q.claimant && !q.fixed && isStart.has(q) === isStart.has(s) && q.names[0] === s.claimant && day.has(q));
       if (o) { day.set(s, day.get(o)); why.set(s, { date: isoOfDay(day.get(o)), what: "its claimant's day", names: [s.claimant], used: 0 }); }
     }
     if (!day.size) continue;
@@ -132,6 +134,9 @@ export function dateChanges(spans, table, clip, log = () => {}) {
     while (front.length) {
       const next = new Map();
       for (const s of front) for (const [o, k, same] of linksOf(s)) {
+        // A span whose days are all its own (fixed: the Confederacy's and the United States' shapes of the acquisitions step) takes
+        // none from another, on either end: where it brings no day, its year's first or last day is meant, or an entry's that names it.
+        if (o.fixed) continue;
         const c = cost.get(s) + (same ? 0 : 1);
         if (c > 1 || (cost.has(o) && cost.get(o) <= c)) continue;
         const best = next.get(o);
