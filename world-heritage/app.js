@@ -163,29 +163,65 @@ const cv=$('#map'),cx=cv.getContext('2d'),tip=$('#tip');
 const RENAME={Turkey:'Türkiye',Macedonia:'North Macedonia','Bosnia and Herz.':'Bosnia and Herzegovina','Dem. Rep. Congo':'DR Congo','S. Sudan':'South Sudan','W. Sahara':'Western Sahara','Central African Rep.':'Central African Republic','Eq. Guinea':'Equatorial Guinea','Dominican Rep.':'Dominican Republic'};
 let W=0,H=0,R=1,T=d3.zoomIdentity,proj,land,lines,labels=[],topo,raf=0;
 const zoom=d3.zoom().scaleExtent([1,160]).on('zoom',e=>{T=e.transform;$('#zworld').hidden=T.k<1.05;draw()}).on('end',()=>{if(F.inview)apply()});
-const sc=s=>[T.applyX(s.X),T.applyY(s.Y)];
+const sc=s=>[T.applyX(s.X)+(s.dx||0),T.applyY(s.Y)+(s.dy||0)];
 const inView=(p,m=0)=>{const [x,y]=sc(p);return x>=-m&&y>=-m&&x<=W+m&&y<=H+m};
 const onScreen=s=>s.L.some(p=>inView(p));
 // s.L holds every location of a site. Ones too close to tell apart at this zoom are drawn as one mark, which counts how many it stands for.
 function spots(s){
   if(s.L.length<2)return s.L;
-  const lv=Math.ceil(Math.log2(T.k)*2)/2;if(s.lv===lv)return s.at;
-  const c=rad()*2.4/2**lv,m=new Map;for(const p of s.L){const k=Math.floor(p.X/c)+','+Math.floor(p.Y/c),o=m.get(k);o?o.n++:m.set(k,{X:p.X,Y:p.Y,t:p.t,n:1})}
+  const lv=level();if(s.lv===lv)return s.at;
+  const c=rad(2**lv)*2.4/2**lv,m=new Map;for(const p of s.L){const k=Math.floor(p.X/c)+','+Math.floor(p.Y/c);let o=m.get(k);o?o.n++:m.set(k,o={X:p.X,Y:p.Y,t:p.t,n:1});p.o=o}
   s.lv=lv;return s.at=[...m.values()];
 }
+// Sites too crowded to tell apart are drawn as one bubble holding their number. Worked out once per half step of zoom, so
+// bubbles come apart as the map zooms in; at the closest zoom, marks still on top of each other are fanned out instead.
+const level=()=>Math.floor(Math.log2(T.k)*2+1e-6)/2,CLOSEST=7,bubR=n=>7+1.6*Math.log2(n);
+let groups=[],gkey=[];
+function group(){
+  const lv=level(),key=[lv,hits,TL.on,W,H];if(key.every((v,i)=>v===gkey[i]))return;gkey=key;groups=[];
+  const k=2**lv,r=rad(k),near=8+r*1.8,pts=[];
+  for(const s of S)for(const p of spots(s)){p.b=null;p.dx=p.dy=0;if(!TL.on&&hits.has(s))pts.push({s,p,x:p.X*k,y:p.Y*k})}
+  const grid=(a,c)=>{const m=new Map;for(const q of a){const g=Math.floor(q.x/c)+','+Math.floor(q.y/c);m.has(g)?m.get(g).push(q):m.set(g,[q])}
+    return(q,d)=>{const out=[],i=Math.floor(q.x/c),j=Math.floor(q.y/c);for(let u=i-1;u<=i+1;u++)for(let v=j-1;v<=j+1;v++)for(const o of m.get(u+','+v)||[])if((o.x-q.x)**2+(o.y-q.y)**2<d*d)out.push(o);return out}};
+  const around=grid(pts,near),sites=a=>new Set(a.map(q=>q.s));
+  if(lv>=CLOSEST){const done=new Set;for(const q of pts){if(done.has(q))continue;const a=around(q,r*2).filter(o=>!done.has(o));a.forEach(o=>done.add(o));if(sites(a).size<2)continue;
+    const R0=Math.max(r*1.8,a.length*r*2.6/(2*Math.PI)),x=d3.mean(a,o=>o.x),y=d3.mean(a,o=>o.y);a.forEach((o,i)=>{const t=2*Math.PI*i/a.length-Math.PI/2;o.p.dx=x-o.x+R0*Math.cos(t);o.p.dy=y-o.y+R0*Math.sin(t)})}return}
+  // Start from the most crowded spots. Two sites share a bubble only when their marks really overlap; three or more when they crowd.
+  for(const q of pts)q.c=sites(around(q,near)).size;
+  let B=[];const free=new Set(pts),make=a=>{const b={a,s:sites(a),x:d3.mean(a,q=>q.x),y:d3.mean(a,q=>q.y)};b.r=bubR(b.s.size);return b};
+  for(const q of [...pts].sort((a,b)=>b.c-a.c)){if(q.c<2||!free.has(q))continue;let a=around(q,near).filter(o=>free.has(o));if(sites(a).size<3)a=a.filter(o=>(o.x-q.x)**2+(o.y-q.y)**2<(r*1.5)**2);
+    if(sites(a).size<2)continue;a.forEach(o=>free.delete(o));B.push(make(a))}
+  // Bubbles that would touch become one, and take in any mark they would cover.
+  for(let go=true;go;){go=false;
+    for(let i=0;i<B.length;i++)for(let j=i+1;j<B.length;j++){const a=B[i],b=B[j];if((a.x-b.x)**2+(a.y-b.y)**2<(a.r+b.r+1)**2){B[i]=make([...a.a,...b.a]);B.splice(j,1);j=i;go=true}}
+    for(let i=0;i<B.length;i++){const b=B[i],a=[];for(const q of free)if((q.x-b.x)**2+(q.y-b.y)**2<(b.r+r*.6)**2)a.push(q);if(a.length){a.forEach(q=>free.delete(q));B[i]=make([...b.a,...a]);go=true}}}
+  groups=B.map(b=>{const g={X:b.x/k,Y:b.y/k,r:b.r,s:[...b.s],p:b.a.map(q=>q.p)};let n=0;for(const s of g.s)n+=s.k==='N'?1:s.k==='M'?.5:0;g.nat=n/g.s.length;for(const p of g.p)p.b=g;return g});
+}
+// A bubble's rim is split between cultural and natural sites; a mixed site counts half to each.
+function bubble(g){
+  const [x,y]=sc(g),n=g.s.length,on=g===overG;cx.beginPath();cx.arc(x,y,g.r+1.5,0,7);cx.fillStyle=K.paper;cx.fill();
+  const a=-Math.PI/2,m=a+2*Math.PI*g.nat;cx.lineCap='butt';cx.lineWidth=on?3:2;
+  if(g.nat<1){cx.beginPath();cx.arc(x,y,g.r-.5,m,a+2*Math.PI);cx.strokeStyle=K.C;cx.stroke()}
+  if(g.nat>0){cx.beginPath();cx.arc(x,y,g.r-.5,a,m);cx.strokeStyle=K.N;cx.stroke()}
+  cx.font=`500 ${n>99?12.5:n>19?12:11}px "Akkurat Local",Sora,"Helvetica Neue",Arial,sans-serif`;cx.textAlign='center';cx.textBaseline='alphabetic';cx.fillStyle=K.ink;cx.fillText(n,x,y+4);
+}
+// Zoom to what a bubble holds, always far enough in to start splitting it.
+function burst(g){const x=d3.extent(g.p,p=>p.X),y=d3.extent(g.p,p=>p.Y),k=Math.min(160,Math.max(T.k*2,.7/Math.max((x[1]-x[0])/W,(y[1]-y[0])/H,1e-6)));
+  move(d3.zoomIdentity.translate(W/2-k*(x[0]+x[1])/2,H/2-k*(y[0]+y[1])/2).scale(k))}
 // The shortest set of lines that joins every location of a site, as pairs from s.L.
 function joins(L){
   const out=[],n=L.length,d=new Array(n).fill(Infinity),from=new Array(n).fill(0),left=new Set(d.keys());let a=0;left.delete(0);
   while(left.size){let b=-1;for(const j of left){const q=(L[j].X-L[a].X)**2+(L[j].Y-L[a].Y)**2;if(q<d[j]){d[j]=q;from[j]=a}if(b<0||d[j]<d[b])b=j}out.push([L[from[b]],L[b]]);left.delete(b);a=b}
   return out;
 }
-function strings(list,w,alpha=1){
-  cx.beginPath();for(const s of list)for(const [a,b] of s.J){const x0=T.applyX(a.X),y0=T.applyY(a.Y),x1=T.applyX(b.X),y1=T.applyY(b.Y);
+function strings(list,w,alpha=1,exact){
+  const end=p=>!exact&&p.o?.b||p; // a line into a bubble runs to its middle
+  cx.beginPath();for(const s of list)for(const j of s.J){const a=end(j[0]),b=end(j[1]);if(a===b)continue;const x0=T.applyX(a.X),y0=T.applyY(a.Y),x1=T.applyX(b.X),y1=T.applyY(b.Y);
     if(Math.max(x0,x1)<0||Math.max(y0,y1)<0||Math.min(x0,x1)>W||Math.min(y0,y1)>H||Math.abs(x0-x1)+Math.abs(y0-y1)<2)continue;cx.moveTo(x0,y0);cx.lineTo(x1,y1)}
   cx.globalAlpha=alpha;cx.lineWidth=w;cx.lineCap='round';cx.strokeStyle=K.ink;cx.stroke();cx.globalAlpha=1;
 }
 function size(){
-  const b=cv.getBoundingClientRect();if(!b.width||!b.height)return;const ow=W,oh=H,c=ow?[T.invertX(ow/2)/ow,T.invertY(oh/2)/oh]:null,k=T.k;
+  gkey=[];  const b=cv.getBoundingClientRect();if(!b.width||!b.height)return;const ow=W,oh=H,c=ow?[T.invertX(ow/2)/ow,T.invertY(oh/2)/oh]:null,k=T.k;
   W=b.width;H=b.height;R=Math.min(3,devicePixelRatio||1);cv.width=W*R;cv.height=H*R;
   // Whole inhabited world in view; Antarctica has no sites, so the frame leaves it out.
   proj=d3.geoNaturalEarth1().fitExtent([[12,12],[W-12,H-12]],{type:'MultiPoint',coordinates:[[-178,20],[178,20],[0,80],[0,-56],[-168,66],[179,-45]]});
@@ -201,7 +237,7 @@ function size(){
   draw();
 }
 const draw=()=>{raf||=requestAnimationFrame(paint)};
-const rad=()=>Math.min(6.5,(W<600?2:2.5)+Math.log2(T.k)*.75);
+const rad=(k=T.k)=>Math.min(6.5,(W<600?2:2.5)+Math.log2(k)*.75);
 function mark(k,x,y,r,mono){
   if(k==='C'){cx.fillStyle=mono||K.C;cx.fillRect(x-r*.88,y-r*.88,r*1.76,r*1.76)}
   else if(k==='N'){cx.fillStyle=mono||K.N;cx.beginPath();cx.arc(x,y,r,0,7);cx.fill()}
@@ -210,27 +246,32 @@ function mark(k,x,y,r,mono){
 function paint(){
   raf=0;if(!land)return;cx.setTransform(R,0,0,R,0,0);cx.clearRect(0,0,W,H);
   cx.save();cx.translate(T.x,T.y);cx.scale(T.k,T.k);cx.fillStyle=K.land;cx.fill(land);cx.lineWidth=1/T.k;cx.strokeStyle=K.paper;cx.stroke(lines);cx.restore();
-  if(TL.on)return paintTime();
+  group();if(TL.on)return paintTime();
   const r=rad();
   if(hits.size<S.length){cx.fillStyle=K.dim;for(const s of S)if(!hits.has(s))for(const p of spots(s))if(inView(p,9)){const [x,y]=sc(p);cx.beginPath();cx.arc(x,y,Math.max(1,r*.42),0,7);cx.fill()}}
   strings(hits,.8,sel||hover?.25:.6);
   if(T.k>2){cx.font='400 12px "Akkurat Local",Sora,"Helvetica Neue",Arial,sans-serif';cx.textAlign='center';cx.textBaseline='middle';cx.fillStyle=K.soft;cx.strokeStyle=K.land;cx.lineWidth=3;cx.lineJoin='round';const put=[];
     for(const l of labels){const x=T.applyX(l.x),y=T.applyY(l.y);if(x<-60||y<-20||x>W+60||y>H+20)continue;const w=cx.measureText(l.n).width;if(l.w*T.k<w*.9||l.h*T.k<16)continue;
       if(put.some(p=>Math.abs(p[0]-x)<(p[2]+w)/2+6&&Math.abs(p[1]-y)<16))continue;put.push([x,y,w]);cx.strokeText(l.n,x,y);cx.fillText(l.n,x,y)}}
-  for(const k of 'CNM')for(const s of S){if(s.k!==k||!hits.has(s))continue;for(const q of spots(s)){if(!inView(q,9))continue;const p=sc(q);if(T.k>5&&k!=='M'){cx.fillStyle=K.paper;cx.beginPath();if(k==='C')cx.rect(p[0]-r*.88-1,p[1]-r*.88-1,r*1.76+2,r*1.76+2);else cx.arc(p[0],p[1],r+1,0,7);cx.fill()}mark(k,p[0],p[1],r)}}
+  for(const k of 'CNM')for(const s of S){if(s.k!==k||!hits.has(s))continue;for(const q of spots(s)){if(q.b||!inView(q,9))continue;const p=sc(q);if(T.k>5&&k!=='M'){cx.fillStyle=K.paper;cx.beginPath();if(k==='C')cx.rect(p[0]-r*.88-1,p[1]-r*.88-1,r*1.76+2,r*1.76+2);else cx.arc(p[0],p[1],r+1,0,7);cx.fill()}mark(k,p[0],p[1],r)}}
+  for(const g of groups)if(inView(g,24))bubble(g);
   for(const s of new Set([sel,hover]))if(s)ring(s,r);
 }
 // The open or pointed-at site: a ring at each location, joined by a heavier line.
 function ring(s,r){
   const many=s.L.length>1,q=many?Math.max(4,r*1.15):Math.max(6.5,r*1.35),o=many?q+3.5:q*1.9,at=spots(s).filter(p=>inView(p,20)).map(sc),disc=(e,c)=>{cx.fillStyle=c;for(const [x,y] of at){cx.beginPath();cx.arc(x,y,e,0,7);cx.fill()}};
-  strings([s],1.75);disc(o+.75,K.ink);disc(o-.75,K.paper);for(const [x,y] of at)mark(s.k,x,y,q*(s.k==='M'?.8:.9));
+  strings([s],1.75,1,true);disc(o+.75,K.ink);disc(o-.75,K.paper);for(const [x,y] of at)mark(s.k,x,y,q*(s.k==='M'?.8:.9));
 }
 // The nearest location to a point on the map, as [site, location].
-function pickAt(x,y,rch){let b=null,m=rch*rch;for(const s of hits){if(TL.on&&!(when(s)<=TL.t))continue;for(const p of spots(s)){const [a,c]=sc(p),d=(a-x)**2+(c-y)**2;if(d<m){m=d;b=[s,p]}}}return b}
-function tipFor(at){if(!at){tip.hidden=true;return}const [s,p]=at,[x,y]=sc(p),all=s.L.length;tip.innerHTML=`<b>${esc(s.n)}</b>${all>1?esc(p.n>1?`${p.n} of its ${all} locations`:p.t||`One of ${all} locations`)+'<br>':''}${esc(places(s,3))}`;tip.hidden=false;const w=tip.offsetWidth,h=tip.offsetHeight;tip.style.transform=`translate(${Math.max(8,Math.min(W-w-8,x-w/2))}px,${y-h-18<4?y+20:y-h-18}px)`}
-cv.addEventListener('pointermove',e=>{if(e.pointerType==='touch'||e.buttons){tipFor(null);return}const at=pickAt(e.offsetX,e.offsetY,14),s=at?at[0]:null;cv.classList.toggle('over',!!s);if(s!==hover){hover=s;draw()}tipFor(at)});
-cv.addEventListener('pointerleave',()=>{hover=null;tipFor(null);draw()});
-cv.addEventListener('click',e=>{const at=pickAt(e.offsetX,e.offsetY,small.matches?24:14);if(at){tipFor(null);open(at[0])}});
+function pickAt(x,y,rch){let b=null,m=rch*rch;for(const s of hits){if(TL.on&&!(when(s)<=TL.t))continue;for(const p of spots(s)){if(p.b)continue;const [a,c]=sc(p),d=(a-x)**2+(c-y)**2;if(d<m){m=d;b=[s,p]}}}return b}
+let overG=null;
+const bubbleAt=(x,y,m)=>groups.find(g=>{const [a,b]=sc(g);return(a-x)**2+(b-y)**2<(g.r+m)**2});
+function place(x,y,r){tip.hidden=false;const w=tip.offsetWidth,h=tip.offsetHeight;tip.style.transform=`translate(${Math.max(8,Math.min(W-w-8,x-w/2))}px,${y-h-r<4?y+r+2:y-h-r}px)`}
+function tipGroup(g){const n=g.s.length,a=[...g.s].sort(name).slice(0,n>5?3:5);tip.innerHTML=`<b>${n} sites</b>${a.map(s=>esc(s.n.length>44?s.n.slice(0,42).trim()+'…':s.n)).join('<br>')}${n>a.length?`<br>and ${n-a.length} more`:''}`;place(...sc(g),g.r+8)}
+function tipFor(at){if(!at){tip.hidden=true;return}const [s,p]=at,[x,y]=sc(p),all=s.L.length;tip.innerHTML=`<b>${esc(s.n)}</b>${all>1?esc(p.n>1?`${p.n} of its ${all} locations`:p.t||`One of ${all} locations`)+'<br>':''}${esc(places(s,3))}`;place(x,y,18)}
+cv.addEventListener('pointermove',e=>{if(e.pointerType==='touch'||e.buttons){overG=null;tipFor(null);return}const g=bubbleAt(e.offsetX,e.offsetY,1)||null,at=g?null:pickAt(e.offsetX,e.offsetY,14),s=at?at[0]:null;cv.classList.toggle('over',!!(s||g));if(s!==hover||g!==overG){hover=s;overG=g;draw()}g?tipGroup(g):tipFor(at)});
+cv.addEventListener('pointerleave',()=>{hover=overG=null;tipFor(null);draw()});
+cv.addEventListener('click',e=>{const g=bubbleAt(e.offsetX,e.offsetY,small.matches?6:1);if(g){overG=null;tipFor(null);return burst(g)}const at=pickAt(e.offsetX,e.offsetY,small.matches?24:14);if(at){tipFor(null);open(at[0])}});
 cv.addEventListener('keydown',e=>{const m={ArrowLeft:[60,0],ArrowRight:[-60,0],ArrowUp:[0,60],ArrowDown:[0,-60]}[e.key],z=d3.select(cv);if(m){e.preventDefault();z.call(zoom.translateBy,m[0]/T.k,m[1]/T.k)}else if(e.key==='+'||e.key==='=')z.call(zoom.scaleBy,1.6);else if(e.key==='-')z.call(zoom.scaleBy,1/1.6)});
 const move=(t,ms=650)=>{const z=d3.select(cv);still.matches?z.call(zoom.transform,t):z.transition().duration(ms).call(zoom.transform,t)};
 const step=k=>{const z=d3.select(cv);(still.matches?z:z.transition().duration(220)).call(zoom.scaleBy,k)};
