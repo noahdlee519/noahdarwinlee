@@ -18,7 +18,7 @@ Electoral votes, states carried, the bold on the leading figure in each row, the
 | --- | --- |
 | Infobox layout | The computed styles of the infobox on [2024 United States presidential election](https://en.wikipedia.org/wiki/2024_United_States_presidential_election), read in a browser in December 2026 (Vector 2022 skin, standard text size) |
 | Map layout | Wikipedia's `ElectoralCollege2024.svg`: its size (1020 by 593), the spot where each state's number sits, the leader lines, the inset frames, the legend, and the colors `#F07763` and `#698DC5` |
-| State shapes | [us-atlas](https://github.com/topojson/us-atlas) `states-albers-10m.json`, fitted to that layout by `build-states.mjs`. The outlines are not Wikipedia's, so borders differ slightly |
+| State shapes | [us-atlas](https://github.com/topojson/us-atlas) `states-albers-10m.json`, fitted to that layout by `build-states.mjs`. The outlines are not Wikipedia's, so borders differ slightly. Alaska differs most, so its number sits in the middle of this outline and not at Wikipedia's spot |
 | Map lettering | Noto Sans Bold, which is what Wikipedia's rendered map images use. Kept in `mapfont.js` as a data URI so the exported PNG carries it. SIL Open Font License 1.1 (`vendor/OFL-noto-sans.txt`) |
 | Electoral votes, 2010s and 2020s | The 2010 and 2020 census apportionments |
 | Electoral votes, 2030s | Estimates. Default: the American Redistricting Project forecast of 17 December 2026. Also the median of three January 2026 forecasts as reported by Decision Desk HQ, and Jonathan Cervas's January 2026 forecast. Any state can be edited by hand |
@@ -36,4 +36,4 @@ With the box in the Election section ticked, turnout gets `[1]` and each popular
 
     node wikibox/build-states.mjs path/to/us-atlas/states-albers-10m.json
 
-writes `states.json`. The positions it copies from Wikipedia's map are at the top of the script.
+writes `map-states.json`. The positions it copies from Wikipedia's map are at the top of the script.

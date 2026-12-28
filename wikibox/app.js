@@ -173,7 +173,7 @@ if (typeof document !== 'undefined') (function(){
   const GRAY = '#d0d3d8';
   let state, shapes = null, photoFor = null, saveTimer = 0;
 
-  /* The map follows Wikipedia's ElectoralCollege2024.svg (1020 x 593): states.json carries each state's shape fitted to
+  /* The map follows Wikipedia's ElectoralCollege2024.svg (1020 x 593): map-states.json carries each state's shape fitted to
      that layout and the spot where Wikipedia sets its number. Small states are labelled in the Atlantic, at these
      positions, with a leader line: */
   const CALLOUT = {NH:[800,58],VT:[790,82],MA:[927,164],RI:[925,199],CT:[918,228],NJ:[898,260],DE:[891,284],MD:[883,305],DC:[864,327]};
@@ -540,7 +540,7 @@ if (typeof document !== 'undefined') (function(){
     $('wbFlag').innerHTML = FLAG;
     $('plan').innerHTML = Object.keys(PLANS).map(k => `<option value="${k}">${esc(PLANS[k].label)}</option>`).join('');
     wire(); render(true);
-    fetch('states.json').then(r => r.json()).then(j => { shapes = j; buildMap(); render(false); })
+    fetch('map-states.json').then(r => r.json()).then(j => { shapes = j; buildMap(); render(false); })
       .catch(() => { $('wbMap').innerHTML = '<p class="maperr">The map shapes did not load. Reload the page to try again.</p>'; });
   }
   start();
