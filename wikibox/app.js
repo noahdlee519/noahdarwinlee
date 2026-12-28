@@ -437,6 +437,30 @@ if (typeof document !== 'undefined') (function(){
     });
   }
   const fileStem = () => (state.title || 'wikibox').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'wikibox';
+  /* The PNG is the box itself, drawn again from the same markup and the same style rules (the wbCss block), so the
+     picture cannot drift from what is on screen. Twice Wikipedia's size, for sharpness. */
+  async function renderPng(){
+    const node = $('wikibox');
+    $('boxzoom').style.zoom = 1;
+    let w, h, markup;
+    try {
+      const r = node.getBoundingClientRect(); w = Math.ceil(r.width); h = Math.ceil(r.height);
+      const clone = node.cloneNode(true);
+      clone.style.display = 'block';
+      clone.querySelectorAll('title').forEach(t => t.remove());
+      markup = new XMLSerializer().serializeToString(clone);
+    } finally { $('boxzoom').style.zoom = state.zoom; }
+    const css = ($('wbCss').textContent + (self.WIKIBOX_MAPFONT_CSS || '')).replace(/]]>/g, '');
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><foreignObject x="0" y="0" width="${w}" height="${h}"><div xmlns="http://www.w3.org/1999/xhtml" style="margin:0;width:${w}px;height:${h}px;background:#fff"><style><![CDATA[${css}]]></style>${markup}</div></foreignObject></svg>`;
+    const img = new Image();
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    await img.decode();
+    await new Promise(res => setTimeout(res, 60)); /* gives the map's typeface a moment to be ready inside the picture */
+    const cv = document.createElement('canvas'); cv.width = w * 2; cv.height = h * 2;
+    const ctx = cv.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
+    ctx.drawImage(img, 0, 0, cv.width, cv.height);
+    return new Promise((res, rej) => cv.toBlob(b => b ? res(b) : rej(new Error('the browser could not encode the image')), 'image/png'));
+  }
   function download(filename, blob){
     const url = URL.createObjectURL(blob), link = document.createElement('a');
     link.href = url; link.download = filename;
@@ -445,15 +469,9 @@ if (typeof document !== 'undefined') (function(){
     say('Saved ' + filename + '.');
   }
   async function savePng(){
-    if (!self.htmlToImage){ say('The image exporter did not load. Reload the page and try again.', true); return; }
     say('Rendering image\u2026');
-    try {
-      $('boxzoom').style.zoom = 1; /* the picture is always taken at Wikipedia's own size, doubled for sharpness */
-      let blob;
-      try { blob = await htmlToImage.toBlob($('wikibox'), {pixelRatio:2, fontEmbedCSS:self.WIKIBOX_MAPFONT_CSS || '', backgroundColor:'#ffffff'}); }
-      finally { $('boxzoom').style.zoom = state.zoom; }
-      download(fileStem() + '.png', blob);
-    } catch (e) { say('Could not render the image: ' + (e && e.message || 'unknown error'), true); }
+    try { download(fileStem() + '.png', await renderPng()); }
+    catch (e) { say('Could not render the image: ' + (e && e.message || 'unknown error'), true); }
   }
   function saveProject(){
     download(fileStem() + '.json', new Blob([JSON.stringify(state)], {type:'application/json'}));

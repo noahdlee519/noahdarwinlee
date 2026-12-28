@@ -192,14 +192,23 @@ input[type=color]{ width:100%; height:30px; padding:2px; border:1px solid var(--
 #tallyNums .need{ margin-left:auto; color:var(--muted); }
 .boxwrap{ max-width:100%; overflow-x:auto; padding:2px; text-align:center; }
 
+.zoomrow{ display:flex; align-items:center; gap:6px; font-size:12.5px; color:var(--muted); font-weight:500; }
+.zoomrow button{ border:1px solid var(--line); background:var(--panel); border-radius:5px; padding:2px 8px; cursor:pointer; font:500 12px var(--mono); }
+.zoomrow button[aria-pressed="true"]{ border-color:var(--accent); color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent); }
+.maperr{ color:#b3261e; padding:24px 8px; }
+.stagehint{ font-size:12.5px; color:var(--muted); text-align:center; max-width:520px; margin:0; }
+</style>
+<style id="wbCss">
 /* The wikibox keeps Wikipedia's own look in both themes: it is the thing being made.
+   This block is also what the PNG is drawn with, so anything the box needs must live here.
    Every value below was read from the computed styles of the infobox on
    en.wikipedia.org/wiki/2024_United_States_presidential_election (Vector 2022, standard text size). */
 #boxzoom{ display:inline-block; }
-.wbpage{ background:#fff; padding:8px; display:inline-block; }
+.wbpage{ background:#fff; padding:8px; display:inline-block; box-sizing:border-box; font-family:sans-serif; font-size:14.08px; line-height:21.12px; color:#202122; text-align:left; }
+/* Wikipedia's title is the table's caption: it sits above the border and wraps to the table's width */
+.infobox-title{ box-sizing:border-box; width:0; min-width:100%; font-size:125%; font-weight:bold; padding:0.2em; text-align:center; }
 .infobox, .infobox *{ box-sizing:content-box; }
 .infobox{ border:1px solid #a2a9b1; border-spacing:3px; border-collapse:separate; background-color:#f8f9fa; color:#202122; margin:0; padding:0.2em; font-family:sans-serif; font-size:14.08px; line-height:1.5em; text-align:start; }
-.infobox caption{ font-size:125%; font-weight:bold; padding:0.2em; text-align:center; color:#202122; caption-side:top; }
 .infobox th, .infobox td{ vertical-align:top; padding:1px 0; font-weight:normal; }
 .infobox th[style], .infobox .infobox-label{ font-weight:bold; }
 .infobox .infobox-subheader{ text-align:center; line-height:1.3em; }
@@ -230,11 +239,6 @@ input[type=color]{ width:100%; height:30px; padding:2px; border:1px solid var(--
 #mpLabels .co{ font-size:22px; pointer-events:auto; cursor:pointer; fill:#000; }
 #mpLabels .dn{ font-size:25px; }
 #mpLegend{ font:bold 28px "Wikibox Map","Noto Sans","Open Sans","Helvetica Neue",Helvetica,Arial,sans-serif; fill:#000; pointer-events:none; }
-.zoomrow{ display:flex; align-items:center; gap:6px; font-size:12.5px; color:var(--muted); font-weight:500; }
-.zoomrow button{ border:1px solid var(--line); background:var(--panel); border-radius:5px; padding:2px 8px; cursor:pointer; font:500 12px var(--mono); }
-.zoomrow button[aria-pressed="true"]{ border-color:var(--accent); color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent); }
-.maperr{ color:#b3261e; padding:24px 8px; }
-.stagehint{ font-size:12.5px; color:var(--muted); text-align:center; max-width:520px; margin:0; }
 </style>
 <section class="stage" aria-label="Wikibox preview">
   <div class="tools">
@@ -245,8 +249,8 @@ input[type=color]{ width:100%; height:30px; padding:2px; border:1px solid var(--
   </div>
   <div class="boxwrap"><div id="boxzoom">
     <div class="wbpage" id="wikibox">
+      <div class="infobox-title" id="wbTitle"></div>
       <table class="infobox" style="width:300px">
-        <caption class="infobox-title" id="wbTitle"></caption>
         <tbody>
           <tr id="wbFlagRow"><td class="infobox-subheader" colspan="2"><span class="flagicon" id="wbFlag"></span><hr></td></tr>
           <tr><td class="infobox-subheader" colspan="2" id="wbNav"></td></tr>
@@ -264,7 +268,6 @@ input[type=color]{ width:100%; height:30px; padding:2px; border:1px solid var(--
 </main>
 
 
-<script src="vendor/html-to-image.js"></script>
 <script src="mapfont.js"></script>
 <script src="app.js"></script>
 </body>

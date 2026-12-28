@@ -22,7 +22,7 @@ Electoral votes, states carried, the bold on the leading figure in each row, the
 | Map lettering | Noto Sans Bold, which is what Wikipedia's rendered map images use. Kept in `mapfont.js` as a data URI so the exported PNG carries it. SIL Open Font License 1.1 (`vendor/OFL-noto-sans.txt`) |
 | Electoral votes, 2010s and 2020s | The 2010 and 2020 census apportionments |
 | Electoral votes, 2030s | Estimates. Default: the American Redistricting Project forecast of 17 December 2026. Also the median of three January 2026 forecasts as reported by Decision Desk HQ, and Jonathan Cervas's January 2026 forecast. Any state can be edited by hand |
-| PNG export | [html-to-image](https://github.com/bubkoo/html-to-image) 1.11.11, MIT (`vendor/html-to-image.LICENSE`) |
+| PNG export | Drawn in the browser by `renderPng` in `app.js`: the box's own markup and the `wbCss` style block in `index.html`, placed in an SVG and painted to a canvas at twice Wikipedia's size. Any style the box needs has to live in that block, or the picture will not have it |
 
 ## Saved work
 
