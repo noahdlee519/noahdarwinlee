@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Election wikibox editor | Noah Darwin Lee</title>
+<meta name="description" content="Make a Wikipedia-style infobox for an alternate-history United States presidential election: candidates, photos, vote totals, and a clickable electoral map with 2020s and estimated 2030s electoral votes.">
+<link rel="canonical" href="https://noahdarwinlee.com/wikibox/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Noah Darwin Lee">
+<meta property="og:title" content="Election wikibox editor">
+<meta property="og:description" content="Make a Wikipedia-style infobox for an alternate-history United States presidential election, with a clickable electoral map.">
+<meta property="og:url" content="https://noahdarwinlee.com/wikibox/">
+<meta property="og:image" content="https://noahdarwinlee.com/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://noahdarwinlee.com/og.jpg">
+<link rel="icon" href="/favicon.png" type="image/png">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="/fonts/familjen-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<script>(function(){var t=null;try{t=localStorage.getItem("ndl-theme")}catch(e){}if(!/^(dark|light|white)$/.test(t))t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t==="dark"?"dark":"light")})();</script>
+<script src="/visit.js" defer></script>
+<style>
+:root{ /* layout: editor rail on the left, the wikibox on a grey stage on the right; the chrome borrows Wikipedia's link blue */
+  --bg:#e8ebf0; --panel:#fbfcfd; --ink:#1a1f29; --muted:#5a6372; --line:#cfd5de; --accent:#3366cc; --accent-ink:#fff; --field:#fff; --bad:#b3261e;
+  --ui:"Familjen Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif; --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
+@media (prefers-color-scheme:dark){ :root:not([data-theme="light"]){ color-scheme:dark; --bg:#12151b; --panel:#1a1e26; --ink:#e7eaf0; --muted:#98a1b0; --line:#2d3440; --accent:#7aa2f7; --accent-ink:#0d1220; --field:#11141a; --bad:#ff8a80; } }
+:root[data-theme="dark"]{ color-scheme:dark; --bg:#12151b; --panel:#1a1e26; --ink:#e7eaf0; --muted:#98a1b0; --line:#2d3440; --accent:#7aa2f7; --accent-ink:#0d1220; --field:#11141a; --bad:#ff8a80; }
+*{ box-sizing:border-box; }
+html,body{ height:100%; margin:0; }
+body{ background:var(--bg); color:var(--ink); font:15px/1.4 var(--ui); display:flex; flex-direction:column; }
+button,input,select,textarea{ font:inherit; color:inherit; }
+:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+.mono{ font-family:var(--mono); font-variant-numeric:tabular-nums; font-size:.92em; }
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{ display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px; padding:10px 16px; background:var(--panel); border-bottom:1px solid var(--line); }
+.top h1{ font-size:16px; font-weight:600; margin:0; margin-right:auto; letter-spacing:-.01em; }
+.top .acts{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.btn{ border:1px solid var(--line); background:var(--field); border-radius:6px; padding:6px 12px; cursor:pointer; font-weight:500; }
+.btn:hover{ border-color:var(--accent); }
+.btn.primary{ background:var(--accent); border-color:var(--accent); color:var(--accent-ink); }
+.btn.sm{ padding:4px 10px; font-size:13px; }
+.link{ border:0; background:none; padding:2px 4px; color:var(--accent); cursor:pointer; font-size:13px; }
+.link:hover{ text-decoration:underline; }
+#status{ flex-basis:100%; min-height:0; font-size:13px; color:var(--muted); }
+#status:empty{ display:none; }
+#status.bad{ color:var(--bad); }
+</style>
+<header class="top">
+  <h1>Election wikibox editor</h1>
+  <div class="acts">
+    <button type="button" class="btn primary" data-act="png">Download PNG</button>
+    <button type="button" class="btn" data-act="saveProject">Save project</button>
+    <button type="button" class="btn" data-act="openProject">Open project</button>
+    <button type="button" class="btn" data-act="reset">Start over</button>
+    <a class="link" href="/miscellaneous/">back</a>
+  </div>
+  <div id="status" role="status" aria-live="polite"></div>
+  <input type="file" id="photoFile" accept="image/*" hidden>
+  <input type="file" id="openFile" accept=".json,application/json" hidden>
+</header>
+
+<style>
+.app{ flex:1; min-height:0; display:grid; grid-template-columns:minmax(320px,400px) minmax(0,1fr); }
+.panel{ overflow-y:auto; background:var(--panel); border-right:1px solid var(--line); padding:4px 16px 32px; }
+.stage{ overflow:auto; padding:16px; display:flex; flex-direction:column; align-items:center; gap:12px; }
+.stage > *{ flex-shrink:0; }
+@media (max-width:900px){
+  body{ display:block; } html,body{ height:auto; }
+  .app{ display:flex; flex-direction:column; }
+  .stage{ order:-1; overflow:visible; } .panel{ overflow:visible; border-right:0; border-top:1px solid var(--line); }
+}
+details.sec{ border-bottom:1px solid var(--line); padding:4px 0 12px; }
+details.sec > summary{ cursor:pointer; font-weight:600; padding:10px 0 6px; list-style:none; display:flex; align-items:center; gap:8px; }
+details.sec > summary::-webkit-details-marker{ display:none; }
+details.sec > summary::before{ content:""; width:7px; height:7px; border-right:2px solid var(--muted); border-bottom:2px solid var(--muted); transform:rotate(-45deg); transition:transform .15s; margin-left:2px; }
+details.sec[open] > summary::before{ transform:rotate(45deg); }
+.grid2{ display:grid; grid-template-columns:1fr 1fr; gap:8px 10px; }
+.f{ display:flex; flex-direction:column; gap:3px; min-width:0; }
+.f.wide{ grid-column:1/-1; }
+.f > span{ font-size:12px; color:var(--muted); font-weight:500; }
+.f input:not([type=color]):not([type=checkbox]), .f select, .f textarea, .frow input:not([type=color]), .frow select{ width:100%; min-width:0; border:1px solid var(--line); background:var(--field); border-radius:5px; padding:5px 8px; }
+input[type=color]{ width:100%; height:30px; padding:2px; border:1px solid var(--line); border-radius:5px; background:var(--field); cursor:pointer; }
+.chk{ display:flex; align-items:center; gap:8px; grid-column:1/-1; }
+.hint{ font-size:12.5px; color:var(--muted); margin:8px 0 0; }
+.row{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:8px; }
+.card{ border:1px solid var(--line); border-left:4px solid var(--sw); border-radius:6px; padding:10px 12px; margin-bottom:10px; }
+.card-h{ display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
+.evgrid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(64px,1fr)); gap:6px; margin-top:10px; }
+.evc{ display:flex; align-items:center; gap:4px; border:1px solid var(--line); border-radius:5px; padding:2px 2px 2px 6px; background:var(--field); }
+.evc span{ font:500 11px var(--mono); color:var(--muted); width:20px; }
+.evc input{ width:100%; min-width:0; border:0; background:none; padding:3px 2px; font-family:var(--mono); font-size:13px; -moz-appearance:textfield; }
+.evc input::-webkit-inner-spin-button{ display:none; }
+.evc.diff{ border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent); }
+.evc.diff span{ color:var(--accent); }
+.frow{ display:grid; grid-template-columns:62px 52px minmax(0,1fr) 38px 22px; gap:6px; align-items:center; margin-bottom:6px; }
+.frow input[type=color]{ height:30px; }
+</style>
+<main class="app">
+<aside class="panel" id="panel" aria-label="Editor">
+
+  <details class="sec" open>
+    <summary>Election</summary>
+    <div class="grid2">
+      <label class="f wide"><span>Title</span><input id="e-title" data-k="title" autocomplete="off"></label>
+      <label class="f wide"><span>Election date</span><input id="e-date" data-k="date" autocomplete="off"></label>
+      <label class="f"><span>Previous election</span><input id="e-prev" data-k="prev" autocomplete="off"></label>
+      <label class="f"><span>Next election</span><input id="e-next" data-k="next" autocomplete="off"></label>
+      <label class="f"><span>Turnout</span><input id="e-turnout" data-k="turnout" placeholder="64.3%" autocomplete="off"></label>
+      <label class="f"><span>Turnout change</span><input id="e-tchange" data-k="turnoutChange" placeholder="2.3 pp" autocomplete="off"></label>
+      <label class="f wide"><span>Change arrow</span><select id="e-tdir" data-k="turnoutDir"><option value="none">None</option><option value="up">Up (green)</option><option value="down">Down (red)</option></select></label>
+      <label class="chk"><input type="checkbox" id="e-flag" data-k="showFlag"> Show the flag under the title</label>
+    </div>
+      <label class="chk" style="margin-top:8px"><input type="checkbox" id="e-autorefs" data-k="autoRefs"> Add Wikipedia's footnote markers: [1] on turnout, [2] on popular vote and percentage</label>
+    <p class="hint">To set your own marker, type it in brackets after any value: 64.3%[3] or 312[a].</p>
+  </details>
+
+  <details class="sec" open>
+    <summary>Electoral votes</summary>
+    <label class="f"><span>Apportionment</span><select id="plan"></select></label>
+    <p class="hint" id="planNote"></p>
+    <details>
+      <summary class="link" style="display:inline-block;margin-top:6px">Edit votes state by state</summary>
+      <div class="evgrid" id="evGrid"></div>
+      <p class="hint">Outlined states differ from the 2020s numbers. Maine and Nebraska give 2 votes statewide and 1 per district.</p>
+      <div class="row"><button type="button" class="btn sm" id="resetEv" data-act="resetEv" hidden>Undo hand edits</button></div>
+    </details>
+  </details>
+
+  <details class="sec" open>
+    <summary>Candidates</summary>
+    <div id="cands"></div>
+    <button type="button" class="btn sm" id="addCand" data-act="addCand">Add a candidate</button>
+    <p class="hint">Electoral votes and states carried are counted from the map. The highest figure in each row is set in bold, as on Wikipedia.</p>
+  </details>
+
+  <details class="sec" open>
+    <summary>Map</summary>
+    <div class="row" style="margin-top:0">
+      <button type="button" class="btn sm" data-act="preset" data-id="2016">2016 result</button>
+      <button type="button" class="btn sm" data-act="preset" data-id="2020">2020 result</button>
+      <button type="button" class="btn sm" data-act="preset" data-id="2024">2024 result</button>
+      <button type="button" class="btn sm" data-act="preset" data-id="clear">Clear map</button>
+    </div>
+    <p class="hint">A real result gives Democratic states to candidate 1 and Republican states to candidate 2. Then click states on the map to flip them.</p>
+    <div class="grid2" id="districts" style="margin-top:10px"></div>
+  </details>
+
+  <details class="sec">
+    <summary>Faithless electors</summary>
+    <div id="faithless"></div>
+    <button type="button" class="btn sm" data-act="addFaith">Add a faithless vote</button>
+    <p class="hint">Votes come off the state's winner. Type a candidate's exact name to hand the vote to them, or any other name to add it to the legend.</p>
+  </details>
+
+  <details class="sec">
+    <summary>Presidents and caption</summary>
+    <div class="grid2">
+      <label class="f"><span>President before election</span><input id="b-name" data-k="before.name" autocomplete="off"></label>
+      <label class="f"><span>Party</span><input id="b-party" data-k="before.party" autocomplete="off"></label>
+      <label class="f"><span>Elected President</span><input id="a-name" data-k="after.name" placeholder="Map winner" autocomplete="off"></label>
+      <label class="f"><span>Party</span><input id="a-party" data-k="after.party" placeholder="Winner's party" autocomplete="off"></label>
+      <label class="f wide"><span>Map caption</span><textarea id="e-caption" data-k="caption" rows="3" placeholder="Leave empty to write it from the map"></textarea></label>
+    </div>
+  </details>
+</aside>
+
+<style>
+.tools{ width:100%; max-width:640px; display:flex; flex-direction:column; gap:8px; }
+.brushrow{ display:flex; flex-wrap:wrap; align-items:center; gap:6px 8px; }
+.brushrow > span{ font-size:12.5px; color:var(--muted); font-weight:500; margin-right:2px; }
+#brush{ display:flex; flex-wrap:wrap; gap:6px; }
+.chip{ display:inline-flex; align-items:center; gap:6px; border:1px solid var(--line); background:var(--panel); border-radius:999px; padding:4px 10px 4px 6px; cursor:pointer; font-size:13px; font-weight:500; }
+.chip i, #tallyNums i{ width:12px; height:12px; border-radius:50%; display:inline-block; border:1px solid rgba(0,0,0,.25); }
+.chip.on{ border-color:var(--accent); box-shadow:0 0 0 2px var(--accent); }
+.chip kbd{ font:500 10.5px var(--mono); color:var(--muted); border:1px solid var(--line); border-radius:3px; padding:0 4px; }
+#tallyBar{ position:relative; display:flex; height:10px; border-radius:5px; overflow:hidden; background:var(--line); }
+#tallyBar i{ display:block; min-width:1px; }
+.tallywrap{ position:relative; }
+.tallywrap::after{ content:""; position:absolute; left:50%; top:-3px; bottom:-3px; width:2px; background:var(--ink); }
+#tallyNums{ display:flex; flex-wrap:wrap; gap:4px 14px; font-size:13px; }
+#tallyNums span{ display:inline-flex; align-items:center; gap:5px; }
+#tallyNums b{ font:500 13px var(--mono); }
+#tallyNums .need{ margin-left:auto; color:var(--muted); }
+.boxwrap{ max-width:100%; overflow-x:auto; padding:2px; text-align:center; }
+
+/* The wikibox keeps Wikipedia's own look in both themes: it is the thing being made.
+   Every value below was read from the computed styles of the infobox on
+   en.wikipedia.org/wiki/2024_United_States_presidential_election (Vector 2022, standard text size). */
+#boxzoom{ display:inline-block; }
+.wbpage{ background:#fff; padding:8px; display:inline-block; }
+.infobox, .infobox *{ box-sizing:content-box; }
+.infobox{ border:1px solid #a2a9b1; border-spacing:3px; border-collapse:separate; background-color:#f8f9fa; color:#202122; margin:0; padding:0.2em; font-family:sans-serif; font-size:14.08px; line-height:1.5em; text-align:start; }
+.infobox caption{ font-size:125%; font-weight:bold; padding:0.2em; text-align:center; color:#202122; caption-side:top; }
+.infobox th, .infobox td{ vertical-align:top; padding:1px 0; font-weight:normal; }
+.infobox th[style], .infobox .infobox-label{ font-weight:bold; }
+.infobox .infobox-subheader{ text-align:center; line-height:1.3em; }
+.infobox .infobox-header{ text-align:center; }
+.infobox .infobox-label{ text-align:left; white-space:nowrap; width:5em; }
+.infobox .infobox-data, .infobox .infobox-full-data{ text-align:center; }
+.infobox hr{ border:0; height:1px; background-color:#a2a9b1; margin:0.2em 0; }
+.infobox a{ color:#3366cc; text-decoration:none; }
+.infobox b{ font-weight:bold; }
+.infobox table{ border-spacing:2px; border-collapse:separate; font-size:inherit; line-height:inherit; }
+.infobox table.foot{ border-spacing:0; }
+.infobox table.foot td{ padding:0; }
+.infobox p{ margin:0.5em 0 1em; }
+.infobox [hidden]{ display:none; }
+.infobox .flagicon svg{ vertical-align:middle; border:1px solid #eaecf0; box-sizing:content-box; }
+.infobox .tri{ vertical-align:middle; }
+.infobox sup.reference{ font-size:80%; line-height:1; vertical-align:super; white-space:nowrap; font-weight:normal; }
+.infobox .ph{ cursor:pointer; }
+.infobox .ph img, .infobox .ph svg{ vertical-align:middle; height:200px; width:auto; }
+.infobox figure{ display:table; border-collapse:collapse; border-spacing:0; margin:0 auto; }
+#wbMap svg{ display:block; width:348px; height:auto; touch-action:manipulation; user-select:none; }
+#mpStates [data-s]{ stroke:#f8f9fa; stroke-width:1.4; stroke-linejoin:round; cursor:pointer; }
+#mpStates .dc{ stroke:#fff; stroke-width:1.2; }
+#mpStates [data-s]:hover{ stroke:#202122; stroke-width:2.5; }
+#mpLines .lead{ fill:none; stroke:#000; stroke-width:1.6; }
+#mpLines .frame{ fill:none; stroke:#a9a9a9; stroke-width:2; }
+#mpLabels{ font:bold 28px "Wikibox Map","Noto Sans","Open Sans","Helvetica Neue",Helvetica,Arial,sans-serif; pointer-events:none; }
+#mpLabels .co{ font-size:22px; pointer-events:auto; cursor:pointer; fill:#000; }
+#mpLabels .dn{ font-size:25px; }
+#mpLegend{ font:bold 28px "Wikibox Map","Noto Sans","Open Sans","Helvetica Neue",Helvetica,Arial,sans-serif; fill:#000; pointer-events:none; }
+.zoomrow{ display:flex; align-items:center; gap:6px; font-size:12.5px; color:var(--muted); font-weight:500; }
+.zoomrow button{ border:1px solid var(--line); background:var(--panel); border-radius:5px; padding:2px 8px; cursor:pointer; font:500 12px var(--mono); }
+.zoomrow button[aria-pressed="true"]{ border-color:var(--accent); color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent); }
+.maperr{ color:#b3261e; padding:24px 8px; }
+.stagehint{ font-size:12.5px; color:var(--muted); text-align:center; max-width:520px; margin:0; }
+</style>
+<section class="stage" aria-label="Wikibox preview">
+  <div class="tools">
+    <div class="brushrow"><span>Paint states as</span><div id="brush"></div></div>
+    <div class="tallywrap"><div id="tallyBar"></div></div>
+    <div id="tallyNums"></div>
+    <div class="zoomrow"><span>Preview size</span><button type="button" data-zoom="1" aria-pressed="true">100%</button><button type="button" data-zoom="1.5" aria-pressed="false">150%</button><button type="button" data-zoom="2" aria-pressed="false">200%</button><span>100% is Wikipedia's own size.</span></div>
+  </div>
+  <div class="boxwrap"><div id="boxzoom">
+    <div class="wbpage" id="wikibox">
+      <table class="infobox" style="width:300px">
+        <caption class="infobox-title" id="wbTitle"></caption>
+        <tbody>
+          <tr id="wbFlagRow"><td class="infobox-subheader" colspan="2"><span class="flagicon" id="wbFlag"></span><hr></td></tr>
+          <tr><td class="infobox-subheader" colspan="2" id="wbNav"></td></tr>
+          <tr><th class="infobox-header" colspan="2" id="wbHeader"></th></tr>
+          <tr id="wbTurnoutRow"><th class="infobox-label" scope="row">Turnout</th><td class="infobox-data" id="wbTurnout"></td></tr>
+          <tr><td class="infobox-full-data" colspan="2" id="wbCands"></td></tr>
+          <tr><td class="infobox-full-data" colspan="2"><hr><figure id="wbMap"></figure><div id="wbCap"></div></td></tr>
+          <tr id="wbFootRow"><td class="infobox-full-data" colspan="2" id="wbFoot"></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div></div>
+  <p class="stagehint">Click a state to give it to the selected candidate; click it again to clear it. Drag with a mouse to paint several. Click a portrait to add a photo. The names it opens with are made-up placeholders. For alternate history and fiction; not affiliated with Wikipedia.</p>
+</section>
+</main>
+
+
+<script src="vendor/html-to-image.js"></script>
+<script src="mapfont.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
