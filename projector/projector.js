@@ -90,12 +90,63 @@
     return el;
   }
 
+  // A strip of screenshots: swipe it, or use the arrows. The files are
+  // pictures/<id>-1.webp, -2, and so on, as many as the site's "pictures".
+  function carousel(site) {
+    var box = document.createElement("div"), total = site.pictures, at = 0;
+    box.className = "pj-carousel";
+    var strip = add(box, "div", "pj-strip");
+    for (var i = 1; i <= total; i++) {
+      var img = add(strip, "img");
+      img.width = 800;
+      img.height = 500;
+      img.alt = "Screenshot of " + site.name + (total > 1 ? ", " + i + " of " + total : "");
+      img.src = "pictures/" + site.id + "-" + i + ".webp";
+    }
+    if (total < 2) return box;
+
+    strip.tabIndex = 0;
+    strip.setAttribute("role", "group");
+    strip.setAttribute("aria-label", "Screenshots of " + site.name);
+    var bar = add(box, "div", "pj-bar");
+    arrow("\u2190", "Previous screenshot of ", -1);
+    var count = add(bar, "span", "pj-count", "1 / " + total);
+    arrow("\u2192", "Next screenshot of ", 1);
+
+    function arrow(sign, label, step) {
+      var b = add(bar, "button", "pj-arrow", sign);
+      b.type = "button";
+      b.setAttribute("aria-label", label + site.name);
+      b.addEventListener("click", function () {
+        at = (at + step + total) % total;
+        strip.scrollTo({ left: at * strip.clientWidth, behavior: calm() ? "auto" : "smooth" });
+        count.textContent = at + 1 + " / " + total;
+      });
+    }
+
+    // After a swipe, the count follows wherever the strip came to rest.
+    var rest = 0;
+    strip.addEventListener("scroll", function () {
+      clearTimeout(rest);
+      rest = setTimeout(function () {
+        at = Math.round(strip.scrollLeft / strip.clientWidth);
+        count.textContent = at + 1 + " / " + total;
+      }, 120);
+    }, { passive: true });
+    return box;
+  }
+
+  function calm() {
+    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  }
+
   function show() {
     if (!queue.length) queue = deal();
     var hand = queue.splice(0, HANDFUL);
     list.textContent = "";
     hand.forEach(function (s) {
       var li = add(list, "li");
+      li.appendChild(carousel(s));
       var a = add(li, "a", "pj-site");
       a.href = s.url;
       a.target = "_blank";
@@ -107,8 +158,7 @@
     title.textContent = hand.length === 1 ? "One for you" : "A few for you";
     results.hidden = false;
     title.focus({ preventScroll: true });
-    var calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    results.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
+    results.scrollIntoView({ behavior: calm() ? "auto" : "smooth", block: "start" });
   }
 
   function start(data) {
