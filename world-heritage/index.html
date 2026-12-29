@@ -21,7 +21,14 @@
 </head>
 <body>
 <header class="top">
-  <h1>World Heritage</h1>
+  <div class="title">
+    <h1>World Heritage</h1>
+    <button id="info" aria-label="About this map" aria-expanded="false" aria-describedby="about"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M8 7.2v4M8 4.6v.1"/></svg></button>
+    <div id="about" role="tooltip" hidden>
+      <p>Every place on UNESCO’s World Heritage List, on one map. These are the cultural and natural sites it considers important to all of humanity.</p>
+      <p>Open a site for photos, UNESCO’s description, and the year it was listed. A numbered bubble holds several sites, so zoom in to split it. A line joins the locations of a single site.</p>
+    </div>
+  </div>
   <div class="search">
     <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3.5 3.5"/></svg>
     <input id="q" type="search" placeholder="Search sites" aria-label="Search by site, country, or description" autocomplete="off" spellcheck="false">
@@ -52,21 +59,6 @@
     <div class="zoom">
       <button id="zin" aria-label="Zoom in"><svg viewBox="0 0 16 16"><path d="M8 2v12M2 8h12"/></svg></button>
       <button id="zout" aria-label="Zoom out"><svg viewBox="0 0 16 16"><path d="M2 8h12"/></svg></button>
-      <button id="zworld" hidden>Whole world</button>
-      <button id="tplay">Play through time</button>
-    </div>
-    <div class="time" id="time" role="group" aria-label="Play through time" hidden>
-      <div class="trow">
-        <output id="tyear"></output><span id="tcount"></span>
-        <div class="seg" role="group" aria-label="Go by">
-          <button data-by="built" aria-pressed="true">Built</button><button data-by="listed" aria-pressed="false">Listed</button>
-        </div>
-        <button id="tclose">Close</button>
-      </div>
-      <div class="trow">
-        <button id="tgo" aria-label="Pause"></button>
-        <input id="trange" type="range" min="0" max="1000" value="0" aria-label="Point in time">
-      </div>
     </div>
   </section>
 

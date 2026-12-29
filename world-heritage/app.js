@@ -127,7 +127,7 @@ const osm=g=>`https://www.openstreetmap.org/?mlat=${g[1]}&mlon=${g[0]}#map=13/${
 const locList=a=>`<ul class="locs">${a.map(l=>`<li><a href="${osm(l)}" target="_blank" rel="noopener">${esc(l[2]||'Unnamed location')}</a></li>`).join('')}</ul>`;
 let back=null,stale=false; // stale: My list changed while a site was open, so the cards need redrawing
 function open(s,quiet){
-  if(!sel)back=document.activeElement;if(TL.run)play(false);
+  if(!sel)back=document.activeElement;
   sel=s;const D=$('#detail'),at=shown.indexOf(s);D.textContent='';
   const bar=document.createElement('div');bar.className='dbar';
   bar.innerHTML=`<button>${ARROW.p}All sites</button><button ${at<1?'disabled':''}>Previous</button><button ${at<0||at>=shown.length-1?'disabled':''}>Next</button>`;
@@ -162,7 +162,7 @@ function close(){if(!sel)return;sel=null;$('#detail').hidden=true;$('#list').ine
 const cv=$('#map'),cx=cv.getContext('2d'),tip=$('#tip');
 const RENAME={Turkey:'Türkiye',Macedonia:'North Macedonia','Bosnia and Herz.':'Bosnia and Herzegovina','Dem. Rep. Congo':'DR Congo','S. Sudan':'South Sudan','W. Sahara':'Western Sahara','Central African Rep.':'Central African Republic','Eq. Guinea':'Equatorial Guinea','Dominican Rep.':'Dominican Republic'};
 let W=0,H=0,R=1,T=d3.zoomIdentity,proj,land,lines,labels=[],topo,raf=0;
-const zoom=d3.zoom().scaleExtent([1,160]).on('zoom',e=>{T=e.transform;$('#zworld').hidden=T.k<1.05;draw()}).on('end',()=>{if(F.inview)apply()});
+const zoom=d3.zoom().scaleExtent([1,160]).on('zoom',e=>{T=e.transform;draw()}).on('end',()=>{if(F.inview)apply()});
 const sc=s=>[T.applyX(s.X)+(s.dx||0),T.applyY(s.Y)+(s.dy||0)];
 const inView=(p,m=0)=>{const [x,y]=sc(p);return x>=-m&&y>=-m&&x<=W+m&&y<=H+m};
 const onScreen=s=>s.L.some(p=>inView(p));
@@ -178,9 +178,9 @@ function spots(s){
 const level=()=>Math.floor(Math.log2(T.k)*2+1e-6)/2,CLOSEST=7,bubR=n=>7+1.6*Math.log2(n);
 let groups=[],gkey=[];
 function group(){
-  const lv=level(),key=[lv,hits,TL.on,W,H];if(key.every((v,i)=>v===gkey[i]))return;gkey=key;groups=[];
+  const lv=level(),key=[lv,hits,W,H];if(key.every((v,i)=>v===gkey[i]))return;gkey=key;groups=[];
   const k=2**lv,r=rad(k),near=8+r*1.8,pts=[];
-  for(const s of S)for(const p of spots(s)){p.b=null;p.dx=p.dy=0;if(!TL.on&&hits.has(s))pts.push({s,p,x:p.X*k,y:p.Y*k})}
+  for(const s of S)for(const p of spots(s)){p.b=null;p.dx=p.dy=0;if(hits.has(s))pts.push({s,p,x:p.X*k,y:p.Y*k})}
   const grid=(a,c)=>{const m=new Map;for(const q of a){const g=Math.floor(q.x/c)+','+Math.floor(q.y/c);m.has(g)?m.get(g).push(q):m.set(g,[q])}
     return(q,d)=>{const out=[],i=Math.floor(q.x/c),j=Math.floor(q.y/c);for(let u=i-1;u<=i+1;u++)for(let v=j-1;v<=j+1;v++)for(const o of m.get(u+','+v)||[])if((o.x-q.x)**2+(o.y-q.y)**2<d*d)out.push(o);return out}};
   const around=grid(pts,near),sites=a=>new Set(a.map(q=>q.s));
@@ -246,7 +246,7 @@ function mark(k,x,y,r,mono){
 function paint(){
   raf=0;if(!land)return;cx.setTransform(R,0,0,R,0,0);cx.clearRect(0,0,W,H);
   cx.save();cx.translate(T.x,T.y);cx.scale(T.k,T.k);cx.fillStyle=K.land;cx.fill(land);cx.lineWidth=1/T.k;cx.strokeStyle=K.paper;cx.stroke(lines);cx.restore();
-  group();if(TL.on)return paintTime();
+  group();
   const r=rad();
   if(hits.size<S.length){cx.fillStyle=K.dim;for(const s of S)if(!hits.has(s))for(const p of spots(s))if(inView(p,9)){const [x,y]=sc(p);cx.beginPath();cx.arc(x,y,Math.max(1,r*.42),0,7);cx.fill()}}
   strings(hits,.8,sel||hover?.25:.6);
@@ -263,7 +263,7 @@ function ring(s,r){
   strings([s],1.75,1,true);disc(o+.75,K.ink);disc(o-.75,K.paper);for(const [x,y] of at)mark(s.k,x,y,q*(s.k==='M'?.8:.9));
 }
 // The nearest location to a point on the map, as [site, location].
-function pickAt(x,y,rch){let b=null,m=rch*rch;for(const s of hits){if(TL.on&&!(when(s)<=TL.t))continue;for(const p of spots(s)){if(p.b)continue;const [a,c]=sc(p),d=(a-x)**2+(c-y)**2;if(d<m){m=d;b=[s,p]}}}return b}
+function pickAt(x,y,rch){let b=null,m=rch*rch;for(const s of hits){for(const p of spots(s)){if(p.b)continue;const [a,c]=sc(p),d=(a-x)**2+(c-y)**2;if(d<m){m=d;b=[s,p]}}}return b}
 let overG=null;
 const bubbleAt=(x,y,m)=>groups.find(g=>{const [a,b]=sc(g);return(a-x)**2+(b-y)**2<(g.r+m)**2});
 function place(x,y,r){tip.hidden=false;const w=tip.offsetWidth,h=tip.offsetHeight;tip.style.transform=`translate(${Math.max(8,Math.min(W-w-8,x-w/2))}px,${y-h-r<4?y+r+2:y-h-r}px)`}
@@ -275,7 +275,7 @@ cv.addEventListener('click',e=>{const g=bubbleAt(e.offsetX,e.offsetY,small.match
 cv.addEventListener('keydown',e=>{const m={ArrowLeft:[60,0],ArrowRight:[-60,0],ArrowUp:[0,60],ArrowDown:[0,-60]}[e.key],z=d3.select(cv);if(m){e.preventDefault();z.call(zoom.translateBy,m[0]/T.k,m[1]/T.k)}else if(e.key==='+'||e.key==='=')z.call(zoom.scaleBy,1.6);else if(e.key==='-')z.call(zoom.scaleBy,1/1.6)});
 const move=(t,ms=650)=>{const z=d3.select(cv);still.matches?z.call(zoom.transform,t):z.transition().duration(ms).call(zoom.transform,t)};
 const step=k=>{const z=d3.select(cv);(still.matches?z:z.transition().duration(220)).call(zoom.scaleBy,k)};
-$('#zin').onclick=()=>step(2);$('#zout').onclick=()=>step(.5);$('#zworld').onclick=()=>move(d3.zoomIdentity);
+$('#zin').onclick=()=>step(2);$('#zout').onclick=()=>step(.5);
 function toSite(s){if(!s.g||small.matches)return;
   if(s.L.length>1){const x=d3.extent(s.L,p=>p.X),y=d3.extent(s.L,p=>p.Y),seen=s.L.every(p=>inView(p,-24)),wide=Math.max(x[1]-x[0],y[1]-y[0])*T.k;return seen&&wide>W*.2?undefined:frame(x,y,40)}
   const k=Math.max(T.k,5);if(T.k>=5){const [x,y]=sc(s);if(x>60&&y>60&&x<W-60&&y<H-60)return}move(d3.zoomIdentity.translate(W/2-s.X*k,H/2-s.Y*k).scale(k))}
@@ -283,32 +283,6 @@ function fit(a){a=a.filter(s=>s.g);if(!a.length)return move(d3.zoomIdentity);con
 function frame(x,y,most){const k=Math.max(1,Math.min(most,.8/Math.max((x[1]-x[0])/W,(y[1]-y[0])/H,.001)));move(d3.zoomIdentity.translate(W/2-k*(x[0]+x[1])/2,H/2-k*(y[0]+y[1])/2).scale(k))}
 // Filtering by place moves the map there; far-flung territories don't drag the view out.
 function fitPlaces(){if(!F.continent.size&&!F.country.size)return fit([]);const a=[...hits].filter(s=>s.g&&(s.c.length===1||F.country.size));if(a.length<6)return fit(a);const q=(f,p)=>d3.quantile(a.map(f).sort(d3.ascending),p),[x0,x1,y0,y1]=[q(s=>s.X,.04),q(s=>s.X,.96),q(s=>s.Y,.04),q(s=>s.Y,.96)];fit(a.filter(s=>s.X>=x0&&s.X<=x1&&s.Y>=y0&&s.Y<=y1))}
-
-/* ---------- Play through time ---------- */
-const TL={on:false,by:'built',t:0,run:false,last:0},FIRST=-45000;
-const eraEdge=i=>i===0?FIRST:i===ERA.length-1?Y1:ERA[i];
-// Position 0 to 1. Built years use the same uneven steps as the filter; listed years are even.
-function when(s){if(TL.by==='listed')return (s.y-Y0)/(Y1-Y0);if(!s.b)return NaN;const y=s.b[0],i=s.e,a=eraEdge(i),b=eraEdge(i+1);return (i+Math.max(0,Math.min(1,(y-a)/(b-a))))/(ERA.length-1)}
-function yearAt(t){if(TL.by==='listed')return String(Math.floor(Y0+t*(Y1-Y0)+1e-6));const n=ERA.length-1,i=Math.min(n-1,Math.floor(t*n)),a=eraEdge(i),b=eraEdge(i+1),y=a+(t*n-i)*(b-a);
-  const q=y<-10000?1000:y<-1000?100:y<1500?10:1,r=Math.round(y/q)*q||1;return r<0?Math.abs(r).toLocaleString('en')+' BCE':r<1000?r+' CE':String(r)}
-function paintTime(){
-  const r=rad(),t=TL.t,now=[];let all=0;
-  for(const s of hits){const w=when(s);if(!(w>=0))continue;all++;if(w<=t+1e-9)now.push(s)}
-  const n=now.length;strings(now,.8,.6);
-  for(const s of now){const age=(t-when(s))/.035,fresh=!still.matches&&TL.run&&age<1?1-age:0;
-    for(const p of spots(s)){if(!inView(p,9))continue;const [x,y]=sc(p);
-      if(fresh){cx.globalAlpha=fresh*.3;cx.beginPath();cx.arc(x,y,r+12*(1-fresh),0,7);cx.fillStyle=s.k==='N'?K.N:K.C;cx.fill();cx.globalAlpha=1}
-      mark(s.k,x,y,r*(1+fresh*.7))}}
-  for(const h of new Set([sel,hover]))if(h&&(h===sel||hits.has(h)&&when(h)<=t))ring(h,r);
-  $('#tyear').textContent=yearAt(t);$('#tcount').textContent=small.matches?`${n.toLocaleString('en')} sites`:`${n.toLocaleString('en')} of ${all.toLocaleString('en')} sites`;
-  const g=$('#trange');g.value=t*1000;g.setAttribute('aria-valuetext',yearAt(t));
-}
-function tick(now){if(!TL.run)return;TL.t=Math.min(1,TL.t+Math.min(100,now-TL.last)/(TL.by==='built'?22000:14000));TL.last=now;draw();if(TL.t>=1)return play(false);requestAnimationFrame(tick)}
-function play(on){TL.run=on;if(on&&TL.t>=1)TL.t=0;const b=$('#tgo');b.innerHTML=on?'<svg viewBox="0 0 16 16"><path d="M5 3v10M11 3v10"/></svg>':'<svg viewBox="0 0 16 16"><path class="f" d="M4 2.5v11l9-5.5z"/></svg>';b.setAttribute('aria-label',on?'Pause':'Play');if(on){TL.last=performance.now();requestAnimationFrame(tick)}draw()}
-function timeline(on){TL.on=on;$('#time').hidden=!on;$('#tplay').hidden=on;$('.map').classList.toggle('timed',on);tipFor(null);if(on){if(sel)close();TL.t=0;play(true);$('#tgo').focus()}else{play(false);$('#tplay').focus()}}
-$('#tplay').onclick=()=>timeline(true);$('#tclose').onclick=()=>timeline(false);$('#tgo').onclick=()=>play(!TL.run);
-$('#trange').oninput=e=>{const v=e.target.value/1000;if(TL.run)play(false);TL.t=v;draw()};
-document.querySelectorAll('[data-by]').forEach(b=>b.onclick=()=>{TL.by=b.dataset.by;document.querySelectorAll('[data-by]').forEach(x=>x.setAttribute('aria-pressed',x===b));TL.t=0;play(true)});
 
 /* ---------- Filter menus ---------- */
 const P=$('#pop');let openPop=null;
@@ -352,9 +326,14 @@ $('#theme').onclick=()=>{try{localStorage.setItem('ndl-theme',root.dataset.theme
 night.addEventListener('change',theme);addEventListener('storage',e=>{if(e.key==='ndl-theme')theme()});addEventListener('pageshow',theme);theme();
 
 /* ---------- Events ---------- */
+// The note by the title: opens on hover, keyboard focus, or a tap.
+const info=$('#info'),about=on=>{$('#about').hidden=!on;info.setAttribute('aria-expanded',on)},titleBox=$('.title');
+info.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')about(true)});titleBox.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')about(false)});
+info.onfocus=()=>{if(info.matches(':focus-visible'))about(true)};info.onblur=()=>about(false);
+info.onclick=e=>{if(e.pointerType==='touch'||e.pointerType==='pen')about($('#about').hidden);else about(true)};
 document.querySelectorAll('.dd').forEach(b=>b.onclick=()=>showPop(b));
 document.addEventListener('pointerdown',e=>{if(openPop&&!P.contains(e.target)&&!e.target.closest('.dd'))closePop()});
-document.addEventListener('keydown',e=>{if(e.key==='Escape')openPop?closePop(true):sel?close():TL.on&&timeline(false);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')!$('#about').hidden?about(false):openPop?closePop(true):sel&&close();
   else if(e.key==='/'&&!/INPUT|SELECT/.test(document.activeElement.tagName)){e.preventDefault();$('#q').focus()}});
 let qt;$('#q').oninput=e=>{clearTimeout(qt);qt=setTimeout(()=>{F.q=fold(e.target.value).trim();if(sel)close();apply();$('#q').focus()},120)};
 document.querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>{const k=b.dataset.kind;F.kind.has(k)?F.kind.delete(k):F.kind.add(k);closePop();if(sel)close();apply()});
