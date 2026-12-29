@@ -1,0 +1,206 @@
+.projector-page {
+  --pj-blue: #2f3fd0;
+  box-sizing: border-box;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding-right: var(--page-left);
+}
+
+:root[data-theme="dark"] .projector-page {
+  --pj-blue: #918fff;
+}
+
+.projector-page main {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 880px;
+}
+
+.projector-page main .pj-lead {
+  margin: 0 0 24px;
+  font-size: 20px;
+  font-weight: 400;
+  line-height: 1.35;
+}
+
+.pj-cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.pj-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 22px;
+  min-width: 0;
+  padding: 16px;
+  border: 2px solid var(--ink);
+  border-radius: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 19px;
+  font-weight: 500;
+  line-height: 1.15;
+  text-align: left;
+  cursor: pointer;
+}
+
+.pj-card svg {
+  width: 70px;
+  height: 70px;
+  fill: currentColor;
+}
+
+.pj-card .pj-blue {
+  fill: var(--pj-blue);
+}
+
+@media (hover: hover) {
+  .pj-card:hover {
+    background: color-mix(in srgb, var(--ink) 14%, transparent);
+  }
+}
+
+.pj-card[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--bg);
+}
+
+:root[data-theme="dark"] .pj-card[aria-pressed="true"] .pj-blue {
+  fill: #2f3fd0;
+}
+
+:root[data-theme="white"] .pj-card[aria-pressed="true"] .pj-blue {
+  fill: #918fff;
+}
+
+.pj-go {
+  margin-top: 24px;
+  padding: 12px 20px;
+  border: 2px solid var(--ink);
+  border-radius: 0;
+  background: var(--ink);
+  color: var(--bg);
+  font: inherit;
+  font-size: 20px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Stays in view while the cards scroll, so a pick is always one tap from its sites. */
+#pj-go {
+  position: sticky;
+  bottom: 16px;
+  z-index: 2;
+  box-shadow: 0 0 0 6px var(--bg);
+}
+
+#pj-go:disabled {
+  position: static;
+  background: none;
+  color: var(--ink);
+  opacity: 0.6;
+  box-shadow: none;
+  cursor: default;
+}
+
+@media (hover: hover) {
+  .pj-go:not(:disabled):hover {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 3px;
+  }
+}
+
+.pj-results {
+  padding-top: 56px;
+}
+
+.projector-page main .pj-results h2 {
+  margin: 0 0 8px;
+  padding: 0;
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.2;
+  outline: none;
+}
+
+.pj-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pj-list li {
+  border-bottom: 1px solid var(--rule);
+}
+
+.pj-site {
+  display: grid;
+  gap: 4px;
+  padding: 16px 0;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.pj-name {
+  font-size: 23px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.pj-site:hover .pj-name,
+.pj-site:focus-visible .pj-name {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+.pj-about {
+  font-size: 18px;
+  line-height: 1.35;
+}
+
+.pj-meta {
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+@media (max-width: 900px) {
+  .projector-page {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+}
+
+@media (max-width: 960px) {
+  .pj-cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .pj-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .pj-card {
+    padding: 14px;
+    font-size: 18px;
+  }
+
+  .pj-card svg {
+    width: 56px;
+    height: 56px;
+  }
+
+  .pj-go {
+    width: 100%;
+  }
+}
