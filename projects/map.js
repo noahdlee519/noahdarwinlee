@@ -389,6 +389,7 @@
       });
     });
     this.hover = null;
+    this._card(null);
     this.imageReady = this.picture(ROOT + "worlds/" + world.image.src).then(function (href) { return new Promise(function (resolve) {
       var img = new Image();
       img.decoding = "async";
@@ -468,7 +469,9 @@
     var T = this.tintLayer.tpl, O = this.outlineLayer.tpl, D = this.dimLayer.tpl;
     T.textContent = ""; O.textContent = ""; D.textContent = "";
     var id = this.selected, sh = id && this.shapes[id];
-    if (this.hover && this.hover.id && !(this.hover.id === id && !this.hover.province)) {
+    // A hovered country is not tinted: its name turns blue and its card shows below it, as Google Maps does (Noah,
+    // 29 December 2026). A hovered province of the picked country is still tinted.
+    if (this.hover && this.hover.id && this.hover.province) {
       var hs = this.shapes[this.hover.id];
       if (hs) {
         var hd = this.hover.province && hs.provinces[this.hover.province] ? hs.provinces[this.hover.province].path : hs.project.path;
@@ -533,13 +536,74 @@
       setTimeout(function () { self.hereFlight = false; go(); }, reduceMotion.matches ? 120 : 650);
     } });
   };
-  MapView.prototype.setHover = function (h) {
-    if (h && h.here) { this.host.classList.add("is-over"); if (this.hover) { this.hover = null; this._tint(); } return; }
+  MapView.prototype.setHover = function (h, at) {
+    if (h && h.here) { this.host.classList.add("is-over"); if (this.hover) { this.hover = null; this._tint(); this._card(null); } return; }
     var a = this.hover, same = (!a && !h) || (a && h && a.id === h.id && a.province === h.province);
     this.host.classList.toggle("is-over", !!h);
     if (same) return;
     this.hover = h;
     this._tint();
+    this._card(h && !h.province && h.id !== this.selected ? h.id : null, at);
+  };
+
+  // The card under a hovered country's name: its picture, its name, and a Visit button, as on Google Maps. The name
+  // itself turns blue. Clicking the card opens the country, as clicking the country does.
+  MapView.prototype._card = function (id, at) {
+    var self = this;
+    if (this.hotId && this.hotId !== id) $$('.k-country.is-hot[data-id="' + this.hotId + '"]', this.labelLayer).forEach(function (e) { e.classList.remove("is-hot"); });
+    this.hotId = id || null;
+    var card = this.cardEl;
+    if (!id) { if (card) { card.classList.remove("is-on"); card.setAttribute("aria-hidden", "true"); } return; }
+    $$('.k-country[data-id="' + id + '"]', this.labelLayer).forEach(function (e) { e.classList.add("is-hot"); });
+    var p = this.projectsById && this.projectsById[id];
+    if (!p) { if (card) card.classList.remove("is-on"); return; }
+    if (!card) {
+      card = this.cardEl = document.createElement("div");
+      card.className = "map-card";
+      card.setAttribute("aria-hidden", "true");
+      this.host.appendChild(card);
+      card.addEventListener("click", function (e) {
+        if (e.target.closest(".action")) return;
+        var cid = self.cardId;
+        self.setHover(null);
+        if (cid) self.onSelect(cid, null);
+      });
+      // Onto the card from the map, the country stays hovered; off the card, unless back onto the map, it does not.
+      card.addEventListener("pointerleave", function (e) { if (!(e.relatedTarget && self.svg.contains(e.relatedTarget))) self.setHover(null); });
+      card.addEventListener("wheel", function (e) { self.setHover(null); }, { passive: true });
+    }
+    if (this.cardId !== id) {
+      this.cardId = id;
+      var m = (p.media || []).filter(function (x) { return x.src; })[0];
+      var ext = /^https?:/.test(p.url) && p.url.indexOf(location.origin) !== 0;
+      var esc = function (t) { return String(t == null ? "" : t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+      card.innerHTML = (m ? '<div class="map-card-pic"><img src="' + esc(m.src) + '" alt="" decoding="async" /></div>' : "") +
+        '<div class="map-card-body"><div class="map-card-text"><p class="map-card-name">' + esc(p.name) + '</p><p class="map-card-sub">' + esc(p.domain || "").replace(/\//g, "/<wbr>") + "</p></div>" +
+        '<a class="action action-visit" href="' + esc(p.url) + '"' + (ext ? ' target="_blank" rel="noopener noreferrer"' : "") + ' tabindex="-1"><span class="action-dot"><svg class="ic" aria-hidden="true"><use href="#i-visit" /></svg></span><span>Visit</span></a></div>';
+      card.classList.toggle("has-pic", !!m);
+    }
+    this.cardAt = at || this.cardAt || null;
+    card.classList.add("is-on");
+    this._placeCard();
+  };
+  // Below the country's name where it is shown on screen, else below the pointer; kept inside the map.
+  MapView.prototype._placeCard = function () {
+    var card = this.cardEl, id = this.cardId;
+    if (!card || !card.classList.contains("is-on") || !id || !this.world) return;
+    var hr = this.host.getBoundingClientRect(), cw = card.offsetWidth, ch = card.offsetHeight;
+    var it = null;
+    for (var i = 0; i < this.labels.length; i++) { var c = this.labels[i]; if (c.country === id && c.l.kind === "country" && c.shown) { it = c; break; } }
+    var cx, top, above;
+    if (it) {
+      var b = it.el.getBoundingClientRect();
+      cx = (b.left + b.right) / 2 - hr.left; top = b.bottom - hr.top + 8; above = b.top - hr.top - 8;
+    } else if (this.cardAt) {
+      cx = this.cardAt[0] - hr.left; top = this.cardAt[1] - hr.top + 22; above = this.cardAt[1] - hr.top - 14;
+    } else { card.classList.remove("is-on"); return; }
+    var r = this.rect(), pad = 10;
+    var x = Math.max(r.l + pad, Math.min(cx - cw / 2, r.r - cw - pad));
+    var y = top + ch > r.b - pad && above - ch > r.t + pad ? above - ch : top;
+    card.style.transform = "translate(" + Math.round(x) + "px," + Math.round(y) + "px)";
   };
 
   MapView.prototype._labels = function (g) {
@@ -845,6 +909,12 @@
     if (z >= 3.3 && this.detail && !this.anim && !this.interacting) this._loadChunks();
     if (z >= 1.3 && !this.detailAsked && !this.anim && !this.interacting) this._loadDetail();
     this.placeLabels();
+    if (this.hotId) {
+      // The hovered name: blue on whichever copy it is drawn on now, and the card kept beneath it.
+      var hot = this.hotId;
+      $$('.k-country[data-id="' + hot + '"]', this.labelLayer).forEach(function (e) { e.classList.add("is-hot"); });
+      this._placeCard();
+    }
     if (!this.anim && !this.interacting) this.tiles.update();
     this._paintGround();
     if (this.onDraw) this.onDraw(this);
@@ -1050,6 +1120,7 @@
     this.selected = id && this.shapes[id] ? id : null;
     this.selectedProvince = this.selected && province && this.shapes[id].provinces[province] ? province : null;
     this.hover = null;
+    this._card(null);
     this._tint();
     if (!this.selected) { this.render(); return; }
     var sel = this.selectedProvince;
@@ -1105,6 +1176,7 @@
         drag = null; moved = 99;
       }
       self.host.classList.add("is-grabbing");
+      if (self.hover) self.setHover(null);
     });
     // A mouse resting over a country tints it.
     var hoverRaf = 0, hoverAt = null;
@@ -1112,9 +1184,13 @@
       if (e.pointerType !== "mouse" || pointers.size || !self.world) return;
       hoverAt = [e.clientX, e.clientY];
       if (hoverRaf) return;
-      hoverRaf = requestAnimationFrame(function () { hoverRaf = 0; if (!pointers.size && hoverAt) self.setHover(self.hitAt(hoverAt[0], hoverAt[1])); });
+      hoverRaf = requestAnimationFrame(function () { hoverRaf = 0; if (!pointers.size && hoverAt) self.setHover(self.hitAt(hoverAt[0], hoverAt[1]), hoverAt); });
     });
-    el.addEventListener("pointerleave", function () { hoverAt = null; if (self.world) self.setHover(null); });
+    el.addEventListener("pointerleave", function (e) {
+      hoverAt = null;
+      if (self.cardEl && e.relatedTarget && self.cardEl.contains(e.relatedTarget)) return;
+      if (self.world) self.setHover(null);
+    });
     el.addEventListener("pointermove", function (e) {
       if (!pointers.has(e.pointerId)) return;
       var prev = pointers.get(e.pointerId);

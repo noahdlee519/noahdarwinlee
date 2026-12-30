@@ -47,15 +47,7 @@
   function isPhone() { return phoneQuery.matches; }
   function external(url) { return /^https?:/.test(url) && url.indexOf(location.origin) !== 0; }
   function linkAttrs(url) { return 'href="' + esc(url) + '"' + (external(url) || /\.pdf$/.test(url) ? ' target="_blank" rel="noopener noreferrer"' : ""); }
-  function list(items) {
-    if (items.length < 2) return items.join("");
-    if (items.length === 2) return items[0] + " and " + items[1];
-    return items.slice(0, -1).join(", ") + ", and " + items[items.length - 1];
-  }
-  function fmtKm(n) {
-    var p = Math.pow(10, Math.max(0, Math.floor(Math.log10(n)) - 2));
-    return (Math.round(n / p) * p).toLocaleString("en-US");
-  }
+
 
   var toastTimer = 0;
   function toast(text) {
@@ -108,7 +100,7 @@
 
   // ------------------------------------------------------------------ countries as little maps
 
-  // Each country's shape as a symbol, for search results, lists, and the panel's locator.
+  // Each country's shape as a symbol, for search results and lists.
   function buildShapes() {
     var sprite = $("#country-sprite");
     if (!sprite) {
@@ -130,19 +122,6 @@
   }
   function glyph(id) {
     return '<span class="glyph" aria-hidden="true"><svg><use href="#c-' + id + '" /></svg></span>';
-  }
-
-  // The world with one country picked out, as an atlas's locator map.
-  function locator(id, province) {
-    var w = state.world;
-    var proj = w.projects.filter(function (p) { return p.id === id; })[0];
-    var prov = province && proj.provinces ? proj.provinces.filter(function (v) { return v.id === province; })[0] : null;
-    return '<svg class="locator" viewBox="0 0 ' + w.width + " " + w.height + '" aria-hidden="true" preserveAspectRatio="xMidYMid meet">' +
-      '<rect width="' + w.width + '" height="' + w.height + '" style="fill: var(--m-water)" />' +
-      '<path d="' + w.coast + '" style="fill: var(--m-locator-land); stroke: var(--m-line)" stroke-width="2" />' +
-      '<path d="' + proj.path + '" fill="' + (prov ? "#f6c592" : "#e68019") + '" />' +
-      (prov ? '<path d="' + prov.path + '" fill="#e68019" />' : "") +
-      "</svg>";
   }
 
   // A country with no screenshots is shown as its own piece of the map: its land, its neighbours, and its seas.
@@ -181,18 +160,6 @@
     var cy = Math.min(b.y + b.h + fs * (0.9 + (lines.length - 1) * 0.55), y + vh - fs * (0.6 + (lines.length - 1) * 1.1));
     return '<text class="terrain-name" x="' + cx.toFixed(1) + '" y="' + cy.toFixed(1) + '" font-size="' + fs.toFixed(2) + '" letter-spacing="' + spacing.toFixed(2) + '" stroke-width="' + (fs * 0.22).toFixed(2) + '" text-anchor="middle">' +
       lines.map(function (s, k) { return '<tspan x="' + cx.toFixed(1) + '" dy="' + (k ? 1.1 * fs : (0.35 - (lines.length - 1) * 0.55) * fs).toFixed(2) + '">' + esc(s) + "</tspan>"; }).join("") + "</text>";
-  }
-
-  function capitalOf(id) {
-    var l = state.world.labels.filter(function (x) { return x.kind === "capital" && x.of === id; })[0];
-    return l ? l.text : null;
-  }
-  function watersOf(p) {
-    var words = [].concat(p.names.water || [], p.names.river || [], p.names.lake || []);
-    var kinds = { ocean: 0, sea: 1, strait: 2, lake: 3, river: 4 };
-    return state.world.labels.filter(function (l) {
-      return l.kind in kinds && words.some(function (w) { return new RegExp("(^|\\s)" + w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(\\s|$)").test(l.text); });
-    }).sort(function (a, b) { return kinds[a.kind] - kinds[b.kind]; }).map(function (l) { return l.text; });
   }
 
   // ------------------------------------------------------------------ the panel's views
@@ -263,9 +230,6 @@
   function viewProject(id, province) {
     var p = state.byId[id];
     var prov = province && p.provinces ? p.provinces.filter(function (v) { return v.id === province; })[0] : null;
-    var cap = capitalOf(id), sh = state.shapes[id];
-    var area = sh ? fmtKm(sh.area * Math.pow(state.world.scale.kmPerUnit, 2)) : null;
-    var waters = watersOf(p);
     var h = "";
     var media = prov ? prov.media : p.media;
     h += topPicture(media, id);
@@ -293,15 +257,6 @@
         return "<h4>" + esc(u.title) + "</h4><ul>" + u.items.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>";
       }).join("") + "</details>";
     }
-    // The atlas entry: where the country lies, its capital, its size, and the waters named in its words.
-    h += '<section class="block atlas"><h3 class="block-title">In the atlas</h3><div class="atlas-grid">' + locator(id, province) + '<dl class="facts">';
-    if (cap) h += "<div><dt>Capital</dt><dd>" + esc(cap) + "</dd></div>";
-    if (area) h += "<div><dt>Area</dt><dd>" + area + " km²</dd></div>";
-    if (p.provinces) h += "<div><dt>Provinces</dt><dd>" + p.provinces.length + "</dd></div>";
-    h += '<div><dt>World</dt><dd><button class="link-btn" type="button" data-next-world>' + esc(state.world.name) + "</button></dd></div>";
-    h += "</dl></div>";
-    if (waters.length) h += '<p class="waters">Waters named for it: ' + esc(list(waters)) + "</p>";
-    h += "</section>";
     return h;
   }
 

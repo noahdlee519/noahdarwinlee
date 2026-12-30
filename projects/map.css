@@ -20,7 +20,6 @@
   --m-dot: #ffffff;
   --m-sel-ink: #b85d06;
   --m-hover: #26262a;
-  --m-locator-land: #f4f6f2;
   --m-province-label: #606266;
   --m-sel-opacity: 0.15;
 }
@@ -369,6 +368,90 @@ textarea {
 .k-country.is-on {
   pointer-events: auto;
   cursor: pointer;
+}
+
+/* A hovered country's name, as Google Maps marks a hovered place. */
+.k-country.is-hot text {
+  fill: var(--accent);
+}
+
+/* The card under a hovered country's name. */
+.map-card {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 3;
+  width: 252px;
+  border-radius: 12px;
+  background: var(--raised);
+  box-shadow: 0 1px 3px rgba(var(--shadow-rgb), 0.18), 0 8px 26px rgba(var(--shadow-rgb), 0.18);
+  overflow: hidden;
+  cursor: pointer;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 120ms ease, visibility 0s linear 120ms;
+  font-family: var(--font);
+  color: var(--ink);
+}
+
+.map-card.is-on {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition: opacity 120ms ease;
+}
+
+.map-card-pic {
+  aspect-ratio: 2 / 1;
+  background: var(--hair);
+}
+
+.map-card-pic img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+.map-card-body {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 10px 12px 16px;
+}
+
+.map-card-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.map-card-name {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.map-card-sub {
+  margin: 3px 0 0;
+  font-size: 13px;
+  line-height: 1.3;
+  color: var(--ink-3);
+  overflow-wrap: break-word;
+}
+
+.map-card .action {
+  flex: none;
+  width: 64px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .map-card,
+  .map-card.is-on {
+    transition: none;
+  }
 }
 
 .k-capital text {
@@ -996,7 +1079,7 @@ body:not(.is-panel) .panel-tab .ic {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: top center;
+  object-position: center;
 }
 
 .hero::before {
@@ -1093,7 +1176,7 @@ body:not(.is-panel) .panel-tab .ic {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: top center;
+  object-position: center;
 }
 
 /* On the top picture, the way to all of them, as a mapping app's place panel has it. */
@@ -1151,7 +1234,7 @@ body:not(.is-panel) .panel-tab .ic {
 
 .photos .slide img,
 .photos .slide video {
-  object-position: top center;
+  object-position: center;
 }
 
 .terrain-name {
@@ -1433,54 +1516,6 @@ body:not(.is-panel) .panel-tab .ic {
 
 .uses li + li {
   margin-top: 4px;
-}
-
-/* The atlas entry. */
-.atlas-grid {
-  display: grid;
-  grid-template-columns: 156px 1fr;
-  gap: 16px;
-  align-items: start;
-}
-
-.locator {
-  display: block;
-  width: 156px;
-  height: auto;
-  aspect-ratio: 2 / 1;
-  border-radius: 6px;
-  box-shadow: inset 0 0 0 1px rgba(var(--shadow-rgb), 0.08);
-}
-
-.facts {
-  display: grid;
-  gap: 6px;
-  margin: 0;
-}
-
-.facts div {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  font-size: 14px;
-  line-height: 1.35;
-}
-
-.facts dt {
-  color: var(--ink-3);
-}
-
-.facts dd {
-  margin: 0;
-  font-weight: 500;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-
-.waters {
-  margin-top: 14px !important;
-  color: var(--ink-2);
-  font-size: 14px !important;
 }
 
 .link-btn {
@@ -2575,14 +2610,6 @@ body:not(.is-panel) .panel-tab .ic {
     margin: 8px 0 0;
   }
 
-  .atlas-grid {
-    grid-template-columns: 132px 1fr;
-  }
-
-  .locator {
-    width: 132px;
-  }
-
   .toast {
     left: 50%;
     bottom: calc(var(--map-bottom, 200px) + 16px);
@@ -2886,7 +2913,7 @@ body:not(.is-panel) .panel-tab .ic {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: top center;
+  object-position: center;
 }
 
 .viewer {

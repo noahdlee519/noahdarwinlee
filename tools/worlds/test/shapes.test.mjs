@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { WORLDS, buildLand, buildNations } from '../world.mjs';
 import { shapeSpecials } from '../shapes.mjs';
-import { shapeFrontiers, piecesOf, sharedBorder } from '../frontiers.mjs';
+import { shapeFrontiers, trimThin, piecesOf, sharedBorder } from '../frontiers.mjs';
 import { coastDistance, landmasses } from '../terrain.mjs';
 import { pathLines } from '../geom.mjs';
 import { THEMED_PLACES } from '../cultures.mjs';
@@ -28,6 +28,9 @@ test('the borders\' new shapes keep the flagships whole and in order, every capi
     const dist = coastDistance(world.land, world.width, world.height);
     const done = shapeFrontiers({ owner: nations.owner, land: world.land, width: world.width, height: world.height, projects, nations, rng: world.rng, dist, hydro: world.hydro });
     for (const f of done) kinds.set(f.kind, (kinds.get(f.kind) || 0) + 1);
+    // Slivers given to the neighbours, and none left that could be (a second pass finds nothing more to give).
+    trimThin({ owner: nations.owner, land: world.land, width: world.width, height: world.height, projects, nations });
+    assert.deepEqual(trimThin({ owner: nations.owner, land: world.land, width: world.width, height: world.height, projects, nations }), [], `${name}: a sliver was left`);
     const { owner } = nations, W = world.width, H = world.height, N = W * H;
     // The areas as kept agree with the map.
     const areas = new Array(projects.length).fill(0);
@@ -50,8 +53,10 @@ test('the borders\' new shapes keep the flagships whole and in order, every capi
     if (sharedBorder(owner, idx('chronia'), idx('uchronia'), W, H) > 0) paired++;
   }
   assert.ok(paired >= names.length - 4, `CHRONIA borders UCHRONIA in only ${paired} of ${names.length} worlds`);
-  for (const k of ['corridor', 'island', 'lake']) assert.ok((kinds.get(k) || 0) >= 6, `only ${kinds.get(k) || 0} ${k} borders in ${names.length} worlds`);
-  assert.ok((kinds.get('ribbon') || 0) >= 1, 'no long thin coastal country');
+  // No corridors since 29 December 2026: a strip a few units wide down a border read as nobody's land.
+  assert.equal(kinds.get('corridor') || 0, 0, 'a corridor was drawn');
+  for (const k of ['island', 'lake']) assert.ok((kinds.get(k) || 0) >= 6, `only ${kinds.get(k) || 0} ${k} borders in ${names.length} worlds`);
+  assert.equal(kinds.get('ribbon') || 0, 0, 'a long thin coastal country was drawn');
 });
 
 test('Braidable is a braided delta of interlaced islands, and the portfolio a compact island with a round harbour', () => {
@@ -132,11 +137,12 @@ const worlds = skip ? [] : JSON.parse(readFileSync(new URL('index.json', dir), '
 
 test('across the twenty worlds, every new kind of border turns up, and most worlds have several', { skip }, () => {
   const count = (kind) => worlds.filter((w) => w.detail.shapes && w.detail.shapes.frontiers.some((f) => f.kind === kind)).length;
-  const want = { ribbon: 4, corridor: 8, island: 12, lake: 12, town: 12, river: 8 };
+  const want = { island: 12, lake: 12, town: 12, river: 8 };
   for (const [kind, n] of Object.entries(want)) assert.ok(count(kind) >= n, `${kind} borders in only ${count(kind)} worlds`);
-  for (const w of worlds) assert.ok(new Set(w.detail.shapes.frontiers.map((f) => f.kind)).size >= 3, `${w.name}: only ${w.detail.shapes.frontiers.length} new borders`);
-  // A corridor runs a long way, to the sea or to a great river.
-  for (const w of worlds) for (const f of w.detail.shapes.frontiers.filter((q) => q.kind === 'corridor')) assert.ok(f.length >= 50 && (f.to === 'sea' || f.to === 'river'), `${w.name}: a corridor of ${f.length}`);
+  // (Two kinds at least: with the corridors gone, a world may have only two.)
+  for (const w of worlds) assert.ok(new Set(w.detail.shapes.frontiers.map((f) => f.kind)).size >= 2, `${w.name}: only ${w.detail.shapes.frontiers.length} new borders`);
+  // No corridors or ribbons: a long strip down a border or a coast read as nobody's land (Noah, 29 December 2026).
+  for (const w of worlds) assert.ok(!w.detail.shapes.frontiers.some((q) => q.kind === 'corridor' || q.kind === 'ribbon'), `${w.name}: a corridor or a ribbon`);
 });
 
 test('the exclave\'s own border is never the disputed one', { skip }, () => {

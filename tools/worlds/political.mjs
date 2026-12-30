@@ -470,39 +470,51 @@ export function buildCountries({ land, elev, width, height, projects, rng, hydro
     if (ids.length < parts.length) throw new Error('a landmass is too small for the countries planned on it');
     // Seeds. Flagships spread out across the mass; small countries take
     // exposed coastal spots (peninsulas and headlands) away from one another.
-    const chosen = [];
-    const spread = (id) => { let d = Infinity; for (const c of chosen) d = Math.min(d, Math.hypot(cells[id].x - cells[c].x, cells[id].y - cells[c].y)); return d; };
-    const order = parts.map((_, i) => i).sort((a, b) => (parts[a].kind === parts[b].kind ? parts[b].target - parts[a].target : parts[a].kind === 'flag' ? -1 : 1));
-    for (const pi of order) {
-      const part = parts[pi];
-      let best = -1, bestScore = -Infinity;
-      for (const id of ids) {
-        if (chosen.includes(id)) continue;
-        const c = cells[id];
-        let score;
-        if (part.kind === 'flag') {
-          score = chosen.length ? Math.min(spread(id), 400 * S) : r.next() * 100;
-          score += r.next() * 40 * S;
-          // UCHRONIA's seat is set beside CHRONIA's, about the two countries' radii apart, so they share a border.
-          const mate = part.f === 2 ? parts.find((q) => q.kind === 'flag' && q.f === 0 && q.seed !== undefined) : null;
-          if (mate) {
-            const want = (Math.sqrt(mate.target) + Math.sqrt(part.target)) * 0.5;
-            const d = Math.hypot(cells[id].x - cells[mate.seed].x, cells[id].y - cells[mate.seed].y);
-            score = -Math.abs(d - want) + Math.min(spread(id), want) * 0.3 + r.next() * 6 * S;
+    // A seating whose partition leaves a flagship well off its size (a seed boxed in on a peninsula, say) is tried
+    // again from fresh seeds, a few times, and the closest kept (29 December 2026).
+    let label = null, bestErr = Infinity, bestSeeds = null;
+    for (let attempt = 0; attempt < 8; attempt++) {
+      const chosen = [];
+      const spread = (id) => { let d = Infinity; for (const c of chosen) d = Math.min(d, Math.hypot(cells[id].x - cells[c].x, cells[id].y - cells[c].y)); return d; };
+      const order = parts.map((_, i) => i).sort((a, b) => (parts[a].kind === parts[b].kind ? parts[b].target - parts[a].target : parts[a].kind === 'flag' ? -1 : 1));
+      for (const pi of order) {
+        const part = parts[pi];
+        let best = -1, bestScore = -Infinity;
+        for (const id of ids) {
+          if (chosen.includes(id)) continue;
+          const c = cells[id];
+          let score;
+          if (part.kind === 'flag') {
+            score = chosen.length ? Math.min(spread(id), 400 * S) : r.next() * 100;
+            score += r.next() * 40 * S;
+            // UCHRONIA's seat is set beside CHRONIA's, about the two countries' radii apart, so they share a border.
+            const mate = part.f === 2 ? parts.find((q) => q.kind === 'flag' && q.f === 0 && q.seed !== undefined) : null;
+            if (mate) {
+              const want = (Math.sqrt(mate.target) + Math.sqrt(part.target)) * 0.5;
+              const d = Math.hypot(cells[id].x - cells[mate.seed].x, cells[id].y - cells[mate.seed].y);
+              score = -Math.abs(d - want) + Math.min(spread(id), want) * 0.3 + r.next() * 6 * S;
+            }
+          } else {
+            if (!c.coast) continue;
+            const reach = Math.sqrt(part.target) * 0.9;
+            score = seaShare(c.x, c.y, reach) * 260 * S + Math.min(spread(id), 260 * S) * 0.7 + r.next() * 50 * S;
           }
-        } else {
-          if (!c.coast) continue;
-          const reach = Math.sqrt(part.target) * 0.9;
-          score = seaShare(c.x, c.y, reach) * 260 * S + Math.min(spread(id), 260 * S) * 0.7 + r.next() * 50 * S;
+          if (score > bestScore) { bestScore = score; best = id; }
         }
-        if (score > bestScore) { bestScore = score; best = id; }
+        if (best < 0) best = ids.find((id) => !chosen.includes(id));
+        part.seed = best;
+        part.pinned = part.kind === 'small';
+        chosen.push(best);
       }
-      if (best < 0) best = ids.find((id) => !chosen.includes(id));
-      part.seed = best;
-      part.pinned = part.kind === 'small';
-      chosen.push(best);
+      const got = partition(cells, ids, parts, r);
+      const sizes = new Float64Array(parts.length);
+      for (const id of ids) if (got[id] >= 0) sizes[got[id]] += cells[id].areaEff;
+      let worst = 0;
+      parts.forEach((part, pi) => { if (part.kind === 'flag') worst = Math.max(worst, Math.abs(sizes[pi] - part.target) / part.target); });
+      if (worst < bestErr) { bestErr = worst; label = got; bestSeeds = parts.map((p) => p.seed); }
+      if (worst < 0.05) break;
     }
-    const label = partition(cells, ids, parts, r);
+    parts.forEach((part, pi) => { part.seed = bestSeeds[pi]; });
     parts.forEach((part, pi) => {
       const mine = ids.filter((id) => label[id] === pi);
       if (part.kind === 'flag') for (const id of mine) cellOwner[id] = flagships[part.f].index;

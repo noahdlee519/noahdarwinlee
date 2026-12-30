@@ -1,8 +1,5 @@
 // Borders with history in them, after the shapes real borders take:
 //
-//   ribbon     a long, thin country down a coast (a strip of its neighbour's shore, its own interior given back)
-//   corridor   a panhandle: a narrow strip down the line between two neighbours, from a third country to the sea or
-//              to a great river (as the Caprivi Strip reaches the Zambezi)
 //   island     an island shared by two countries, the line across it surveyed straight or left irregular
 //   lake       a border through a lake, on the line halfway between its shores
 //   town jog   a border that steps out round a town the other side holds
@@ -13,7 +10,7 @@
 // country, each capital in its own country, and CHRONIA beside UCHRONIA if it was. Countries with provinces
 // (Dealdesk) are left alone.
 
-import { clamp, makeNoise } from './rng.mjs';
+import { makeNoise } from './rng.mjs';
 import { landmasses } from './terrain.mjs';
 
 const N4 = (i, W, N) => { const x = i % W; return [x > 0 ? i - 1 : -1, x < W - 1 ? i + 1 : -1, i - W >= 0 ? i - W : -1, i + W < N ? i + W : -1]; };
@@ -108,150 +105,6 @@ export function axesOf(pixels, W) {
   return { cx: mx + 0.5, cy: my + 0.5, ux, uy, sa: Math.sqrt(a / pixels.length), sb: Math.sqrt(b / pixels.length) };
 }
 
-// ---------------------------------------------------------------- ribbon --
-
-function ribbon(ctx, r, dist, lakes) {
-  const { owner, W, H, N, projects, nations, areas, smalls, flags, free } = ctx;
-  const S = W / 1600;
-  for (const s of r.shuffle(smalls.slice())) {
-    if (!free(s) || ctx.shaped(s)) continue;
-    // Its flagship neighbour with the longest shared border.
-    let F = -1, best = 0;
-    for (const f of flags) { if (!free(f)) continue; const n = sharedBorder(owner, s, f, W, H); if (n > best) { best = n; F = f; } }
-    if (F < 0 || best < 30 * S) continue;
-    const D = clamp(Math.round(Math.sqrt(areas[s] / 18)), Math.round(8 * S), Math.round(14 * S));
-    // Some 15 to 25 times as long as it is wide.
-    const T = Math.min(areas[s], D * D * r.range(15, 25));
-    const capOf = (k) => nations.capitals.find((c) => c.id === projects[k].id);
-    const others = nations.capitals.filter((c) => c.id !== projects[s].id);
-    const nearCap = (i) => { const x = i % W, y = (i / W) | 0; return others.some((c) => Math.abs(c.x - x) < 10 * S && Math.abs(c.y - y) < 10 * S); };
-    const band = (i) => ctx.land[i] && dist[i] <= D && (owner[i] === s || owner[i] === F) && !nearCap(i) && (i % W) > 12 && (i % W) < W - 12;
-    const seeds = [];
-    for (let i = 0; i < N; i++) if (owner[i] === s && dist[i] <= D && band(i)) seeds.push(i);
-    if (seeds.length < T * 0.06) continue;
-    // Out along the coast from the country's own shore.
-    const seen = new Uint8Array(N), order = [], q = seeds.slice();
-    for (const i of seeds) seen[i] = 1;
-    let head = 0;
-    while (head < q.length && order.length < T) {
-      const i = q[head++];
-      order.push(i);
-      for (const j of N4(i, W, N)) if (j >= 0 && !seen[j] && band(j)) { seen[j] = 1; q.push(j); }
-    }
-    if (order.length < T * 0.5) continue;
-    const ax = axesOf(order, W);
-    const mine = new Uint8Array(N);
-    for (const i of order) mine[i] = 1;
-    // Thin: as much edge as a strip D wide (a lump of the same area has far less).
-    let edge = 0;
-    for (const i of order) if (N4(i, W, N).some((j) => j < 0 || !mine[j])) edge++;
-    if (edge < (1.25 * order.length) / D) continue;
-    const before = ctx.snapshot([s, F]);
-    ctx.begin();
-    for (const i of order) ctx.set(i, s);
-    // The country's old interior, on that landmass, goes to the flagship.
-    const mass = landmasses(ctx.land, W, H);
-    const m0 = mass.id[seeds[0]];
-    for (let i = 0; i < N; i++) if (owner[i] === s && !mine[i] && mass.id[i] === m0) ctx.set(i, F);
-    // Bits of the flagship's coast cut off from it by the strip join the strip.
-    const fc = capOf(F);
-    const keep = new Uint8Array(N);
-    for (const i of pieceAt(owner, Math.floor(fc.y) * W + Math.floor(fc.x), W, N)) keep[i] = 1;
-    for (let i = 0; i < N; i++) if (owner[i] === F && !keep[i] && mass.id[i] === m0) ctx.set(i, s);
-    // The capital: on the shore, where the strip began.
-    const cap = capOf(s);
-    const ci = Math.floor(cap.y) * W + Math.floor(cap.x);
-    let moved = null;
-    if (owner[ci] !== s) {
-      let bi = -1, bs = -Infinity;
-      for (const i of seeds) { if (owner[i] !== s || dist[i] > 2 || lakes[i]) continue; const sc = -Math.hypot((i % W) - cap.x, ((i / W) | 0) - cap.y) * 0.05 + r.next(); if (sc > bs) { bs = sc; bi = i; } }
-      if (bi < 0) { ctx.revert(); continue; }
-      moved = [cap.x, cap.y];
-      cap.x = (bi % W) + 0.5; cap.y = ((bi / W) | 0) + 0.5;
-    }
-    if (!ctx.ok(before)) { ctx.revert(); if (moved) [cap.x, cap.y] = moved; continue; }
-    return { kind: 'ribbon', of: projects[s].id, along: projects[F].id, width: D, length: Math.round(order.length / D) };
-  }
-  return null;
-}
-
-// -------------------------------------------------------------- corridor --
-
-function corridor(ctx, r, riverClass) {
-  const { owner, W, H, N, projects, free, ch, uch } = ctx;
-  const S = W / 1600;
-  // Pairs of neighbours with a long border.
-  const pairs = new Map();
-  for (let i = 0; i < N; i++) {
-    const a = owner[i];
-    if (!free(a)) continue;
-    for (const j of [i % W < W - 1 ? i + 1 : -1, i + W < N ? i + W : -1]) {
-      const b = j >= 0 ? owner[j] : -1;
-      if (!free(b) || b === a) continue;
-      const key = Math.min(a, b) * 64 + Math.max(a, b);
-      pairs.set(key, (pairs.get(key) || 0) + 1);
-    }
-  }
-  const list = r.shuffle([...pairs.entries()].filter(([key, n]) => n >= 40 * S && !(Math.min(ch, uch) * 64 + Math.max(ch, uch) === key)).map(([key]) => [key >> 6, key & 63]).sort((p, q) => p[0] - q[0] || p[1] - q[1]));
-  for (const [B, C] of list) {
-    if (ctx.shaped(B) || ctx.shaped(C)) continue;
-    // The band either side of their border.
-    const E = new Uint8Array(N);
-    let count = 0;
-    for (let i = 0; i < N; i++) {
-      const o = owner[i];
-      if (o !== B && o !== C) continue;
-      const other = o === B ? C : B;
-      for (const j of N4(i, W, N)) if (j >= 0 && owner[j] === other) { E[i] = 1; count++; break; }
-    }
-    if (count < 60) continue;
-    const near = (i, test) => { const x = i % W, y = (i / W) | 0; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue; if (test(yy * W + xx)) return true; } return false; };
-    // From where it meets the sea (or a great river), back along the border.
-    const toRiver = r.chance(0.3);
-    const parent = new Int32Array(N).fill(-2), depth = new Int32Array(N);
-    const q = [];
-    for (let i = 0; i < N; i++) if (E[i] && near(i, (j) => !ctx.land[j] || (toRiver && riverClass[j] >= 3))) { parent[i] = -1; q.push(i); }
-    if (!q.length) continue;
-    let head = 0;
-    const starts = [];
-    while (head < q.length) {
-      const i = q[head++], x = i % W;
-      if (depth[i] >= 55 * S && depth[i] <= 170 * S && near(i, (j) => free(owner[j]) && owner[j] !== B && owner[j] !== C)) starts.push(i);
-      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
-        if (!dx && !dy) continue;
-        const xx = x + dx, j = i + dy * W + dx;
-        if (xx < 0 || xx >= W || j < 0 || j >= N || !E[j] || parent[j] !== -2) continue;
-        parent[j] = i; depth[j] = depth[i] + 1; q.push(j);
-      }
-    }
-    for (const st of r.shuffle(starts).slice(0, 4)) {
-      // The third country, at the corridor's root.
-      let A = -1;
-      near(st, (j) => { const o = owner[j]; if (free(o) && o !== B && o !== C) { A = o; return true; } return false; });
-      if (A < 0 || ctx.shaped(A)) continue;
-      const path = [];
-      for (let i = st; i >= 0; i = parent[i]) path.push(i);
-      const h = r.range(2.2, 3.2) * S, R = Math.ceil(h);
-      const before = ctx.snapshot([A, B, C]);
-      ctx.begin();
-      for (const p of path) {
-        const px = p % W, py = (p / W) | 0;
-        for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) {
-          if (dx * dx + dy * dy > h * h) continue;
-          const xx = px + dx, yy = py + dy;
-          if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue;
-          const j = yy * W + xx;
-          if (owner[j] === B || owner[j] === C) ctx.set(j, A);
-        }
-      }
-      if (!ctx.ok(before)) { ctx.revert(); continue; }
-      const e = path[path.length - 1];
-      return { kind: 'corridor', of: projects[A].id, between: [projects[B].id, projects[C].id], to: toRiver && ctx.land[e] ? 'river' : 'sea', length: path.length, x: (st % W) + 0.5, y: ((st / W) | 0) + 0.5, ex: (e % W) + 0.5, ey: ((e / W) | 0) + 0.5 };
-    }
-  }
-  return null;
-}
-
 // ---------------------------------------------------------------- island --
 
 function shareIsland(ctx, r) {
@@ -330,11 +183,116 @@ export function shapeFrontiers({ owner, land, width: W, height: H, projects, nat
   const r = rng.fork('frontiers');
   const done = [];
   const plan = r.fork('plan');
-  if (plan.chance(0.5)) { const x = ribbon(ctx, r.fork('ribbon'), dist, hydro.lakes); if (x) done.push(x); }
-  if (plan.chance(0.75)) { const x = corridor(ctx, r.fork('corridor'), hydro.riverClass); if (x) done.push(x); }
+  // (Ribbons and corridors were dropped on 29 December 2026: a long strip winding down a coast or a border read as
+  // nobody's land, Noah said. Their draws are kept so the other shapes come out of the same random numbers.)
+  plan.chance(0.5);
+  plan.chance(0.75);
   if (plan.chance(0.8)) { const x = shareIsland(ctx, r.fork('island')); if (x) done.push(x); }
   done.push(...lakeLines(ctx, hydro.lakes));
   return done;
+}
+
+// -------------------------------------------------------------- thin strips --
+
+// trimThin({ owner, land, width, height, projects, nations, radius }) => [{ kind: 'trim', of, to, area }]
+// Where a country narrows to a strip less than about 2 * radius units across, between a neighbour and the sea or
+// between two neighbours, the strip goes to the neighbours, each pixel to the nearest one: a long, winding sliver
+// beside a border is hard to read as anyone's (Noah, 29 December 2026). Ground the strip cuts off from the country's
+// main body goes with it, if it is small. A peninsula or an island with no neighbour near is never thin. A strip is
+// kept if giving it away would move a capital or upset the size order; countries with provinces and the shaped ones
+// are left alone, and nothing goes to them.
+export function trimThin({ owner, land, width: W, height: H, projects, nations, radius }) {
+  const ctx = makeCtx({ owner, land, W, H, projects, nations });
+  const N = W * H, S = W / 1600, R = radius ?? 3.5 * S, Ri = Math.ceil(R);
+  const disc = [];
+  for (let dy = -Ri; dy <= Ri; dy++) for (let dx = -Ri; dx <= Ri; dx++) if (dx * dx + dy * dy <= R * R) disc.push([dx, dy]);
+  const foreign = (i, k) => land[i] && owner[i] >= 0 && owner[i] !== k;
+  const takes = (o) => ctx.free(o) && !ctx.shaped(o);
+  const capIndex = new Map(nations.capitals.map((c) => [projects.findIndex((p) => p.id === c.id), Math.floor(c.y) * W + Math.floor(c.x)]));
+  const disc2 = [], R2 = 2 * R, R2i = Math.ceil(R2);
+  for (let dy = -R2i; dy <= R2i; dy++) for (let dx = -R2i; dx <= R2i; dx++) if (dx * dx + dy * dy <= R2 * R2) disc2.push([dx, dy]);
+  const out = [];
+  for (let pass = 0; pass < 6; pass++) {
+    // Core: more than R from anything not the country's own, the sea included. Thin: not within R of the core, and
+    // within R of a neighbour's land.
+    const core = new Uint8Array(N), nearForeign = new Uint8Array(N);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const i = y * W + x, k = owner[i];
+      if (!land[i] || k < 0) continue;
+      let ok = 1, fo = 0;
+      for (const [dx, dy] of disc) {
+        const xx = x + dx, yy = y + dy;
+        if (xx < 0 || yy < 0 || xx >= W || yy >= H) { ok = 0; continue; }
+        const j = yy * W + xx;
+        if (owner[j] !== k || !land[j]) { ok = 0; if (foreign(j, k)) { fo = 1; break; } }
+      }
+      core[i] = ok; nearForeign[i] = fo;
+    }
+    const thin = new Uint8Array(N);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const i = y * W + x, k = owner[i];
+      if (!land[i] || k < 0 || core[i] || !nearForeign[i] || !takes(k)) continue;
+      let kept = 0;
+      for (const [dx, dy] of disc) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue; const j = yy * W + xx; if (core[j] && owner[j] === k) { kept = 1; break; } }
+      if (!kept) thin[i] = 1;
+    }
+    const seen = new Uint8Array(N);
+    let changed = 0;
+    for (let s0 = 0; s0 < N; s0++) {
+      if (!thin[s0] || seen[s0]) continue;
+      const k = owner[s0], comp = [s0];
+      seen[s0] = 1;
+      for (let h = 0; h < comp.length; h++) for (const j of N4(comp[h], W, N)) if (j >= 0 && thin[j] && !seen[j] && owner[j] === k) { seen[j] = 1; comp.push(j); }
+      const ci = capIndex.get(k);
+      // (A nick of a few pixels in a ragged border is no sliver.)
+      if (comp.length < 8 * S * S || comp.includes(ci)) continue;
+      const before = ctx.snapshot([k]);
+      // The ground given away: the strip, and what it alone joined to the country's main body (the piece with the
+      // capital, or the largest piece it touched), if that is small.
+      const give = new Uint8Array(N);
+      for (const i of comp) give[i] = 1;
+      {
+        const mark = new Int32Array(N).fill(-1), pieces = [];
+        for (const i of comp) for (const j of N4(i, W, N)) {
+          if (j < 0 || owner[j] !== k || give[j] || mark[j] >= 0) continue;
+          const id = pieces.length, px = [j];
+          mark[j] = id;
+          for (let h = 0; h < px.length; h++) for (const n of N4(px[h], W, N)) if (n >= 0 && owner[n] === k && !give[n] && mark[n] < 0) { mark[n] = id; px.push(n); }
+          pieces.push(px);
+        }
+        if (pieces.length > 1) {
+          let main = pieces.findIndex((px) => px.includes(ci));
+          if (main < 0) main = pieces.reduce((b, px, n) => (px.length > pieces[b].length ? n : b), 0);
+          const rest = pieces.filter((px, n) => n !== main && !px.includes(ci));
+          const extra = rest.reduce((t, px) => t + px.length, 0);
+          if (extra > ctx.areas[k] * 0.3 || rest.some((px) => [...capIndex.values()].some((c) => px.includes(c)))) continue;
+          for (const px of rest) for (const i of px) { give[i] = 1; comp.push(i); }
+        }
+      }
+      // Each pixel to the nearest neighbour that can take it.
+      const to = new Int32Array(comp.length).fill(-1), at = new Map(comp.map((i, n) => [i, n]));
+      const q = [];
+      comp.forEach((i, n) => { for (const j of N4(i, W, N)) if (j >= 0 && foreign(j, k) && !give[j] && takes(owner[j])) { to[n] = owner[j]; q.push(n); break; } });
+      for (let h = 0; h < q.length; h++) for (const j of N4(comp[q[h]], W, N)) { const m = at.get(j); if (m !== undefined && to[m] < 0) { to[m] = to[q[h]]; q.push(m); } }
+      if (to.some((v) => v < 0)) continue;
+      // Only where the neighbour is broad nearby: a strip handed to a neighbour that is itself a sliver there would
+      // only be a sliver of the neighbour's, and would come back.
+      const broad = (i, g) => { const x = i % W, y = (i / W) | 0; for (const [dx, dy] of disc2) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue; const j = yy * W + xx; if (core[j] && owner[j] === g) return true; } return false; };
+      let narrow = 0;
+      comp.forEach((i, n) => { if (!broad(i, to[n])) narrow++; });
+      if (narrow > comp.length * 0.2) continue;
+      const gets = new Set(to);
+      for (const g of gets) before.set(g, piecesOf(owner, g, W, H));
+      ctx.begin();
+      comp.forEach((i, n) => ctx.set(i, to[n]));
+      if (!ctx.ok(before)) { ctx.revert(); continue; }
+      for (const i of comp) seen[i] = 1;
+      changed++;
+      if (comp.length >= 20 * S * S) out.push({ kind: 'trim', of: projects[k].id, to: [...gets].map((g) => projects[g].id), area: comp.length });
+    }
+    if (!changed) break;
+  }
+  return out;
 }
 
 // ------------------------------------------------------------ town jogs --

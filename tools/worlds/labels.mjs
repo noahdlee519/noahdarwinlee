@@ -552,6 +552,18 @@ export function placeLabels({ owner, provinces, projects, width, height, rng, ex
     // smaller until it clears it, so the capital can be named too.
     const overDot = () => labelRects(label, 0.9 * S).some((rc) => capitalDots.some((t) => rectsOverlap(rc, { cx: t.x, cy: t.y, hw: 3.6 * S, hh: 3.6 * S, cos: 1, sin: 0 })));
     for (let n = 0; n < 6 && label.size * 0.93 >= floor && overDot(); n++) label.size = Math.round(label.size * 0.93 * 100) / 100;
+    // Still over a dot: moved off it a few units, as little as will do, staying on the country's own land.
+    if (overDot()) {
+      const x0 = label.x, y0 = label.y;
+      let moved = false;
+      for (let d = 1.5; d <= 9 && !moved; d += 1.5) for (let q = 0; q < 12 && !moved; q++) {
+        const t = (q / 12) * Math.PI * 2, x = x0 + Math.cos(t) * d * S, y = y0 + Math.sin(t) * d * S, i = Math.floor(y) * W + Math.floor(x);
+        if (x < 2 || y < 2 || x >= W - 2 || y >= H - 2 || owner[i] !== index) continue;
+        label.x = x; label.y = y;
+        if (!overDot()) moved = true;
+      }
+      if (!moved) { label.x = x0; label.y = y0; }
+    }
     label.minZoom = zoomFor(label.size, flagship ? 11 : 9.8);
     commit(label);
     countryLabel.set(index, label);
@@ -619,6 +631,8 @@ export function placeLabels({ owner, provinces, projects, width, height, rng, ex
       const spots = [[w / 2 + gap, 0], [-w / 2 - gap, 0], [0, -hh - size * 0.55], [0, hh + size * 0.55], [w / 2 + gap * 0.8, -hh * 1.6], [w / 2 + gap * 0.8, hh * 1.6], [-w / 2 - gap * 0.8, -hh * 1.6], [-w / 2 - gap * 0.8, hh * 1.6]];
       // (Last of all, a little further off: below, above, and to either side.)
       if (k < 0.6) spots.push([0, hh + size * 1.4], [0, -hh - size * 1.4], [w / 2 + gap * 2.2, 0], [-w / 2 - gap * 2.2, 0]);
+      // (And for a capital still unnamed, further off still, all round: a capital is always named.)
+      if (k < 0.6 && town.capital) for (const rr of [1.8, 2.6, 3.4]) for (let q = 0; q < 16; q++) { const t = (q / 16) * Math.PI * 2; spots.push([Math.cos(t) * (w / 2 + gap * rr), Math.sin(t) * (hh + size * rr)]); }
       for (const [dx, dy] of spots) {
         const label = { id: `town-${labels.length}`, kind: town.capital ? 'capital' : 'town', text, lines, x: town.x + dx, y: town.y + dy, size, angle: 0, spacing: 0, minZoom: town.capital && projects.find((p) => p.id === town.id)?.tier === 'flagship' ? 1 : zoomFor(size, 9.8), dot: [Math.round(town.x * 10) / 10, Math.round(town.y * 10) / 10] };
         if (town.capital) label.of = town.id;

@@ -740,6 +740,50 @@
     "media": []
   },
   {
+    "id": "projector",
+    "name": "Projector",
+    "tier": "small",
+    "names": {
+      "water": ["Bookmarks", "Hyperlinks"],
+      "river": ["Link"],
+      "lake": ["Homepage"]
+    },
+    "url": "/projector/",
+    "domain": "noahdarwinlee.com/projector",
+    "blurb": "Pick what you like and get a handful of interesting websites to visit, from a list of 100 chosen by hand.",
+    "tagline": "Pick what you like and get a handful of interesting websites to visit, from a list of 100 chosen by hand.",
+    "media": [
+      {
+        "src": "/art/web/materials/shot-projector-800.webp",
+        "srcset": "/art/web/materials/shot-projector-800.webp 800w, /art/web/materials/shot-projector-1600.webp 1600w",
+        "alt": "Projector’s twelve category cards, from Maps and Games to Good reading and Personal sites",
+        "caption": "The categories to pick from"
+      }
+    ]
+  },
+  {
+    "id": "world-heritage",
+    "name": "World Heritage Map",
+    "tier": "small",
+    "names": {
+      "water": ["Heritage", "Wonders"],
+      "river": ["Pilgrim"],
+      "lake": ["Monument"]
+    },
+    "url": "/world-heritage/",
+    "domain": "noahdarwinlee.com/world-heritage",
+    "blurb": "Every UNESCO World Heritage site on one map, with photos, descriptions, and filters.",
+    "tagline": "Every UNESCO World Heritage site on one map, with photos, descriptions, and filters.",
+    "media": [
+      {
+        "src": "/art/web/materials/shot-world-heritage-800.webp",
+        "srcset": "/art/web/materials/shot-world-heritage-800.webp 800w, /art/web/materials/shot-world-heritage-1600.webp 1600w",
+        "alt": "The World Heritage map, with every site on one map of the world and the filters above it",
+        "caption": "Every site on one map"
+      }
+    ]
+  },
+  {
     "id": "dragonfly",
     "name": "Dragonfly Agency",
     "tier": "small",

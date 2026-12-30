@@ -141,7 +141,8 @@ test('cities are drawn close in from their own outlines, and the larger have nam
 test('borders: an exclave in most worlds, held whole by its country, and a disputed stretch drawn apart', { skip }, () => {
   let exclaves = 0, disputed = 0;
   for (const w of worlds) {
-    if (w.data.disputed) { disputed++; assert.ok(pathLines(w.data.disputed).length <= 2, `${w.name}: more than two disputed stretches`); }
+    // One or two disputed stretches, each with the line its claimant draws beyond it.
+    if (w.data.disputed) { disputed++; const c = (w.data.claims || []).length; assert.ok(c <= 2 && pathLines(w.data.disputed).length <= 2 + c, `${w.name}: more than two disputed stretches`); }
     const e = w.data.exclave;
     if (!e) continue;
     exclaves++;

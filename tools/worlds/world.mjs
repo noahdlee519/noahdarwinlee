@@ -22,7 +22,7 @@ import { buildPolar } from './polar.mjs';
 import { placeAbout } from './about.mjs';
 import { coastDistance } from './terrain.mjs';
 import { carveFjords, buildIslets, buildIslandArcs } from './coasts.mjs';
-import { shapeFrontiers, jogRoundTowns, jogAtRiverBends } from './frontiers.mjs';
+import { shapeFrontiers, jogRoundTowns, jogAtRiverBends, trimThin } from './frontiers.mjs';
 import { shapeSpecials } from './shapes.mjs';
 
 export const WIDTH = 1600, HEIGHT = 800;
@@ -171,9 +171,10 @@ export function makeWorld(name, projects, opts) {
   const specials = shapeSpecials(world, nations, projects);
   terrain.dist = coastDistance(land, width, height);
   world.coverArgs.dist = terrain.dist;
-  // Borders with history in them: a long thin coastal country, a corridor to the sea, a shared island, and lines
-  // through lakes (see frontiers.mjs).
+  // Borders with history in them: a shared island and lines through lakes (see frontiers.mjs).
   const frontiers = shapeFrontiers({ owner, land, width, height, projects, nations, rng, dist: terrain.dist, hydro });
+  // No country narrows to a sliver between its neighbours (see trimThin).
+  const trims = trimThin({ owner, land, width, height, projects, nations });
   // An exclave, in most worlds: a small piece of a flagship's coast, far from its capital, held by one of the small
   // countries beyond it (see exclaveFor). The flagship's main body stays whole and the size order stands.
   const exclave = exclaveFor({ owner, nations, projects, land, dist: terrain.dist, width, height, rng });
@@ -274,7 +275,7 @@ export function makeWorld(name, projects, opts) {
   return {
     name, slug: world.slug, width: world.width, height: world.height,
     cover: world.cover, ponds: world.ponds, lakes: world.hydro.lakes, picture,
-    settlements, cultures, smallLakes, ice: world.ice, about: world.about, polar: world.polar, exclave, frontiers, specials, arcs: world.arcs,
+    settlements, cultures, smallLakes, ice: world.ice, about: world.about, polar: world.polar, exclave, frontiers, trims, specials, arcs: world.arcs,
     detail: { roads, streets, parks, admin, streams, wadis, smallLakes, labels: detailLabels, causeway: about && about.causeway ? [about.causeway] : [], islets: islets.islets, cityParks, urbanRings },
     rivers: drawnRivers, riverMeta: world.hydro.riverMeta,
     owner, provinces: nations.provinces, capitals: nations.capitals, areas: nations.areas,
