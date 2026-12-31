@@ -60,7 +60,21 @@
     <div class="zoom">
       <button id="zin" aria-label="Zoom in"><svg viewBox="0 0 16 16"><path d="M8 2v12M2 8h12"/></svg></button>
       <button id="zout" aria-label="Zoom out"><svg viewBox="0 0 16 16"><path d="M2 8h12"/></svg></button>
+      <button id="tplay" aria-label="Play through time" title="Play through time" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.3"/><path d="M8 4.3V8l2.6 1.7"/></svg></button>
       <button id="sat" aria-pressed="false">Satellite</button>
+    </div>
+    <div class="time" id="time" role="group" aria-label="Play through time" hidden>
+      <div class="trow">
+        <output id="tyear"></output><span id="tcount"></span>
+        <div class="seg" role="group" aria-label="Go by">
+          <button data-by="built" aria-pressed="true">Built</button><button data-by="listed" aria-pressed="false">Listed</button>
+        </div>
+        <button id="tclose">Close</button>
+      </div>
+      <div class="trow">
+        <button id="tgo" aria-label="Pause"></button>
+        <input id="trange" type="range" min="0" max="1000" value="0" aria-label="Point in time">
+      </div>
     </div>
     <p id="satby" hidden><a href="https://cloudless.eox.at" target="_blank" rel="noopener">EOxCloudless</a> by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2016), <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></p>
   </section>

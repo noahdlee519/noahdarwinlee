@@ -15,7 +15,7 @@ then open http://localhost:8741/worldheritage/
 | Year built | Read from UNESCO's text. `build/source/dates-with-quotes.tsv` has the words each date rests on |
 | Continents | By country, with overseas territories, Asian Russia, and Istanbul placed by location |
 | Locations | UNESCO's list of each site's component parts. A site with several is drawn at every one, joined by the shortest set of lines; the lines don't trace real routes |
-| Numbered bubbles | Drawn in the browser wherever marks crowd at the current zoom. The number is how many sites have a location there, so a site with several locations can count in more than one bubble. The rim shows the share of cultural and natural sites. |
+| Numbered bubbles | Drawn in the browser wherever marks crowd at the current zoom. The number is how many sites have a location there, so a site with several locations can count in more than one bubble. The rim shows the share of cultural and natural sites. The timeline (the clock button) draws every mark on its own |
 | Borders | Natural Earth 1:50m |
 | Satellite photo | [EOxCloudless](https://cloudless.eox.at) 2016 by EOX, CC BY 4.0, loaded from EOX's tile server only when Satellite is on. No key needed. Its detail is 10 m, so zooming stops at about street-block size. The later years are for non-commercial use only |
 
