@@ -513,7 +513,12 @@
       if (Math.hypot(hx - this.world.here[0], hy - this.world.here[1]) < Math.max(5.5, 14 / this.s)) return { here: true };
     }
     var lab = t && t.closest && t.closest(".lbl[data-id]");
-    if (lab && this.root.contains(lab)) return { id: lab.getAttribute("data-id"), province: lab.getAttribute("data-province") };
+    if (lab && this.root.contains(lab)) return { id: lab.getAttribute("data-id"), province: lab.getAttribute("data-province"), label: true };
+    // Round the picked country's name, a few pixels out, counts as on it.
+    if (this.selected) {
+      var sl = this.root.querySelector('.k-country.is-on[data-id="' + this.selected + '"]');
+      if (sl) { var sb = sl.getBoundingClientRect(), m = 8; if (x >= sb.left - m && x <= sb.right + m && y >= sb.top - m && y <= sb.bottom + m) return { id: this.selected, province: null, label: true }; }
+    }
     var hr = this.host.getBoundingClientRect(), W = this.world.width;
     var wx = (x - hr.left - this.tx) / this.s, wy = (y - hr.top - this.ty) / this.s;
     wx = ((wx % W) + W) % W;
@@ -538,13 +543,15 @@
   };
   MapView.prototype.setHover = function (h, at) {
     if (h && h.here) { this.host.classList.add("is-over"); if (this.hover) { this.hover = null; this._tint(); this._card(null); } return; }
-    var a = this.hover, same = (!a && !h) || (a && h && a.id === h.id && a.province === h.province);
+    var a = this.hover, same = (!a && !h) || (a && h && a.id === h.id && a.province === h.province && !!a.label === !!h.label);
     this.host.classList.toggle("is-over", !!h);
     if (same) return;
     this.hover = h;
     this._tint();
-    // (The picked country's name turns blue too, but its card stays away: its panel is open. Noah, 30 December 2026.)
-    this._card(h && !h.province ? h.id : null, at, !!h && h.id === this.selected);
+    // (The picked country's name turns blue too when the pointer is on or round the name, not elsewhere on its land,
+    // but its card stays away: its panel is open. Noah, 30 December 2026.)
+    var picked = !!h && h.id === this.selected;
+    this._card(h && !h.province && (!picked || h.label) ? h.id : null, at, picked);
   };
 
   // The card under a hovered country's name: its picture, its name, and a Visit button, as on Google Maps. The name
