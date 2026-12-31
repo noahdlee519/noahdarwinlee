@@ -18,7 +18,7 @@ const PAL={light:{paper:'#fff',land:'#eceef0',ink:'#14171a',soft:'#5f6870',dim:'
 let K=PAL[document.documentElement.dataset.theme]||PAL.light;
 
 let S=[],byId=new Map,shown=[],hits=new Set,sel=null,hover=null,COUNTRIES=[];
-const F={q:'',kind:new Set,continent:new Set,country:new Set,listed:[Y0,Y1],built:[0,ERA.length-1],danger:false,mine:new Set,inview:false,sort:'az'};
+const F={q:'',kind:new Set,continent:new Set,country:new Set,listed:[Y0,Y1],built:[0,ERA.length-1],danger:false,single:false,mine:new Set,inview:false,sort:'az'};
 
 /* ---------- My list: kept in this browser only ---------- */
 const MINE={been:'Been here',want:'Want to go'};let mine={};
@@ -36,6 +36,7 @@ function pass(s,skip){
   if(skip!=='listed'&&!full.listed()&&(s.y<F.listed[0]||s.y>F.listed[1]))return false;
   if(skip!=='built'&&!full.built()&&(!s.b||s.e<F.built[0]||s.e>=F.built[1]))return false;
   if(skip!=='mine'&&F.mine.size&&!F.mine.has(mine[s.i]))return false;
+  if(F.single&&s.L.length>1)return false;
   return !F.danger||!!s.x;
 }
 const name=(a,b)=>a.sn.localeCompare(b.sn,'en');
@@ -54,22 +55,22 @@ function apply(keepScroll){
   set('listed',full.listed()?'Year listed':F.listed[0]===F.listed[1]?`Listed ${F.listed[0]}`:`Listed ${F.listed[0]} to ${F.listed[1]}`,!full.listed());
   set('built',full.built()?'Year built':`Built ${builtText()}`,!full.built());
   document.querySelectorAll('[data-kind]').forEach(b=>b.setAttribute('aria-pressed',F.kind.has(b.dataset.kind)));
-  $('#danger').setAttribute('aria-pressed',F.danger);
-  $('#clear').hidden=!(F.kind.size||F.continent.size||F.country.size||F.mine.size||F.danger||F.q||!full.listed()||!full.built());
+  $('#danger').setAttribute('aria-pressed',F.danger);$('#single').setAttribute('aria-pressed',F.single);
+  $('#clear').hidden=!(F.kind.size||F.continent.size||F.country.size||F.mine.size||F.danger||F.single||F.q||!full.listed()||!full.built());
   $('#sort').value=F.sort;$('#inview').checked=F.inview;
   page=0;$('#cards').textContent='';if(!keepScroll)$('#list').scrollTop=0;
   if(n)more();else $('#cards').innerHTML='<div class="empty"><b>No sites match</b>Remove a filter, or check the spelling of your search.'+(F.inview?' You’re also limiting the list to the map view.':'')+'</div>';
   draw();save();
 }
 function builtText(){const [a,b]=F.built;return a===0?`before ${eraY(ERA[b])}`:b===ERA.length-1?`${eraY(ERA[a])} or later`:`${eraY(ERA[a])} to ${eraY(ERA[b])}`}
-function clearAll(){F.q='';$('#q').value='';F.kind.clear();F.continent.clear();F.country.clear();F.mine.clear();F.danger=false;F.listed=[Y0,Y1];F.built=[0,ERA.length-1];closePop();apply();fit([])}
+function clearAll(){F.q='';$('#q').value='';F.kind.clear();F.continent.clear();F.country.clear();F.mine.clear();F.danger=F.single=false;F.listed=[Y0,Y1];F.built=[0,ERA.length-1];closePop();apply();fit([])}
 
 /* ---------- Address bar ---------- */
 function save(){
   const p=new URLSearchParams;if(F.q)p.set('q',F.q);if(F.kind.size)p.set('type',[...F.kind].join(''));
   if(F.continent.size)p.set('continent',[...F.continent].join('|'));if(F.country.size)p.set('country',[...F.country].join('|'));
   if(!full.listed())p.set('listed',F.listed.join('-'));if(!full.built())p.set('built',F.built.join('-'));
-  if(F.mine.size)p.set('mine',[...F.mine].join('|'));if(F.danger)p.set('danger','1');if(F.sort!=='az'&&F.sort!=='near')p.set('sort',F.sort);
+  if(F.mine.size)p.set('mine',[...F.mine].join('|'));if(F.danger)p.set('danger','1');if(F.single)p.set('single','1');if(F.sort!=='az'&&F.sort!=='near')p.set('sort',F.sort);
   const u=(p.size?'?'+p:location.pathname)+(sel?'#'+sel.i:'');if(u!==location.search+location.hash)history.replaceState(null,'',u);
 }
 function load(){
@@ -80,7 +81,7 @@ function load(){
   for(const c of (p.get('country')||'').split('|'))if(COUNTRIES.includes(c))F.country.add(c);
   let [a,b]=nums('listed');if(a>=Y0&&b<=Y1&&a<=b)F.listed=[a,b];[a,b]=nums('built');if(a>=0&&b<ERA.length&&a<b)F.built=[a,b];
   for(const m of (p.get('mine')||'').split('|'))if(MINE[m])F.mine.add(m);
-  F.danger=p.has('danger');if(p.get('sort')!=='near'&&SORT[p.get('sort')])F.sort=p.get('sort');
+  F.danger=p.has('danger');F.single=p.has('single');if(p.get('sort')!=='near'&&SORT[p.get('sort')])F.sort=p.get('sort');
 }
 
 /* ---------- Cards ---------- */
@@ -248,7 +249,7 @@ function paint(){
   cx.save();cx.translate(T.x,T.y);cx.scale(T.k,T.k);cx.fillStyle=K.land;cx.fill(land);cx.lineWidth=1/T.k;cx.strokeStyle=K.paper;cx.stroke(lines);cx.restore();
   group();
   const r=rad();
-  if(hits.size<S.length){cx.fillStyle=K.dim;for(const s of S)if(!hits.has(s))for(const p of spots(s))if(inView(p,9)){const [x,y]=sc(p);cx.beginPath();cx.arc(x,y,Math.max(1,r*.42),0,7);cx.fill()}}
+  if(hits.size<S.length){cx.fillStyle=K.dim;for(const s of S)if(!hits.has(s)&&!(F.single&&s.L.length>1))for(const p of spots(s))if(inView(p,9)){const [x,y]=sc(p);cx.beginPath();cx.arc(x,y,Math.max(1,r*.42),0,7);cx.fill()}}
   strings(hits,.8,sel||hover?.25:.6);
   if(T.k>2){cx.font='400 12px "Akkurat Local",Sora,"Helvetica Neue",Arial,sans-serif';cx.textAlign='center';cx.textBaseline='middle';cx.fillStyle=K.soft;cx.strokeStyle=K.land;cx.lineWidth=3;cx.lineJoin='round';const put=[];
     for(const l of labels){const x=T.applyX(l.x),y=T.applyY(l.y);if(x<-60||y<-20||x>W+60||y>H+20)continue;const w=cx.measureText(l.n).width;if(l.w*T.k<w*.9||l.h*T.k<16)continue;
@@ -338,6 +339,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')!$('#about').hidden?
 let qt;$('#q').oninput=e=>{clearTimeout(qt);qt=setTimeout(()=>{F.q=fold(e.target.value).trim();if(sel)close();apply();$('#q').focus()},120)};
 document.querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>{const k=b.dataset.kind;F.kind.has(k)?F.kind.delete(k):F.kind.add(k);closePop();if(sel)close();apply()});
 $('#danger').onclick=()=>{F.danger=!F.danger;closePop();if(sel)close();apply()};
+$('#single').onclick=()=>{F.single=!F.single;closePop();if(sel)close();apply()};
 $('#clear').onclick=()=>{if(sel)close();clearAll()};
 const say=t=>{$('#msg').textContent=t||'';$('#msg').hidden=!t};
 $('#sort').onchange=e=>{const v=e.target.value,was=F.sort;say();if(v!=='near'){F.sort=v;return apply()}
