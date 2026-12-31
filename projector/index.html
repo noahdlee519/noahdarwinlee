@@ -1,34 +1,21 @@
 <!doctype html>
 <html lang="en">
   <head>
-    <script>
-      (function () {
-        try {
-          var r = document.referrer && new URL(document.referrer);
-          if (r && r.host === location.host && r.pathname !== location.pathname)
-            document.documentElement.classList.add("has-back");
-        } catch (e) {}
-      })();
-    </script>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Projector | Noah Darwin Lee</title>
-    <meta
-      name="description"
-      content="Pick what you like and get a handful of interesting websites to visit, from a list of 100 chosen by hand."
-    />
+    <meta name="description" content="Find interesting projects on the web, and the people who make them. Search, pick what you like, and get a hand of five." />
     <link rel="canonical" href="https://noahdarwinlee.com/projector/" />
     <link rel="icon" href="../favicon.png" type="image/png" />
     <link rel="icon" href="../favicon-32.png" sizes="32x32" type="image/png" />
     <link rel="apple-touch-icon" href="../apple-touch-icon.png" />
     <link rel="manifest" href="../manifest.json" />
-    <link rel="preload" href="/fonts/familjen-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="/fonts/fonts.css" />
+    <link rel="preload" href="fonts/Sora.ttf" as="font" type="font/ttf" crossorigin />
 
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Noah Darwin Lee" />
     <meta property="og:title" content="Projector | Noah Darwin Lee" />
-    <meta property="og:description" content="Pick what you like and get a handful of interesting websites to visit, from a list of 100 chosen by hand." />
+    <meta property="og:description" content="Find interesting projects on the web, and the people who make them. Search, pick what you like, and get a hand of five." />
     <meta property="og:url" content="https://noahdarwinlee.com/projector/" />
     <meta property="og:image" content="https://noahdarwinlee.com/og.jpg" />
     <meta property="og:image:width" content="1200" />
@@ -36,69 +23,51 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content="https://noahdarwinlee.com/og.jpg" />
 
-    <link rel="stylesheet" href="../styles.css" />
-    <link rel="stylesheet" href="projector.css" />
     <script>
       (function () {
         var t = null;
         try {
           t = localStorage.getItem("ndl-theme");
         } catch (e) {}
-        if (t !== "dark" && t !== "light" && t !== "white") {
-          t =
-            window.matchMedia &&
-            window.matchMedia("(prefers-color-scheme: dark)").matches
-              ? "dark"
-              : "light";
-        }
-        document.documentElement.setAttribute("data-theme", t);
+        // Projector has no orange background, so the site's orange theme is white here.
+        if (!/^(dark|light|white)$/.test(t))
+          t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "white";
+        document.documentElement.setAttribute("data-theme", t === "dark" ? "dark" : "white");
       })();
     </script>
+    <link rel="stylesheet" href="projector.css" />
     <script src="/visit.js" defer></script>
   </head>
-  <body class="cv-page projector-page" data-fade-distance="90">
-    <h1 class="sr-only">Projector</h1>
-    <a class="name" href="/"
-      ><span class="name-word-noah">Noah</span> <span class="name-word-darwin">Darwin</span>
-      <span class="name-word-lee">Lee</span></a
-    >
-    <a class="back-link" href="/" data-back>back</a>
-    <button class="about-link page-toggle" id="page-toggle" type="button" aria-expanded="true" aria-controls="page-body">projector</button>
-    <button class="to-top-btn" id="to-top-btn" aria-label="Back to top">
-      <img src="../favicon.png" alt="" width="30" height="30" />
-    </button>
+  <body>
+    <div class="finder" id="finder">
+      <header class="top">
+        <h1>Projector</h1>
+        <button class="theme" id="theme" type="button"></button>
+        <a class="home" href="/">Noah Darwin Lee</a>
+      </header>
+      <main>
+        <div class="modes" role="group" aria-label="What to look for">
+          <button type="button" data-mode="projects" aria-pressed="true">Projects<span class="n" id="n-projects"></span></button>
+          <button type="button" data-mode="people" aria-pressed="false">People<span class="n" id="n-people"></span></button>
+        </div>
+        <div class="search">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m15.5 15.5 5.5 5.5" /></svg>
+          <input id="q" type="search" aria-label="Search by keyword" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" />
+        </div>
+        <div class="tags" id="tags" role="group" aria-label="Categories"></div>
+        <div class="row">
+          <button class="deal" id="deal" type="button">Deal five more</button>
+          <button class="clear" id="clear" type="button" hidden></button>
+        </div>
+      </main>
+    </div>
 
-    <main id="page-body">
-      <p class="pj-lead" id="pj-lead">Pick what you like, and I’ll show you a few websites worth visiting.</p>
-      <div class="pj-cards" id="pj-cards" role="group" aria-labelledby="pj-lead"></div>
-      <button class="pj-go" id="pj-go" type="button" disabled>Show me sites</button>
-      <noscript><p class="pj-lead">This page needs JavaScript to show its list.</p></noscript>
-      <section class="pj-results" id="pj-results" aria-labelledby="pj-title" hidden>
-        <h2 id="pj-title" tabindex="-1"></h2>
-        <ol class="pj-list" id="pj-list"></ol>
-        <button class="pj-go" id="pj-more" type="button">Show me different ones</button>
-      </section>
-    </main>
-    <form class="feedback page-feedback" id="feedback" novalidate>
-      <label class="feedback-label" for="feedback-message">Share feedback about the website with me</label>
-      <textarea id="feedback-message" name="message" rows="3" maxlength="2000" required placeholder="Your message will be anonymous"></textarea>
-      <input class="feedback-trap" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
-      <div class="feedback-row">
-        <button class="feedback-send" type="submit">send</button>
-        <p class="feedback-status" id="feedback-status" role="status" aria-live="polite"></p>
-      </div>
-    </form>
-    <footer class="site-foot">
-      2026 noah darwin lee | <a href="/terms/">terms</a> |
-      <a href="/privacy/">privacy policy</a>
-    </footer>
-
-    <script src="../to-top-btn.js" defer></script>
-    <script src="../header.js" defer></script>
-    <script src="../back.js" defer></script>
-    <script src="../page-toggle.js" defer></script>
-    <script src="../feedback.js" defer></script>
-      <script src="../theme.js" defer></script>
+    <section class="hand" id="hand" aria-label="Your hand">
+      <p class="none" id="none" hidden></p>
+    </section>
+    <article class="open" id="open" role="dialog" aria-labelledby="open-name" hidden></article>
+    <p class="sr" id="say" role="status"></p>
+    <noscript><p class="none">Projector needs JavaScript to deal its cards.</p></noscript>
     <script src="projector.js" defer></script>
   </body>
 </html>

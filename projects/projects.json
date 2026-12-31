@@ -750,14 +750,14 @@
     },
     "url": "/projector/",
     "domain": "noahdarwinlee.com/projector",
-    "blurb": "Pick what you like and get a handful of interesting websites to visit, from a list of 100 chosen by hand.",
-    "tagline": "Pick what you like and get a handful of interesting websites to visit, from a list of 100 chosen by hand.",
+    "blurb": "Find interesting projects on the web, and the people who make them, dealt to you five at a time.",
+    "tagline": "Find interesting projects on the web, and the people who make them, dealt to you five at a time.",
     "media": [
       {
         "src": "/art/web/materials/shot-projector-800.webp",
         "srcset": "/art/web/materials/shot-projector-800.webp 800w, /art/web/materials/shot-projector-1600.webp 1600w",
-        "alt": "Projector’s twelve category cards, from Maps and Games to Good reading and Personal sites",
-        "caption": "The categories to pick from"
+        "alt": "Projector’s search box and categories, above a hand of five cards",
+        "caption": "A hand of five projects"
       }
     ]
   },
