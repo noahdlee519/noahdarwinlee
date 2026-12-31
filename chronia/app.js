@@ -53,7 +53,11 @@
   var canvas = $("globe");
   var ctx = canvas.getContext("2d");
   var R_KM = 6371.0088, D2R = Math.PI / 180, TAU = 2 * Math.PI, HALF_PI = Math.PI / 2;
-  var SERIF = "'IM Fell English', 'Old Standard TT', Georgia, " + CJK + "'Times New Roman', serif";
+  // The map's labels are in Alegreya (since 30 December 2026; IM Fell English before), which has Cyrillic, Greek, and a
+  // real 600 for the chosen label; the panels keep IM Fell (--ch-serif in app.css).
+  var SERIF = "'Alegreya', 'Old Standard TT', Georgia, " + CJK + "'Times New Roman', serif";
+  // The panels' serif (--ch-serif), for measuring their text, such as the timeline's event names, in a canvas.
+  var PANEL_SERIF = "'IM Fell English', 'Old Standard TT', Georgia, " + CJK + "'Times New Roman', serif";
   var UC = "../uchronia/";
   var UC_APP = "/uchronia/";
   var STORE_FLAT = "chronia-flat", STORE_SPEED = "chronia-play-speed";
@@ -6495,7 +6499,7 @@
     strip.style.width = width.toFixed(0) + "px";
     if (!evMeasure) evMeasure = document.createElement("canvas").getContext("2d");
     // At the reader's text size (Settings): the names are set that much larger, so they are measured that much larger.
-    evMeasure.font = (11 * (textSize || 1)).toFixed(2) + "px " + SERIF;
+    evMeasure.font = (11 * (textSize || 1)).toFixed(2) + "px " + PANEL_SERIF;
     // Two rows: a name goes on the lower row if it fits there, else on the upper one, else it is left out.
     // A tick under each name marks its date on the line.
     // An upper name's tick runs down past the lower row, so it may only pass through a gap there: a lower name
@@ -12393,7 +12397,7 @@
   // Only the map's own faces count: an interface face that arrives when a panel first opens leaves the names as they are.
   if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", function (e) {
     var faces = e && e.fontfaces;
-    if (faces && faces.length && !faces.some(function (f) { return /IM Fell English|Old Standard TT/i.test(f.family || ""); })) return;
+    if (faces && faces.length && !faces.some(function (f) { return /Alegreya|Old Standard TT/i.test(f.family || ""); })) return;
     widthCache.clear(); glyphSizes.clear(); labelCache.clear(); inkReset(); scheduleRender();
   });
   if (window.ResizeObserver) {
@@ -12988,8 +12992,9 @@
       document.documentElement.classList.add("ch-ready");
     });
     if (document.fonts && document.fonts.load) {
-      document.fonts.load("400 20px 'IM Fell English'").then(function () { widthCache.clear(); labelCache.clear(); inkReset(); scheduleRender(); }).catch(function () {});
-      document.fonts.load("italic 400 20px 'IM Fell English'").then(function () { widthCache.clear(); glyphSizes.clear(); labelCache.clear(); inkReset(); scheduleRender(); }).catch(function () {});
+      document.fonts.load("400 20px 'Alegreya'").then(function () { widthCache.clear(); labelCache.clear(); inkReset(); scheduleRender(); }).catch(function () {});
+      document.fonts.load("italic 400 20px 'Alegreya'").then(function () { widthCache.clear(); glyphSizes.clear(); labelCache.clear(); inkReset(); scheduleRender(); }).catch(function () {});
+      document.fonts.load("600 20px 'Alegreya'").then(function () { widthCache.clear(); labelCache.clear(); scheduleRender(); }).catch(function () {});
     }
   }
 

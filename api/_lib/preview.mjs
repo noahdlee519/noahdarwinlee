@@ -292,7 +292,8 @@ function projectionFor(view) {
 }
 
 function fontFiles() {
-  return ["im-fell-english-latin-400-normal.ttf", "im-fell-english-latin-400-italic.ttf", "im-fell-english-sc-latin-400-normal.ttf"].map((f) => join(FONTS, f));
+  // The map's labels in Alegreya (since 30 December 2026, as on the map), the date and the mark in the Fell Types.
+  return ["alegreya-400-normal.ttf", "alegreya-400-italic.ttf", "im-fell-english-latin-400-normal.ttf", "im-fell-english-latin-400-italic.ttf", "im-fell-english-sc-latin-400-normal.ttf"].map((f) => join(FONTS, f));
 }
 
 export function previewSVG(when, view, edits) {
@@ -516,7 +517,7 @@ export function previewSVG(when, view, edits) {
       const off = (i - (pick.lines.length - 1) / 2) * f * LINE_H + (CAP_H * f) / 2;
       return '<text x="' + (q[0] + spx / 2).toFixed(1) + '" y="' + (q[1] + off).toFixed(1) + '">' + esc(l) + "</text>";
     }).join("");
-    labels.push('<g transform="rotate(' + deg + " " + q[0].toFixed(1) + " " + q[1].toFixed(1) + ')" font-family="IM FELL English" font-size="' + f.toFixed(1) + '"' + (people ? ' font-style="italic"' : "") + ' letter-spacing="' + spx.toFixed(2) + '" text-anchor="middle" fill="' + (people ? pal.people : pal.label) + '"' + (p.band ? ' opacity="0.72"' : "") + ' stroke-width="' + Math.max(2, f * 0.22).toFixed(2) + '" ' + paint(pal["label-halo"], "stroke") + ' stroke-linejoin="round" paint-order="stroke">' + tl + "</g>");
+    labels.push('<g transform="rotate(' + deg + " " + q[0].toFixed(1) + " " + q[1].toFixed(1) + ')" font-family="Alegreya" font-size="' + f.toFixed(1) + '"' + (people ? ' font-style="italic"' : "") + ' letter-spacing="' + spx.toFixed(2) + '" text-anchor="middle" fill="' + (people ? pal.people : pal.label) + '"' + (p.band ? ' opacity="0.72"' : "") + ' stroke-width="' + Math.max(2, f * 0.22).toFixed(2) + '" ' + paint(pal["label-halo"], "stroke") + ' stroke-linejoin="round" paint-order="stroke">' + tl + "</g>");
   }
   push(labels.join(""));
 
