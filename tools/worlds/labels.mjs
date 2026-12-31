@@ -486,7 +486,8 @@ export function placeLabels({ owner, provinces, projects, width, height, rng, ex
     const cap = flagship ? clamp(span * 0.125, 12 * S, 30 * S) : clamp(span * 0.15, 6 * S, 13.5 * S);
     const floor = 2.45 * S;
     const inside = (i) => owner[i] === index;
-    let got = fit({ pixels, inside, dist: dOwner, text: project.name, cap, floor });
+    // (Level, never tilted along the country: Noah, 30 December 2026.)
+    let got = fit({ pixels, inside, dist: dOwner, text: project.name, cap, floor, tilt: false });
     if (!got) {
       // Nowhere holds even the smallest lettering: set it at the deepest point anyway.
       let deep = pixels[0];

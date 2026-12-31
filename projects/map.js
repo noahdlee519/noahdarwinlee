@@ -622,6 +622,8 @@
   };
   MapView.prototype._addLabels = function (list) {
     var self = this, lg = this.labelLayer, base = this.labels.length;
+    // No names for mountain ranges, hills, deserts, or forests (Noah, 30 December 2026): the land shows them.
+    list = list.filter(function (l) { return l.kind !== "range" && l.kind !== "region"; });
     list.forEach(function (l, n0) {
       var n = base + n0;
       var water = !!WATER[l.kind];
@@ -667,8 +669,12 @@
         gEl = svg("g", { class: cls }, wrap);
         gEl.style.transform = "translate(" + ox + "px," + oy + "px) scale(calc(clamp(" + (floor / l.size).toFixed(4) + ", var(--P), " + (cap / l.size).toFixed(4) + ") * var(--inv)))";
         // The offset from the dot is kept in label units, so the name stays beside its dot at every zoom.
-        var inner = svg("g", { transform: "translate(" + (l.x - ox).toFixed(2) + " " + (l.y - oy).toFixed(2) + ") rotate(" + (l.angle || 0) + ")" }, gEl);
-        var lines = l.lines || [l.text];
+        var offx = l.x - ox, offy = l.y - oy;
+        // A peak's name, in green beside a round green badge (as on Google Maps), set a little further from the badge
+        // than from the old triangle; its height in metres is left off.
+        if (kind === "peak") { if (Math.abs(offx) >= Math.abs(offy)) offx += (offx < 0 ? -1 : 1) * l.size * 0.65; else offy += (offy < 0 ? -1 : 1) * l.size * 0.65; }
+        var inner = svg("g", { transform: "translate(" + offx.toFixed(2) + " " + offy.toFixed(2) + ") rotate(" + (l.angle || 0) + ")" }, gEl);
+        var lines = kind === "peak" ? [(l.lines || [l.text])[0]] : l.lines || [l.text];
         var nudge = l.spacing ? (l.spacing * l.size) / 2 : 0;
         if (kind === "shield") {
           // A route number on a small rounded plate.
@@ -708,13 +714,10 @@
   var DOT = { capital: 0.34, city: 0.3, town: 0.25, village: 0.22 };
   function symbolFor(kind, size, parent, volcano) {
     if (kind === "peak") {
-      var a = size * 0.42;
-      if (volcano) {
-        // A cone with its crater cut off the top.
-        svg("path", { class: "lbl-peak is-volcano", d: "M" + (-a * 0.32).toFixed(2) + " " + (-a * 0.7).toFixed(2) + "L" + (a * 0.32).toFixed(2) + " " + (-a * 0.7).toFixed(2) + "L" + (a * 1.0).toFixed(2) + " " + (a * 0.7).toFixed(2) + "L" + (-a * 1.0).toFixed(2) + " " + (a * 0.7).toFixed(2) + "Z" }, parent);
-        return;
-      }
-      svg("path", { class: "lbl-peak", d: "M0 " + (-a).toFixed(2) + "L" + (a * 0.95).toFixed(2) + " " + (a * 0.7).toFixed(2) + "L" + (-a * 0.95).toFixed(2) + " " + (a * 0.7).toFixed(2) + "Z" }, parent);
+      // A round green badge with a white edge and a white mountain on it; a volcano's mountain has its top cut off.
+      var R = size * 0.92, f = function (pts) { return "M" + pts.map(function (p) { return (p[0] * R).toFixed(2) + " " + (p[1] * R).toFixed(2); }).join("L") + "Z"; };
+      svg("circle", { class: "lbl-peak-badge", r: R.toFixed(2), "stroke-width": (R * 0.16).toFixed(2) }, parent);
+      svg("path", { class: "lbl-peak-mark", d: volcano ? f([[-0.55, 0.32], [-0.14, -0.36], [0.14, -0.36], [0.55, 0.32]]) : f([[-0.58, 0.34], [-0.1, -0.42], [0.12, -0.08], [0.26, -0.26], [0.6, 0.34]]) }, parent);
       return;
     }
     var rad = size * (DOT[kind] || 0.24);
@@ -810,7 +813,9 @@
         if (ins.bottom && ccy + ey > r.b - 4 && ccy - ey < r.b + 4) on = false;
         if (on && moving && !it.shown && !forced) on = false;
         if (on) {
-          show = !placed.some(function (q) { return overlap(box, q); }) || !!(forced && !obstacleHit(box));
+          // Every country's name shows wherever it is on screen, clear of the controls (Noah, 30 December 2026: a
+          // small country's name could stay hidden by its neighbours' at every zoom); other names give way to them.
+          show = !placed.some(function (q) { return overlap(box, q); }) || !!((forced || l.kind === "country") && !obstacleHit(box));
           if (show) placed.push(box);
         }
       }
@@ -1312,6 +1317,9 @@
     });
 
     el.addEventListener("keydown", function (e) {
+      // With Command, Option, or Control held, the keys are the browser's (switching tabs, moving by word), not the map's
+      // (Noah, 30 December 2026).
+      if (e.metaKey || e.altKey || e.ctrlKey) return;
       var step = 80;
       var map = { ArrowLeft: [step, 0], ArrowRight: [-step, 0], ArrowUp: [0, step], ArrowDown: [0, -step] };
       if (map[e.key]) {

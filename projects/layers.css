@@ -174,8 +174,13 @@
   fill: var(--m-dot-ring);
 }
 
-.lbl-peak {
-  fill: var(--m-peak);
+.lbl-peak-badge {
+  fill: #3f8f6c;
+  stroke: #ffffff;
+}
+
+.lbl-peak-mark {
+  fill: #ffffff;
 }
 
 /* (Bold only for capitals; a city's name is a shade lighter.) */
@@ -183,13 +188,13 @@
   font-weight: 500;
 }
 
-.k-village text,
-.k-peak text {
+.k-village text {
   fill: var(--m-place-label);
 }
 
-.k-peak .lbl-sub {
-  font-weight: 400;
+.k-peak text {
+  fill: #2f7a58;
+  font-weight: 500;
 }
 
 .k-park text {
@@ -543,10 +548,6 @@
 .k-shield.sign-interstate text,
 .k-shield.sign-brown text {
   fill: #ffffff;
-}
-
-.lbl-peak.is-volcano {
-  fill: #7a5f55;
 }
 
 /* "You are here": the blue dot on the island called About. Its halo pulses, which gives it a layer of its own in the

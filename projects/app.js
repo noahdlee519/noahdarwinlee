@@ -443,6 +443,7 @@
     if (prev) prev.addEventListener("click", function () { go(at - 1, true); });
     if (next) next.addEventListener("click", function () { go(at + 1, true); });
     track.addEventListener("keydown", function (e) {
+      if (e.metaKey || e.altKey || e.ctrlKey) return;
       if (e.key === "ArrowRight") { e.preventDefault(); go(at + 1, true); }
       if (e.key === "ArrowLeft") { e.preventDefault(); go(at - 1, true); }
     });
@@ -973,6 +974,7 @@
     document.addEventListener("keydown", function (e) {
       if (box.hidden) return;
       if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); }
+      else if ((e.key === "ArrowRight" || e.key === "ArrowLeft") && (e.metaKey || e.altKey || e.ctrlKey)) return;
       else if (e.key === "ArrowRight" && list.length > 1) { e.preventDefault(); show(at + 1, 1); }
       else if (e.key === "ArrowLeft" && list.length > 1) { e.preventDefault(); show(at - 1, -1); }
       else if (e.key === "Tab") trapTab(box, e);
@@ -1036,7 +1038,7 @@
   // Map layers the visitor can switch off: CSS hides the drawn ones, and the map skips names of the listed kinds.
   var LAYERS_KEY = "portfolio-map-layers";
   var LAYER_KINDS = {
-    names: ["country", "province", "region", "island", "cape", "range", "peak"],
+    names: ["country", "province", "island", "cape", "peak"],
     roads: ["shield"],
     towns: ["capital", "city", "town", "village", "district"],
     rivers: ["river", "lake"],
