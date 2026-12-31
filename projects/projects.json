@@ -770,8 +770,8 @@
       "river": ["Pilgrim"],
       "lake": ["Monument"]
     },
-    "url": "/world-heritage/",
-    "domain": "noahdarwinlee.com/world-heritage",
+    "url": "/worldheritage/",
+    "domain": "noahdarwinlee.com/worldheritage",
     "blurb": "Every UNESCO World Heritage site on one map, with photos, descriptions, and filters.",
     "tagline": "Every UNESCO World Heritage site on one map, with photos, descriptions, and filters.",
     "media": [

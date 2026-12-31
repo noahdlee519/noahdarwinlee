@@ -1,10 +1,10 @@
 # World Heritage map
 
-Every UNESCO World Heritage site on one map, with photos, descriptions, filters, and sorting. Lives at https://noahdarwinlee.com/world-heritage/ and is linked from the miscellaneous page. Plain HTML, CSS, and JavaScript; no build step to run it.
+Every UNESCO World Heritage site on one map, with photos, descriptions, filters, and sorting. Lives at https://noahdarwinlee.com/worldheritage/ and is linked from the miscellaneous page. The old address, /world-heritage/, forwards here. Plain HTML, CSS, and JavaScript; no build step to run it.
 
     python3 -m http.server 8741   # from the top of this repo
 
-then open http://localhost:8741/world-heritage/
+then open http://localhost:8741/worldheritage/
 
 ## Where things come from
 
