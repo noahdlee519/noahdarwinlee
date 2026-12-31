@@ -47,16 +47,17 @@
       </header>
       <main>
         <div class="modes" role="group" aria-label="What to look for">
-          <button type="button" data-mode="projects" aria-pressed="true">Projects<span class="n" id="n-projects"></span></button>
-          <button type="button" data-mode="people" aria-pressed="false">People<span class="n" id="n-people"></span></button>
+          <button type="button" data-mode="projects" aria-pressed="true">Projects</button>
+          <button type="button" data-mode="people" aria-pressed="false">People</button>
         </div>
         <div class="search">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m15.5 15.5 5.5 5.5" /></svg>
-          <input id="q" type="search" aria-label="Search by keyword" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" />
+          <input id="q" type="search" aria-label="Search by keyword" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder=" " />
+          <span class="hint" aria-hidden="true">Try <span class="reel" id="reel"></span></span>
         </div>
         <div class="tags" id="tags" role="group" aria-label="Categories"></div>
         <div class="row">
-          <button class="deal" id="deal" type="button">Deal five more</button>
+          <button class="deal" id="deal" type="button">Deal cards</button>
           <button class="clear" id="clear" type="button" hidden></button>
         </div>
       </main>

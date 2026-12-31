@@ -20,6 +20,13 @@
     person: "..ooo..|..ooo..|..ooo..|.......|.#####.|#######|#######"
   };
 
+  // Example searches that roll past in the empty search box. Each one finds
+  // something, so check any new ones against sites.json.
+  var HINTS = {
+    projects: ["subway", "birds", "old new york", "trains", "rain", "poetry", "london", "cooking", "the moon", "puzzles", "japan", "flags", "mountains", "alphabets", "sleep", "basketball", "movies", "invisible cow", "sand", "bicycles", "san francisco", "ruins", "synth", "infinite zoom", "geography", "clocks", "comics", "chinese", "1990s", "wildflowers", "airports", "trombone", "illusions", "game theory", "walking", "satellites", "star wars", "mazes", "memory", "radio", "postcards", "architecture"],
+    people: ["games", "japan", "poet", "maps", "sailboat", "physics", "comics", "bots", "charts", "conlang", "essays", "brooklyn", "novelist", "finland", "music", "olive oil", "rock band", "clocks", "paintings", "bicycles", "drawings", "antarctica", "basketball", "1990s", "benches", "san francisco", "anxiety", "css", "illusions", "pepys"]
+  };
+
   var $ = function (id) { return document.getElementById(id); };
   var root = document.documentElement, finder = $("finder"), handEl = $("hand"), openEl = $("open");
   var input = $("q"), dealBtn = $("deal"), clearBtn = $("clear"), none = $("none");
@@ -158,13 +165,12 @@
   function chrome(found) {
     document.querySelectorAll("[data-mode]").forEach(function (b) {
       b.setAttribute("aria-pressed", String(b.dataset.mode === state.mode));
-      $("n-" + b.dataset.mode).textContent = found[b.dataset.mode].length;
     });
     document.querySelectorAll(".tag").forEach(function (b) {
       b.setAttribute("aria-pressed", String(state.tags.indexOf(b.dataset.tag) !== -1));
     });
     if (input.value !== state.q) input.value = state.q;
-    input.placeholder = state.mode === "projects" ? "Try subway, birds, or Dan" : "Try games, Japan, or poet";
+    if (rolling !== state.mode) roll();
     dealBtn.hidden = pile.length <= HAND;
     clearBtn.hidden = !(state.maker || state.q || state.tags.length);
     clearBtn.textContent = state.maker ? "Showing " + byId[state.maker].name + ". Show everything" : "Clear";
@@ -179,6 +185,34 @@
       } else add(none, "span", "", "Try a broader word.");
     }
   }
+
+  /* ---- Example searches ---- */
+
+  var rolling = "", reel = [], shown = null;
+
+  // Shows the next example. The old one leaves upward as it comes in.
+  function roll() {
+    var fresh = rolling !== state.mode, old = shown;
+    if (fresh) reel = [];
+    rolling = state.mode;
+    if (!reel.length) {
+      reel = shuffle(HINTS[rolling]);
+      if (old && reel[0] === old.textContent) reel.push(reel.shift());
+    }
+    shown = add($("reel"), "span", "", reel.shift());
+    if (!old) return;
+    if (calm()) return old.remove();
+    var how = { duration: 420, easing: "cubic-bezier(0.16, 1, 0.3, 1)", fill: "both" };
+    shown.animate([{ transform: "translateY(100%)", opacity: 0 }, { transform: "none", opacity: 1 }], how);
+    old.animate([{ transform: "none", opacity: 1 }, { transform: "translateY(-100%)", opacity: 0 }], how).onfinish = function () { old.remove(); };
+  }
+
+  // Holds still while someone is in the box, reading a card, or on another
+  // tab, and for anyone who has asked for less motion.
+  setInterval(function () {
+    if (!rolling || input.value || document.activeElement === input || open >= 0 || document.hidden || calm()) return;
+    roll();
+  }, 2200);
 
   function setMode(m) {
     state.mode = m;
@@ -381,18 +415,6 @@
       art(s, id);
       s.appendChild(document.createTextNode(catName(id)));
     });
-
-    if (hand.length > 1) {
-      var nav = add(openEl, "div", "nav"), n = hand.length;
-      var prev = hand[(open + n - 1) % n], next = hand[(open + 1) % n];
-      var p = add(nav, "button", "", "\u2190 " + prev.name);
-      p.setAttribute("aria-label", "Previous card, " + prev.name);
-      p.addEventListener("click", function () { step(-1); });
-      add(nav, "span", "", open + 1 + " / " + n);
-      var q = add(nav, "button", "", next.name + " \u2192");
-      q.setAttribute("aria-label", "Next card, " + next.name);
-      q.addEventListener("click", function () { step(1); });
-    }
   }
 
   // Deals a person and their projects, and opens one of them.
