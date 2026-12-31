@@ -1444,6 +1444,31 @@ body:not(.is-panel) .panel-tab .ic {
   border-top: 1px solid var(--hair);
 }
 
+.prose .prose-link {
+  margin-top: -4px;
+}
+
+.prose-link a {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--accent);
+  font-weight: 500;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.prose-link a:hover {
+  text-decoration: underline;
+}
+
+.prose-link .ic {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  stroke-width: 2;
+}
+
 .prose + .block {
   margin-top: 8px;
 }

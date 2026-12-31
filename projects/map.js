@@ -618,11 +618,14 @@
       var water = !!WATER[l.kind];
       var kind = l.kind;
       var floor = LABEL_FLOOR[kind] || 11, cap = Math.max(LABEL_CAP[kind] || 14, floor);
-      // A small country's name may go down to 9 px, so it can be shown from the farthest zoom (Noah, 26 November 2026).
-      if (kind === "country" && l.size < 14) floor = 9;
-      // A country's name grows no larger than it is with the whole world in view (zoom 1). Places' names keep one
-      // modest size on screen at every zoom, and their dots with them (see LABEL_FLOOR and LABEL_CAP).
-      if (kind === "country") cap = Math.max(floor, Math.min(cap, 0.977 * Math.pow(self.ref(), 0.78) * l.size));
+      // A small country's name may go down to 10.5 px, so it can be shown from the farthest zoom (Noah, 26 November
+      // 2026; up from 9 px on 30 December, when the names read too small).
+      if (kind === "country" && l.size < 14) floor = 10.5;
+      // A country's name grows no larger than it is with the whole world in view (zoom 1), except that a small
+      // country's name grows as the map zooms in, to 17 px (Noah, 30 December 2026: it stayed at its smallest).
+      // Places' names keep one modest size on screen at every zoom, and their dots with them (see LABEL_FLOOR and
+      // LABEL_CAP).
+      if (kind === "country") cap = Math.max(floor, 17, Math.min(cap, 0.977 * Math.pow(self.ref(), 0.78) * l.size));
       var item = { l: l, floor: floor, cap: cap, shown: false };
       if (kind === "country") {
         item.rank = l.minZoom > 1 ? 30 : (self._tier(l.id) === "flagship" ? self._rank(l.id) : 20 + (40 - l.size));

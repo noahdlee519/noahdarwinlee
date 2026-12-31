@@ -239,7 +239,10 @@
     h += '<p class="sub">' + (prov ? "A province of " + esc(p.name) : '<a class="domain" ' + linkAttrs(p.url) + ">" + esc(p.domain) + "</a>") + "</p>";
     h += "</header>";
     h += actions(p, province);
-    h += '<div class="prose"><p>' + esc(prov ? prov.blurb : p.blurb) + "</p></div>";
+    // After the blurb, a link to the project itself (Noah, 30 December 2026): its address where it has one, else
+    // what it is ("the slide deck", "the list").
+    var go = /\./.test(p.domain || "") ? "Visit " + p.domain : "Open the " + (p.domain || "project").replace(/^an? /i, "").toLowerCase();
+    h += '<div class="prose"><p>' + esc(prov ? prov.blurb : p.blurb) + '</p><p class="prose-link"><a ' + linkAttrs(p.url) + ">" + esc(go) + icon("i-visit") + "</a></p></div>";
     if (p.provinces && !prov) {
       h += '<section class="block"><h3 class="block-title">Provinces</h3><ul class="rows">' + p.provinces.map(function (v) {
         return '<li><button class="row" type="button" data-open="' + id + '" data-province="' + v.id + '">' +
