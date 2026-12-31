@@ -543,18 +543,20 @@
     if (same) return;
     this.hover = h;
     this._tint();
-    this._card(h && !h.province && h.id !== this.selected ? h.id : null, at);
+    // (The picked country's name turns blue too, but its card stays away: its panel is open. Noah, 30 December 2026.)
+    this._card(h && !h.province ? h.id : null, at, !!h && h.id === this.selected);
   };
 
   // The card under a hovered country's name: its picture, its name, and a Visit button, as on Google Maps. The name
   // itself turns blue. Clicking the card opens the country, as clicking the country does.
-  MapView.prototype._card = function (id, at) {
+  MapView.prototype._card = function (id, at, nameOnly) {
     var self = this;
     if (this.hotId && this.hotId !== id) $$('.k-country.is-hot[data-id="' + this.hotId + '"]', this.labelLayer).forEach(function (e) { e.classList.remove("is-hot"); });
     this.hotId = id || null;
     var card = this.cardEl;
     if (!id) { if (card) { card.classList.remove("is-on"); card.setAttribute("aria-hidden", "true"); } return; }
     $$('.k-country[data-id="' + id + '"]', this.labelLayer).forEach(function (e) { e.classList.add("is-hot"); });
+    if (nameOnly) { if (card) { card.classList.remove("is-on"); card.setAttribute("aria-hidden", "true"); } return; }
     var p = this.projectsById && this.projectsById[id];
     if (!p) { if (card) card.classList.remove("is-on"); return; }
     if (!card) {
