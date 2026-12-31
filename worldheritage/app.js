@@ -15,7 +15,9 @@ const still=matchMedia('(prefers-reduced-motion:reduce)'),small=matchMedia('(max
 
 // The map is drawn on a canvas, so its colours are picked here. They match the ones in style.css.
 const PAL={light:{paper:'#fff',land:'#eceef0',ink:'#14171a',soft:'#5f6870',dim:'#c3c8cd',C:'#1f35d6',N:'#0b8457'},dark:{paper:'#15181b',land:'#2a2f34',ink:'#eceef0',soft:'#a3acb4',dim:'#545c64',C:'#8596ff',N:'#3fbf8a'}};
-let K=PAL[document.documentElement.dataset.theme]||PAL.light;
+// Over the satellite photo, lines and country names are white with a dark edge, whatever the theme.
+const OVER={dim:'rgba(255,255,255,.6)',soft:'#fff',land:'rgba(0,0,0,.6)',line:'#fff',edge:'rgba(0,0,0,.45)'};
+let SAT=false,K;const colours=()=>{const p=PAL[document.documentElement.dataset.theme]||PAL.light;K=SAT?{...p,...OVER}:p};colours();
 
 let S=[],byId=new Map,shown=[],hits=new Set,sel=null,hover=null,COUNTRIES=[];
 const F={q:'',kind:new Set,continent:new Set,country:new Set,listed:[Y0,Y1],built:[0,ERA.length-1],danger:false,single:false,mine:new Set,inview:false,sort:'az'};
@@ -70,7 +72,7 @@ function save(){
   const p=new URLSearchParams;if(F.q)p.set('q',F.q);if(F.kind.size)p.set('type',[...F.kind].join(''));
   if(F.continent.size)p.set('continent',[...F.continent].join('|'));if(F.country.size)p.set('country',[...F.country].join('|'));
   if(!full.listed())p.set('listed',F.listed.join('-'));if(!full.built())p.set('built',F.built.join('-'));
-  if(F.mine.size)p.set('mine',[...F.mine].join('|'));if(F.danger)p.set('danger','1');if(F.single)p.set('single','1');if(F.sort!=='az'&&F.sort!=='near')p.set('sort',F.sort);
+  if(F.mine.size)p.set('mine',[...F.mine].join('|'));if(F.danger)p.set('danger','1');if(F.single)p.set('single','1');if(SAT)p.set('satellite','1');if(F.sort!=='az'&&F.sort!=='near')p.set('sort',F.sort);
   const u=(p.size?'?'+p:location.pathname)+(sel?'#'+sel.i:'');if(u!==location.search+location.hash)history.replaceState(null,'',u);
 }
 function load(){
@@ -81,7 +83,7 @@ function load(){
   for(const c of (p.get('country')||'').split('|'))if(COUNTRIES.includes(c))F.country.add(c);
   let [a,b]=nums('listed');if(a>=Y0&&b<=Y1&&a<=b)F.listed=[a,b];[a,b]=nums('built');if(a>=0&&b<ERA.length&&a<b)F.built=[a,b];
   for(const m of (p.get('mine')||'').split('|'))if(MINE[m])F.mine.add(m);
-  F.danger=p.has('danger');F.single=p.has('single');if(p.get('sort')!=='near'&&SORT[p.get('sort')])F.sort=p.get('sort');
+  F.danger=p.has('danger');F.single=p.has('single');SAT=p.has('satellite');colours();satButton();if(p.get('sort')!=='near'&&SORT[p.get('sort')])F.sort=p.get('sort');
 }
 
 /* ---------- Cards ---------- */
@@ -162,7 +164,7 @@ function close(){if(!sel)return;sel=null;$('#detail').hidden=true;$('#list').ine
 /* ---------- Map ---------- */
 const cv=$('#map'),cx=cv.getContext('2d'),tip=$('#tip');
 const RENAME={Turkey:'Türkiye',Macedonia:'North Macedonia','Bosnia and Herz.':'Bosnia and Herzegovina','Dem. Rep. Congo':'DR Congo','S. Sudan':'South Sudan','W. Sahara':'Western Sahara','Central African Rep.':'Central African Republic','Eq. Guinea':'Equatorial Guinea','Dominican Rep.':'Dominican Republic'};
-let W=0,H=0,R=1,T=d3.zoomIdentity,proj,land,lines,labels=[],topo,raf=0;
+let W=0,H=0,R=1,MAXK=160,T=d3.zoomIdentity,proj,land,lines,labels=[],topo,raf=0;
 const zoom=d3.zoom().scaleExtent([1,160]).on('zoom',e=>{T=e.transform;draw()}).on('end',()=>{if(F.inview)apply()});
 const sc=s=>[T.applyX(s.X)+(s.dx||0),T.applyY(s.Y)+(s.dy||0)];
 const inView=(p,m=0)=>{const [x,y]=sc(p);return x>=-m&&y>=-m&&x<=W+m&&y<=H+m};
@@ -207,7 +209,7 @@ function bubble(g){
   cx.font=`500 ${n>99?12.5:n>19?12:11}px "Akkurat Local",Sora,"Helvetica Neue",Arial,sans-serif`;cx.textAlign='center';cx.textBaseline='alphabetic';cx.fillStyle=K.ink;cx.fillText(n,x,y+4);
 }
 // Zoom to what a bubble holds, always far enough in to start splitting it.
-function burst(g){const x=d3.extent(g.p,p=>p.X),y=d3.extent(g.p,p=>p.Y),k=Math.min(160,Math.max(T.k*2,.7/Math.max((x[1]-x[0])/W,(y[1]-y[0])/H,1e-6)));
+function burst(g){const x=d3.extent(g.p,p=>p.X),y=d3.extent(g.p,p=>p.Y),k=Math.min(MAXK,Math.max(T.k*2,.7/Math.max((x[1]-x[0])/W,(y[1]-y[0])/H,1e-6)));
   move(d3.zoomIdentity.translate(W/2-k*(x[0]+x[1])/2,H/2-k*(y[0]+y[1])/2).scale(k))}
 // The shortest set of lines that joins every location of a site, as pairs from s.L.
 function joins(L){
@@ -219,13 +221,15 @@ function strings(list,w,alpha=1,exact){
   const end=p=>!exact&&p.o?.b||p; // a line into a bubble runs to its middle
   cx.beginPath();for(const s of list)for(const j of s.J){const a=end(j[0]),b=end(j[1]);if(a===b)continue;const x0=T.applyX(a.X),y0=T.applyY(a.Y),x1=T.applyX(b.X),y1=T.applyY(b.Y);
     if(Math.max(x0,x1)<0||Math.max(y0,y1)<0||Math.min(x0,x1)>W||Math.min(y0,y1)>H||Math.abs(x0-x1)+Math.abs(y0-y1)<2)continue;cx.moveTo(x0,y0);cx.lineTo(x1,y1)}
-  cx.globalAlpha=alpha;cx.lineWidth=w;cx.lineCap='round';cx.strokeStyle=K.ink;cx.stroke();cx.globalAlpha=1;
+  cx.lineCap='round';cx.globalAlpha=alpha;if(K.edge){cx.lineWidth=w+1.6;cx.strokeStyle=K.edge;cx.stroke()}cx.lineWidth=w;cx.strokeStyle=K.line||K.ink;cx.stroke();cx.globalAlpha=1;
 }
 function size(){
   gkey=[];  const b=cv.getBoundingClientRect();if(!b.width||!b.height)return;const ow=W,oh=H,c=ow?[T.invertX(ow/2)/ow,T.invertY(oh/2)/oh]:null,k=T.k;
   W=b.width;H=b.height;R=Math.min(3,devicePixelRatio||1);cv.width=W*R;cv.height=H*R;
   // Whole inhabited world in view; Antarctica has no sites, so the frame leaves it out.
-  proj=d3.geoNaturalEarth1().fitExtent([[12,12],[W-12,H-12]],{type:'MultiPoint',coordinates:[[-178,20],[178,20],[0,80],[0,-56],[-168,66],[179,-45]]});
+  // The satellite photo comes in square Mercator tiles, so the map changes to that projection to match it.
+  proj=(SAT?d3.geoMercator():d3.geoNaturalEarth1()).fitExtent([[12,12],[W-12,H-12]],{type:'MultiPoint',coordinates:[[-178,20],[178,20],[0,80],[0,-56],[-168,66],[179,-45]]});
+  MAXK=SAT?2**(TOPZ+9)/(2*Math.PI*proj.scale()):160;zoom.scaleExtent([1,MAXK]);
   const g=d3.geoPath(proj);land=new Path2D(g(topojson.merge(topo,topo.objects.countries.geometries.filter(o=>o.id!=='010'))));
   lines=new Path2D(g(topojson.mesh(topo,topo.objects.countries,(a,b)=>a!==b)));
   labels=topojson.feature(topo,topo.objects.countries).features.filter(f=>f.id!=='010').map(f=>{let big=f;if(f.geometry.type==='MultiPolygon'){let m=-1;for(const c of f.geometry.coordinates){const q={type:'Polygon',coordinates:c},a=d3.geoArea(q);if(a>m){m=a;big=q}}}
@@ -238,6 +242,43 @@ function size(){
   draw();
 }
 const draw=()=>{raf||=requestAnimationFrame(paint)};
+
+/* ---------- Satellite photo ---------- */
+const TOPZ=14,tiles=new Map; // the photo has 10 m detail, which zoom level 14 shows in full
+const tileURL=(z,x,y)=>`https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/${z}/${y}/${x}.jpg`;
+function tile(z,x,y,ask){
+  const id=z+'/'+x+'/'+y;let m=tiles.get(id);
+  if(m){tiles.delete(id);tiles.set(id,m)}
+  else if(ask){m=new Image;m.decoding='async';m.onload=()=>{m.ok=true;if(SAT)draw()};m.onerror=()=>{m.bad=true;setTimeout(()=>{if(tiles.get(id)===m)tiles.delete(id)},15000)};m.src=tileURL(z,x,y);tiles.set(id,m)}
+  return m;
+}
+function photo(){
+  const s=proj.scale(),[tx,ty]=proj.translate(),w=2*Math.PI*s*T.k,X0=T.applyX(tx-Math.PI*s),Y0=T.applyY(ty-Math.PI*s);
+  cx.fillStyle='#0a1a30';cx.fillRect(0,0,W,H);
+  const z=Math.max(0,Math.min(TOPZ,Math.ceil(Math.log2(w*Math.min(R,2)/256)-.4))),n=2**z,t=w/n,px=v=>Math.round(v*R)/R,want=new Set;
+  // Past the date line the photo repeats, so a wide screen has no blank edges.
+  for(let y=Math.max(0,Math.floor(-Y0/t));y<n&&Y0+y*t<H;y++)for(let i=Math.floor(-X0/t);X0+i*t<W;i++){
+    const x=((i%n)+n)%n,l=px(X0+i*t),u=px(Y0+y*t),dw=px(X0+(i+1)*t)-l,dh=px(Y0+(y+1)*t)-u,m=tile(z,x,y,true);want.add(m);
+    if(m.ok){cx.drawImage(m,l,u,dw,dh);continue}
+    // Until a tile arrives, stretch the matching part of a coarser one.
+    for(let d=1;d<=z;d++){const q=2**d,o=tile(z-d,Math.floor(x/q),Math.floor(y/q),z-d<=1);if(o&&z-d<=1)want.add(o);if(o?.ok){const c=o.naturalWidth/q;cx.drawImage(o,(x%q)*c,(y%q)*c,c,c,l,u,dw,dh);break}}
+  }
+  // Drop requests the map has already moved past, then the tiles used longest ago.
+  for(const [id,m] of tiles)if(!want.has(m)&&!m.ok&&!m.bad){m.onload=m.onerror=null;m.src='';tiles.delete(id)}
+  for(const [id,m] of tiles){if(tiles.size<=400)break;if(!want.has(m))tiles.delete(id)}
+}
+function satButton(){$('#sat').setAttribute('aria-pressed',SAT);$('#satby').hidden=!SAT}
+// Turning the photo on or off keeps the same place in the middle at about the same size.
+function setSat(on){
+  if(!land)return;d3.select(cv).interrupt();const k=T.k,p=[T.invertX(W/2),T.invertY(H/2)],g=proj.invert(p)||[0,20];g[0]=Math.max(-179,Math.min(179,g[0]));g[1]=Math.max(-60,Math.min(80,g[1]));
+  const span=()=>Math.abs(proj([g[0],g[1]+.01])[1]-proj(g)[1]),was=span();
+  SAT=on;colours();satButton();size();
+  const n=k<1.05?1:Math.max(1,Math.min(MAXK,k*was/span())),[x,y]=proj(g);
+  d3.select(cv).call(zoom.transform,n===1?d3.zoomIdentity:d3.zoomIdentity.translate(W/2-x*n,H/2-y*n).scale(n));
+  hover=overG=null;tipFor(null);F.inview?apply():save();
+}
+$('#sat').onclick=()=>setSat(!SAT);
+
 const rad=(k=T.k)=>Math.min(6.5,(W<600?2:2.5)+Math.log2(k)*.75);
 function mark(k,x,y,r,mono){
   if(k==='C'){cx.fillStyle=mono||K.C;cx.fillRect(x-r*.88,y-r*.88,r*1.76,r*1.76)}
@@ -246,7 +287,11 @@ function mark(k,x,y,r,mono){
 }
 function paint(){
   raf=0;if(!land)return;cx.setTransform(R,0,0,R,0,0);cx.clearRect(0,0,W,H);
-  cx.save();cx.translate(T.x,T.y);cx.scale(T.k,T.k);cx.fillStyle=K.land;cx.fill(land);cx.lineWidth=1/T.k;cx.strokeStyle=K.paper;cx.stroke(lines);cx.restore();
+  if(SAT)photo();
+  cx.save();cx.translate(T.x,T.y);cx.scale(T.k,T.k);
+  if(!SAT){cx.fillStyle=K.land;cx.fill(land);cx.lineWidth=1/T.k;cx.strokeStyle=K.paper;cx.stroke(lines)}
+  else if(T.k<120){cx.globalAlpha=Math.min(.45,(120-T.k)/120);cx.lineWidth=.8/T.k;cx.strokeStyle='#fff';cx.stroke(lines)} // the borders are too coarse to show up close
+  cx.restore();
   group();
   const r=rad();
   if(hits.size<S.length){cx.fillStyle=K.dim;for(const s of S)if(!hits.has(s)&&!(F.single&&s.L.length>1))for(const p of spots(s))if(inView(p,9)){const [x,y]=sc(p);cx.beginPath();cx.arc(x,y,Math.max(1,r*.42),0,7);cx.fill()}}
@@ -254,7 +299,7 @@ function paint(){
   if(T.k>2){cx.font='400 12px "Akkurat Local",Sora,"Helvetica Neue",Arial,sans-serif';cx.textAlign='center';cx.textBaseline='middle';cx.fillStyle=K.soft;cx.strokeStyle=K.land;cx.lineWidth=3;cx.lineJoin='round';const put=[];
     for(const l of labels){const x=T.applyX(l.x),y=T.applyY(l.y);if(x<-60||y<-20||x>W+60||y>H+20)continue;const w=cx.measureText(l.n).width;if(l.w*T.k<w*.9||l.h*T.k<16)continue;
       if(put.some(p=>Math.abs(p[0]-x)<(p[2]+w)/2+6&&Math.abs(p[1]-y)<16))continue;put.push([x,y,w]);cx.strokeText(l.n,x,y);cx.fillText(l.n,x,y)}}
-  for(const k of 'CNM')for(const s of S){if(s.k!==k||!hits.has(s))continue;for(const q of spots(s)){if(q.b||!inView(q,9))continue;const p=sc(q);if(T.k>5&&k!=='M'){cx.fillStyle=K.paper;cx.beginPath();if(k==='C')cx.rect(p[0]-r*.88-1,p[1]-r*.88-1,r*1.76+2,r*1.76+2);else cx.arc(p[0],p[1],r+1,0,7);cx.fill()}mark(k,p[0],p[1],r)}}
+  for(const k of 'CNM')for(const s of S){if(s.k!==k||!hits.has(s))continue;for(const q of spots(s)){if(q.b||!inView(q,9))continue;const p=sc(q);if((SAT||T.k>5)&&k!=='M'){cx.fillStyle=K.paper;cx.beginPath();if(k==='C')cx.rect(p[0]-r*.88-1,p[1]-r*.88-1,r*1.76+2,r*1.76+2);else cx.arc(p[0],p[1],r+1,0,7);cx.fill()}mark(k,p[0],p[1],r)}}
   for(const g of groups)if(inView(g,24))bubble(g);
   for(const s of new Set([sel,hover]))if(s)ring(s,r);
 }
@@ -322,7 +367,7 @@ function rangePop(k){
 /* ---------- Light and dark: shares the choice made on the rest of noahdarwinlee.com ---------- */
 const root=document.documentElement,night=matchMedia('(prefers-color-scheme:dark)');let day='light';
 const chosen=()=>{try{const t=localStorage.getItem('ndl-theme');return /^(dark|light|white)$/.test(t)?t:null}catch{return null}};
-function theme(){const t=chosen(),d=t?t==='dark':night.matches;if(t&&t!=='dark')day=t;root.dataset.theme=d?'dark':'light';K=PAL[root.dataset.theme];const b=$('#theme'),l=d?'Light mode':'Dark mode';b.setAttribute('aria-label',l);b.title=l;draw()}
+function theme(){const t=chosen(),d=t?t==='dark':night.matches;if(t&&t!=='dark')day=t;root.dataset.theme=d?'dark':'light';colours();const b=$('#theme'),l=d?'Light mode':'Dark mode';b.setAttribute('aria-label',l);b.title=l;draw()}
 $('#theme').onclick=()=>{try{localStorage.setItem('ndl-theme',root.dataset.theme==='dark'?day:'dark')}catch{}theme()};
 night.addEventListener('change',theme);addEventListener('storage',e=>{if(e.key==='ndl-theme')theme()});addEventListener('pageshow',theme);theme();
 
@@ -353,7 +398,7 @@ Promise.all(['data/sites.json','data/countries-50m.json'].map(u=>fetch(u).then(r
   for(const s of d){s.fn=fold(s.n);s.fc=fold(s.c.join(' '));s.hay=s.fn+' '+s.fc+' '+fold(s.d);s.sn=s.n.replace(/^[^\p{L}\p{N}]+/u,'').replace(/^(The|Le|La|Les|Los|El)\s+|^L[’']/i,'');if(s.b)s.e=eraOf(s.b[0]);s.L=s.l?s.l.map(([x,y,t])=>({g:[x,y],t,n:1})):s.g?[{g:s.g,t:'',n:1}]:[];s.V=s.L.map(p=>vec(p.g));byId.set(s.i,s)}
   COUNTRIES=[...new Set(d.flatMap(s=>s.c))].sort((a,b)=>a.localeCompare(b,'en'));
   $('#q').placeholder=`Search ${d.length.toLocaleString('en')} sites`;
-  load();size();new ResizeObserver(size).observe(cv);d3.select(cv).call(zoom).on('dblclick.zoom',null);
+  load();size();new ResizeObserver(()=>{const b=cv.getBoundingClientRect();if(b.width!==W||b.height!==H)size()}).observe(cv);d3.select(cv).call(zoom).on('dblclick.zoom',null);
   document.fonts.load('12px "Akkurat Local"').then(draw,()=>{});
   const s=byId.get(+location.hash.slice(1));apply();if(F.country.size||F.continent.size)fitPlaces();if(s)open(s,true);
 }).catch(e=>{console.error(e);$('#cards').innerHTML='<div class="empty"><b>The site list didn’t load</b>Check your connection and reload the page. If you opened this file directly, start it through a local web server.</div>'});
