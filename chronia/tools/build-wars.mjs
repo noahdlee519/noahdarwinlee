@@ -13,7 +13,7 @@ import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const src = JSON.parse(readFileSync(resolve(here, "wars/wars-wikidata.json"), "utf8"));
-const DAY0 = Date.UTC(1886, 0, 1), DAY_MS = 864e5, LAST_YEAR = 2026;
+const DAY0 = Date.UTC(1886, 0, 1), DAY_MS = 864e5, LAST_YEAR = 2027;
 const dayOf = (y, m, d) => Math.round((Date.UTC(y, m - 1, d) - DAY0) / DAY_MS);
 
 // Left out: umbrella names for many wars or centuries of them, and the theatres of a war listed on its own.

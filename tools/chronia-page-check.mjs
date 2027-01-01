@@ -24,6 +24,13 @@ const CHECKS = [
   ["2026-11-30", 46.75, 39.82, "Azerbaijan"],
   ["2026-11-30", 155.5, -6.2, "Papua New Guinea"],
   ["2026-11-30", 2.35, 48.86, "France"],
+  // December 2026's update (1 January 2027): no change in the month; the data runs to 31 December 2026, and Bougainville stays
+  // in Papua New Guinea after its parliament's vote of 2 December (the Chagos Archipelago, still British, is too small to be drawn).
+  ["2026-12-31", 37.8, 48.0, "Donetsk Oblast"],
+  ["2026-12-31", 34.1, 44.95, "Crimea"],
+  ["2026-12-31", 30.52, 50.45, "Ukraine"],
+  ["2026-12-31", 155.5, -6.2, "Papua New Guinea"],
+  ["2026-12-31", 2.35, 48.86, "France"],
   // Hong Kong and Macau (6 December 2026): the island, Kowloon south of Boundary Street, the New Territories, and Macau's islands by date.
   ["1850-06-01", 114.17, 22.27, "Hong Kong"],
   ["1850-06-01", 113.95, 22.27, "Qing dynasty"],
