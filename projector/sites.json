@@ -69,7 +69,8 @@
     {"id":"jono-brandel","name":"Jono Brandel","url":"https://www.jono.fyi/","about":"Mixes graphic design and programming until they make a sound.","tags":["sound","art"],"pictures":1,"keywords":""},
     {"id":"terence-eden","name":"Terence Eden","url":"https://shkspr.mobi/blog/","about":"Benches, book reviews, and cheerful grumbling about technology.","tags":["reading","odd"],"pictures":3,"keywords":""},
     {"id":"nicholas-felton","name":"Nicholas Felton","url":"https://feltron.com/","about":"Kept a record of daily life, and published it as an annual report for ten years.","tags":["science","art"],"pictures":1,"keywords":""},
-    {"id":"kate-compton","name":"Kate Compton","url":"https://www.galaxykate.com/","about":"Has spent more than twenty years teaching computers to make things up.","tags":["games","words"],"pictures":2,"keywords":""}
+    {"id":"kate-compton","name":"Kate Compton","url":"https://www.galaxykate.com/","about":"Has spent more than twenty years teaching computers to make things up.","tags":["games","words"],"pictures":2,"keywords":""},
+    {"id":"andy-woodruff","name":"Andy Woodruff","url":"https://andywoodruff.com/","about":"A cartographer near Boston whose maps turn up in books, on trails, and on a basketball.","tags":["maps","art"],"pictures":3,"keywords":"cartography massachusetts bostonography"}
   ],
   "projects": [
     {"id":"oldnyc","name":"OldNYC","url":"https://www.oldnyc.org/","by":"Dan Vanderkam","makers":["dan-vanderkam"],"about":"Old photos of New York, placed on the corners where they were taken.","tags":["maps","cities"],"pictures":3,"keywords":"new york photography archive"},
@@ -252,6 +253,9 @@
     {"id":"visualizing-algorithms","name":"Visualizing Algorithms","url":"https://bost.ocks.org/mike/algorithms/","by":"Mike Bostock","makers":["mike-bostock"],"about":"Watch computers sort, shuffle, and find their way.","tags":["science","art"],"pictures":3,"keywords":"code sorting"},
     {"id":"two-js","name":"Two.js","url":"https://two.js.org","by":"Jono Brandel","makers":["jono-brandel"],"about":"A small drawing tool for people who write code.","tags":["art","tools"],"pictures":1,"keywords":""},
     {"id":"feltron-2014-annual-report","name":"Feltron 2014 Annual Report","url":"https://feltron.com/FAR14.html","by":"Nicholas Felton","makers":["nicholas-felton"],"about":"The tenth and last yearly report on one person’s life, beautifully drawn.","tags":["science","art"],"pictures":2,"keywords":"self tracking dataviz"},
-    {"id":"tracery","name":"Tracery","url":"https://tracery.io/","by":"Kate Compton","makers":["kate-compton"],"about":"Write a few rules and get endless stories.","tags":["words","tools"],"pictures":3,"keywords":"generative text bots"}
+    {"id":"tracery","name":"Tracery","url":"https://tracery.io/","by":"Kate Compton","makers":["kate-compton"],"about":"Write a few rules and get endless stories.","tags":["words","tools"],"pictures":3,"keywords":"generative text bots"},
+    {"id":"ohio-is-a-piano","name":"Ohio Is a Piano","url":"https://awoodruff.github.io/ohio-piano/","by":"Andy Woodruff","makers":["andy-woodruff"],"about":"Ohio has 88 counties and a piano has 88 keys, so you can play the state.","tags":["maps","sound","odd"],"pictures":2,"keywords":"music counties census keyboard"},
+    {"id":"gpsjam","name":"GPSJam","url":"https://gpsjam.org/","by":"John Wiseman","makers":[],"about":"A daily map of where GPS is probably being jammed, worked out from passing planes.","tags":["maps","science"],"pictures":3,"keywords":"osint open source intelligence interference aviation airplanes satellites war"},
+    {"id":"world-monitor","name":"World Monitor","url":"https://www.worldmonitor.app/dashboard","by":"Elie Habib","makers":[],"about":"Conflicts, disasters, and headlines from around the world, all on one live map.","tags":["maps","science"],"pictures":2,"keywords":"osint open source intelligence news globe dashboard war flights ships"}
   ]
 }

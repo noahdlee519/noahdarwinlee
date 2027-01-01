@@ -23,8 +23,8 @@
   // Example searches that roll past in the empty search box. Each one finds
   // something, so check any new ones against sites.json.
   var HINTS = {
-    projects: ["subway", "birds", "old new york", "trains", "rain", "poetry", "london", "cooking", "the moon", "puzzles", "japan", "flags", "mountains", "alphabets", "sleep", "basketball", "movies", "invisible cow", "sand", "bicycles", "san francisco", "ruins", "synth", "infinite zoom", "geography", "clocks", "comics", "chinese", "1990s", "wildflowers", "airports", "trombone", "illusions", "game theory", "walking", "satellites", "star wars", "mazes", "memory", "radio", "postcards", "architecture"],
-    people: ["games", "japan", "poet", "maps", "sailboat", "physics", "comics", "bots", "charts", "conlang", "essays", "brooklyn", "novelist", "finland", "music", "olive oil", "rock band", "clocks", "paintings", "bicycles", "drawings", "antarctica", "basketball", "1990s", "benches", "san francisco", "anxiety", "css", "illusions", "pepys"]
+    projects: ["subway", "birds", "old new york", "trains", "rain", "poetry", "london", "cooking", "the moon", "puzzles", "japan", "flags", "mountains", "alphabets", "sleep", "basketball", "movies", "invisible cow", "sand", "bicycles", "san francisco", "ruins", "synth", "infinite zoom", "geography", "clocks", "comics", "chinese", "1990s", "wildflowers", "airports", "trombone", "illusions", "game theory", "walking", "satellites", "star wars", "mazes", "memory", "radio", "postcards", "architecture", "ohio", "osint"],
+    people: ["games", "japan", "poet", "maps", "sailboat", "physics", "comics", "bots", "charts", "conlang", "essays", "brooklyn", "novelist", "finland", "music", "olive oil", "rock band", "clocks", "paintings", "bicycles", "drawings", "antarctica", "basketball", "1990s", "benches", "san francisco", "anxiety", "css", "illusions", "pepys", "cartography"]
   };
 
   var $ = function (id) { return document.getElementById(id); };
