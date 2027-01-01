@@ -129,7 +129,7 @@ const CHUNK_STARTS = (() => {
   return out;
 })();
 const hiFile = (file) => file.replace(/\.json$/, "-hi.json");
-const CS_FROM = "1886-01-01", CS_DATA_TO = "2019-12-31", CS_TO = "2026-11-30";
+const CS_FROM = "1886-01-01", CS_DATA_TO = "2019-12-31", CS_TO = "2026-12-31";
 const DAY0 = Date.UTC(1886, 0, 1);
 const dayOf = (iso) => { const [y, m, d] = iso.split("-").map(Number); return Math.round((Date.UTC(y, m - 1, d) - DAY0) / 86400000); };
 const yearOfDay = (day) => new Date(DAY0 + day * 86400000).getUTCFullYear();
