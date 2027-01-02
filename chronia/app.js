@@ -5862,9 +5862,15 @@
       // place is drawn larger (hoverPlace).
       setHoverPlace(town ? placeKey(town.ref && town.ref.city, town.name) : "");
       if (town) { setHover(p ? p.id : -1); canvas.classList.add("is-over"); showCityTip(hoverXY[0], hoverXY[1], town); return; }
+      // Over the letters of a state's or a people's name the tip names what the name names, with its flag, and not
+      // the first-level division (or the other state) the letters lie on, as a click there opens it (Noah, 1 January
+      // 2027, on UNITED STATES with the tip reading "Oklahoma, United States": "it should show the country, not the
+      // subdivision"). The shade goes to the named state too.
+      var lab = polityLabelAt(hoverXY[0], hoverXY[1]);
+      if (lab && !(p && p.id === lab.id)) p = { id: lab.id, people: lab.kind === "people", ruler: -1, member: -1, claimant: -1, named: true };
       setHover(p ? p.id : -1);
       canvas.classList.toggle("is-over", !!p);
-      if (p) showTip(hoverXY[0], hoverXY[1], p); else hideTip();
+      if (p) showTip(hoverXY[0], hoverXY[1], p, !!lab); else hideTip();
     });
   }
   function setHoverPlace(key) {
@@ -6063,15 +6069,16 @@
     }
     tip.appendChild(document.createTextNode(text));
   }
-  function showTip(x, y, p) {
-    var dv = layers.subdivisions ? divisionAt(lonLatAt(x, y), p.id) : null;
+  // `onName`: the pointer is on the letters of the state's name, so its division is left out.
+  function showTip(x, y, p, onName) {
+    var dv = layers.subdivisions && !onName ? divisionAt(lonLatAt(x, y), p.id) : null;
     setTip(dv ? "region" : p.people ? null : "flag", dv ? divNameL(divAtReg, dv) + T(", ") + polityNameL(p.id) : polityNameL(p.id));
     var sub = p.claims ? T(polityName(p.id) === "Disputed land" ? "between {names}" : "disputed between {names}", { names: claimNames(p.claims) }) + (p.ruler >= 0 ? T(", held by {name}", { name: theNameL(p.ruler) }) : "") : p.ruler >= 0 ? T("held by {name}", { name: theNameL(p.ruler) }) + (p.member >= 0 && p.member !== p.id ? T(", ") + inGroup(p.member) : "") : p.member >= 0 && p.member !== p.id ? inGroup(p.member) : p.band ? T("bands with no fixed borders") : p.people ? T("a people or culture") : "";
     // Claimed land names its claimant (Noah, 21 December 2026: "the claimed but not controlled layer should show which
     // country is claiming it on hover"): "claimed by the Congo Free State (Belgium)", the ruler in brackets where the
     // claimant's own land has one that day, as on the card.
     if (p.claimant >= 0) sub = (sub ? sub + " | " : "") + T("claimed by {name}", { name: theNameL(p.claimant) + (p.claimRuler >= 0 && p.claimRuler !== p.claimant ? " (" + polityNameL(p.claimRuler) + ")" : "") });
-    var held = controlAt(lonLatAt(x, y));
+    var held = p.named ? "" : controlAt(lonLatAt(x, y));
     if (held) sub = (sub ? sub + " | " : "") + held;
     if (sub) { var s = document.createElement("small"); s.textContent = sub; tip.appendChild(s); }
     tip.hidden = false;
@@ -6372,19 +6379,28 @@
   // The rubber band: pulled past 34,000 BC or the present, the bar's years and its marker follow the pull at a
   // lessening rate, up to BAND_MAX px, and spring back when let go (over BAND_MS); a glide or a scroll that runs into
   // an end bounces a little. None of it with reduced motion.
-  var band = 0, bandRaf = 0, bandIdle = 0, wheelOver = 0, wheelLet = false, wheelGlide = false, wheelPrev = 0, wheelAt = 0, wheelSign = 0, wheelHist = [], wheelRun = 0, wheelTop = 0, WHEEL_FADE = 5, WHEEL_SLOW = 12, BAND_MAX = 36, BAND_MS = 90;
+  var band = 0, bandRaf = 0, bandIdle = 0, wheelOver = 0, wheelLet = false, wheelGlide = false, wheelPrev = 0, wheelAt = 0, wheelSign = 0, wheelHist = [], wheelRun = 0, wheelTop = 0, wheelAxis = "", wheelAx = 0, wheelAy = 0, WHEEL_FADE = 5, WHEEL_SLOW = 12, BAND_MAX = 36, BAND_MS = 90, BAND_PULL = 300;
   function rubber(o) { return Math.sign(o) * BAND_MAX * (1 - 1 / (Math.abs(o) * 0.55 / BAND_MAX + 1)); }
   // How far, in px, the start `s` lies past an end: positive past the beginning, negative past the present.
   function pastEnd(s) { return (clampStart(s) - s) * tl.ppy; }
   function applyBand(px) {
     band = reduceMotion || Math.abs(px) < 0.3 ? 0 : px;
     setWindow(tl.start);
-    range.style.transform = band ? "translateX(" + band.toFixed(1) + "px)" : "";
+    placeRange();
     // The gap it opens is left empty: the scale's ruled lines (on the fixed .ch-ticks) are clipped away there too.
     var clip = band ? "inset(-12px " + Math.max(0, -band).toFixed(1) + "px -12px " + Math.max(0, band).toFixed(1) + "px)" : "";
     ["ticks", "eras"].forEach(function (id) { $(id).style.clipPath = clip; });
   }
   function setBand(px) { cancelAnimationFrame(bandRaf); bandRaf = 0; applyBand(px); }
+  // The marker goes with the stretch, and leaves the bar as the years do: while its date is less than its own width
+  // (MARKER_W) past an end of the window it stands that far past the end, cut off at the bar's edge, and only then is
+  // gone. Until 1 January 2027 it vanished whole the moment its date was a pixel outside, and came back as suddenly.
+  var rangeOff = 0, MARKER_W = 18;
+  function placeRange() {
+    var x = band + rangeOff;
+    range.style.transform = x ? "translateX(" + x.toFixed(1) + "px)" : "";
+    range.style.clipPath = rangeOff > 0 ? "inset(0 " + rangeOff.toFixed(1) + "px 0 0)" : rangeOff < 0 ? "inset(0 0 0 " + (-rangeOff).toFixed(1) + "px)" : "";
+  }
   function springBack() {
     cancelAnimationFrame(bandRaf);
     bandRaf = 0;
@@ -6539,7 +6555,7 @@
   var rangeActive = false;
   function syncTime() {
     syncComments();
-    if (!drag) { follow(now); range.value = String(Math.round(posOf(now) * RANGE_MAX)); range.classList.remove("is-off"); }
+    if (!drag) { follow(now); range.value = String(Math.round(posOf(now) * RANGE_MAX)); range.classList.remove("is-off"); if (rangeOff) { rangeOff = 0; placeRange(); } }
     range.setAttribute("aria-valuetext", fmtNow(now));
     if (document.activeElement !== yearInput) yearInput.value = fitDate(fmtNow(now));
     syncSpin();
@@ -6896,10 +6912,26 @@
   // window of years without changing the date; the marker is hidden while its date is outside the window.
   $("track").addEventListener("wheel", function (e) {
     if (drag) return;
-    var d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+    // Which way a gesture goes. The bar lies sideways, so a gesture with a real sideways part is read by that part
+    // alone, and one that goes up and down (a mouse wheel, two fingers straight down) by that. A gesture keeps its axis:
+    // the two parts are summed over its last dozen steps (each step's sums fade by a tenth), it starts sideways when
+    // the sideways part is two fifths of the other or more, and only changes when the sums say so clearly (sideways
+    // under a quarter of the other, or over three fifths). Until 1 January 2027 every step took the larger part by
+    // itself. Fingers curling toward the palm go left and down at once, and down reads as toward the past, so a hand
+    // pushing on toward the future at a slant was read one step forward, one step back: in the middle of the bar that
+    // hardly shows, but at an end the forward steps only stretch the band and the backward ones all count, and the bar
+    // wandered off toward the past (Noah's recording: "when i continuously scroll along the timeline at its end, it
+    // glitches out").
+    var dx = e.deltaX, dy = e.deltaY, quiet = performance.now() - wheelAt > 300;
+    if (quiet) wheelAx = wheelAy = 0;
+    wheelAx = wheelAx * 0.9 + Math.abs(dx); wheelAy = wheelAy * 0.9 + Math.abs(dy);
+    if (!wheelAxis || (quiet && performance.now() - wheelAt > 1500)) wheelAxis = wheelAx >= wheelAy * 0.4 ? "x" : "y";
+    else if (wheelAxis === "x" ? wheelAx < wheelAy * 0.25 : wheelAx > wheelAy * 0.6) wheelAxis = wheelAxis === "x" ? "y" : "x";
+    var d = wheelAxis === "x" ? dx : dy;
     if (e.deltaMode === 1) d *= 16; else if (e.deltaMode === 2) d *= tl.w;
-    if (!d) return;
+    if (!dx && !dy) return;
     e.preventDefault();
+    if (!d) return;
     var to = tl.start + d / tl.ppy, o = pastEnd(to);
     // Scrolling on past an end stretches the bar and holds it while the fingers keep scrolling; it springs back once
     // they let go, as a list does on a Mac or an iPhone, and not before. A browser doesn't say when fingers leave a
@@ -6924,6 +6956,27 @@
     if (!wheelRun++) wheelTop = ad;
     if (wheelHist.length > WHEEL_FADE && wheelHist[0] >= 6 && ad <= wheelHist[0] * 0.92) wheelGlide = true;
     else if (wheelRun > WHEEL_SLOW && ad < wheelTop) wheelGlide = true;
+    // Fingers that turn round while the band is stretched let the stretch out first, by as much as they go back, as a
+    // finger does on a list; only what is left over once the band is slack moves the window. Until 1 January 2027 the
+    // first step back dropped the whole stretch at once and moved the window too: in Noah's recording the years stood
+    // 17 px past the present and, a frame later, 8 px the other way, and a hand that was pushing on at the end, a little
+    // unsteadily, saw the bar jump and wander off toward the past. The pull is kept to BAND_PULL px, so that a turn
+    // after a long push is not a long wait.
+    if (band && wheelOver && Math.sign(d) === Math.sign(wheelOver)) {
+      var left = wheelOver - d;
+      if (left && Math.sign(left) === Math.sign(wheelOver)) {
+        wheelOver = left;
+        clearTimeout(bandIdle);
+        bandIdle = setTimeout(function () { wheelOver = 0; springBack(); }, ad < 6 || gap > 50 ? 300 : 90);
+        setBand(rubber(wheelOver));
+        return;
+      }
+      wheelOver = 0;
+      setBand(0);
+      d = -left;
+      if (!d) return;
+      to = tl.start + d / tl.ppy; o = pastEnd(to);
+    }
     if (o && (band || wheelLet || Math.abs(clampStart(to) - tl.start) < 1e-6)) {
       clearTimeout(bandIdle);
       bandIdle = setTimeout(function () { wheelOver = 0; springBack(); }, ad < 6 || gap > 50 ? 300 : 90);
@@ -6934,19 +6987,22 @@
         return;
       }
       wheelOver = band && Math.sign(o) !== Math.sign(wheelOver) ? 0 : wheelOver;
-      wheelOver += o;
+      wheelOver = Math.max(-BAND_PULL, Math.min(BAND_PULL, wheelOver + o));
       setBand(rubber(wheelOver));
       return;
     }
     wheelOver = 0;
-    if (band) setBand(0);
+    // A band on its way back (let go a moment ago) is left to finish: the window moves under it.
+    if (band && !bandRaf) setBand(0);
     setWindow(to);
     markerInWindow();
   }, { passive: false });
   function markerInWindow() {
-    var p = posOf(now);
+    var p = posOf(now), over = p > 1 ? (p - 1) * tl.w : p < 0 ? p * tl.w : 0, gone = Math.abs(over) >= MARKER_W;
     range.value = String(Math.round(Math.max(0, Math.min(1, p)) * RANGE_MAX));
-    range.classList.toggle("is-off", p < 0 || p > 1);
+    range.classList.toggle("is-off", gone);
+    over = gone ? 0 : over;
+    if (over !== rangeOff) { rangeOff = over; placeRange(); }
   }
   // On touch screens the bar is swiped: a finger that moves sideways scrolls the window of years, and
   // lets it glide on when it lifts; a finger put on the marker drags it, as a mouse does; a tap sets the
