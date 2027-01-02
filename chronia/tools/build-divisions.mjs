@@ -434,7 +434,9 @@ function writeRegion(key, names, entries) {
     const k = JSON.stringify(en.geo);
     let g = seen.get(k);
     if (g === undefined) { g = geos.length; geos.push(en.geo); seen.set(k, g); }
-    rows.push([en.name, dayOf(en.first), en.last ? dayOf(en.last) : null, g]);
+    // The same division twice over the same days (HistoGIS gives Prussia's Hohenzollern two records from 6 April 1850) is one row.
+    const row = [en.name, dayOf(en.first), en.last ? dayOf(en.last) : null, g];
+    if (!rows.some((r) => r[0] === row[0] && r[1] === row[1] && r[2] === row[2] && r[3] === row[3])) rows.push(row);
   }
   rows.sort((a, b) => a[1] - b[1] || a[0].localeCompare(b[0]));
   const feats = geos.map((g) => ({ type: "Feature", properties: {}, geometry: g }));
@@ -578,7 +580,9 @@ function naturalEarth() {
   // A country in divisions-ne.json takes the place of its entry in NE_REGIONS.
   for (const R of NE_REGIONS.filter((r) => !more.some((m) => m.c === r.c)).concat(more)) {
     const take = R.rec && R.rec.take ? R.rec.take : {};
-    const mine = geoms.filter((g) => g.properties.c === R.c || (take[g.properties.c] || []).includes(g.properties.n));
+    // `take` borrows units Natural Earth files under another country: a list of their names, or "*" for all of that
+    // country's (the Soviet Union's republics, Yugoslavia's, a colonial federation's colonies).
+    const mine = geoms.filter((g) => g.properties.c === R.c || take[g.properties.c] === "*" || (take[g.properties.c] || []).includes(g.properties.n));
     const byName = new Map();
     // Natural Earth gives some capitals the name of the province round them (Moscow, Kyiv, Almaty, Tashkent, Sanaa); for these countries the larger keeps the name in `dupes`.
     const dupes = R.rec && R.rec.dupes ? R.rec.dupes : {}, sizes = new Map();
